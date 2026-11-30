@@ -1,0 +1,591 @@
+{
+  "$schema": "./schema/ship.schema.json",
+  "version": 1,
+  "note": "The ship behind the portal (marcos, 2026-11-30): a lo-fi cabin after his reference picture (lo-fi, not pixel art: marcos, 2026-11-30), floating near the island. Room coordinates are metres from the middle of the floor: x to the right of the first view, y up, z towards the back. Walls: front (-z, where the camera first looks), back (+z), left (-x), right (+x). Holes are given along the wall: x for front and back, z for left and right.",
+  "place": {
+    "front": "N",
+    "distance_r": 2.6,
+    "height_m": -115
+  },
+  "room": {
+    "size_m": [5.2, 3.2, 5.2],
+    "wall_m": 0.14,
+    "eye_m": 1.55,
+    "holes": [
+      {
+        "id": "window-front",
+        "wall": "front",
+        "kind": "window",
+        "along": [-2.15, 2.15],
+        "y": [0.85, 2.95]
+      },
+      {
+        "id": "window-back",
+        "wall": "back",
+        "kind": "window",
+        "along": [-1.85, 1.85],
+        "y": [1.25, 2.95]
+      },
+      {
+        "id": "portal",
+        "wall": "left",
+        "kind": "portal",
+        "along": [0.35, 1.65],
+        "y": [0, 2.25]
+      }
+    ],
+    "frame_m": 0.13
+  },
+  "look": {
+    "fov_deg": [24, 68, 84],
+    "start_pitch_rad": 0.02,
+    "pitch_rad": 1.25,
+    "drag_rad_px": 0.005,
+    "ship_drag_rad_px": 0.004,
+    "ship_tilt_rad": 0.45,
+    "turn_s": 0.35
+  },
+  "lofi": {
+    "scale": 1,
+    "palette_mix": 0.18,
+    "glow": 1.1,
+    "glow_px": 5,
+    "glow_threshold": 0.55,
+    "shadow": "#2a1f4a",
+    "lift": 0.22,
+    "grain": 0.05,
+    "vignette": 0.38,
+    "ink": "#120c1e",
+    "ink_depth": 0.06,
+    "ink_strength": 0.7,
+    "palette": [
+      "#080419",
+      "#120c1e",
+      "#1b132b",
+      "#221a35",
+      "#2b1f45",
+      "#3d2c5e",
+      "#5a4380",
+      "#8b78b0",
+      "#b7a6d6",
+      "#efe6ff",
+      "#1c2331",
+      "#373e57",
+      "#555c79",
+      "#2a152f",
+      "#4c2644",
+      "#7a2f52",
+      "#d0457a",
+      "#ff8fc0",
+      "#5b2a2a",
+      "#7a3b32",
+      "#a0523f",
+      "#c9784f",
+      "#e0a050",
+      "#ffe08a",
+      "#1f4a55",
+      "#2aa7b8",
+      "#4fe0e6",
+      "#b8fbff",
+      "#2d5aa0",
+      "#6fa8dc",
+      "#2f5a3a",
+      "#4f9a5a",
+      "#9fd07a"
+    ]
+  },
+  "space": {
+    "deep": "#07061a",
+    "mid": "#120f2e",
+    "nebula": ["#3a1f5c", "#1f4a5c", "#5c2048"],
+    "nebula_k": 0.55
+  },
+  "light": {
+    "ambient": "#3a2f5e",
+    "ambient_k": 0.55,
+    "bands": 3,
+    "flicker": 0.08
+  },
+  "textures": {
+    "wall": {
+      "file": "ship/wall.webp",
+      "tile_m": [1.6, 1.6],
+      "mode": "paint"
+    },
+    "ceiling": {
+      "file": "ship/ceiling.webp",
+      "tile_m": [2.6, 2.6],
+      "mode": "paint"
+    },
+    "floor": {
+      "file": "ship/floor.webp",
+      "tile_m": [1.7, 1.7],
+      "mode": "paint"
+    },
+    "metal": {
+      "file": "ship/metal.webp",
+      "tile_m": [1.2, 1.2],
+      "mode": "tint"
+    }
+  },
+  "fronts": {
+    "file": "ship/fronts.webp",
+    "boxes": {
+      "desk-drawers": [0.0, 0.0, 1.0, 0.4293],
+      "nightstand": [0.0, 0.4338, 1.0, 0.72676],
+      "kitchen": [0.0, 0.73127, 1.0, 0.86423],
+      "bed-side": [0.0, 0.86873, 1.0, 0.91887],
+      "cabinet": [0.0, 0.92338, 1.0, 1.0]
+    }
+  },
+  "window_frame": {
+    "file": "ship/window.webp",
+    "glass": [0.0471, 0.0595, 0.9522, 0.9405]
+  },
+  "swirl": "ship/swirl.webp",
+  "props": [
+    {
+      "id": "monitors",
+      "file": "ship/monitors.webp",
+      "at": [0.6, 0.74, -2.4],
+      "size_m": [1.45, 0.607],
+      "shade": 0.9,
+      "facing": "+z"
+    },
+    {
+      "id": "keyboard",
+      "file": "ship/keyboard.webp",
+      "at": [0.6, 0.765, -1.98],
+      "size_m": [0.5, 0.144],
+      "shade": 0.85,
+      "facing": "+z"
+    },
+    {
+      "id": "thermos",
+      "file": "ship/thermos.webp",
+      "at": [-0.3, 0.78, -2.25],
+      "size_m": [0.142, 0.34],
+      "shade": 0.85
+    },
+    {
+      "id": "yerbero",
+      "file": "ship/yerbero.webp",
+      "at": [2.35, 0.9, -0.9],
+      "size_m": [0.113, 0.2],
+      "shade": 0.85
+    },
+    {
+      "id": "mate",
+      "file": "ship/mate.webp",
+      "at": [-0.08, 0.78, -1.97],
+      "size_m": [0.111, 0.17],
+      "shade": 0.85
+    },
+    {
+      "id": "chair",
+      "file": "ship/chair.webp",
+      "at": [0.6, 0, -1.0],
+      "size_m": [0.859, 1.05],
+      "shade": 0.8
+    },
+    {
+      "id": "ficus",
+      "file": "ship/ficus.webp",
+      "at": [2.15, 0, -2.2],
+      "size_m": [0.82, 1.6],
+      "shade": 0.8
+    },
+    {
+      "id": "lamp",
+      "file": "ship/lamp.webp",
+      "at": [-1.125, 0.66, -2.35],
+      "size_m": [0.286, 0.5],
+      "shade": 0.95
+    },
+    {
+      "id": "panel",
+      "file": "ship/panel.webp",
+      "at": [-2.55, 0.95, -0.22],
+      "size_m": [0.319, 0.42],
+      "shade": 0.85,
+      "facing": "+x"
+    },
+    {
+      "id": "shelf",
+      "file": "ship/shelf.webp",
+      "at": [2.57, 1.05, 0],
+      "size_m": [1.943, 1.75],
+      "shade": 0.9,
+      "facing": "-x"
+    },
+    {
+      "id": "faucet",
+      "file": "ship/faucet.webp",
+      "at": [-0.3, 0.92, 2.43],
+      "size_m": [0.191, 0.24],
+      "shade": 0.85,
+      "facing": "-z"
+    },
+    {
+      "id": "kettle",
+      "file": "ship/kettle.webp",
+      "at": [-1.325, 0.935, 2.2],
+      "size_m": [0.225, 0.26],
+      "shade": 0.85
+    },
+    {
+      "id": "plant",
+      "file": "ship/plant.webp",
+      "at": [0.2, 0.92, 2.12],
+      "size_m": [0.194, 0.28],
+      "shade": 0.8
+    }
+  ],
+  "materials": {
+    "wall": {
+      "color": "#3d2c5e",
+      "texture": "wall"
+    },
+    "wall-dark": {
+      "color": "#2b1f45"
+    },
+    "ceiling": {
+      "color": "#2b1f45",
+      "texture": "ceiling"
+    },
+    "floor": {
+      "color": "#7a3b32",
+      "texture": "floor"
+    },
+    "frame": {
+      "color": "#5a4380"
+    },
+    "frame-light": {
+      "color": "#8b78b0"
+    },
+    "metal": {
+      "color": "#5f6385",
+      "texture": "metal"
+    },
+    "metal-light": {
+      "color": "#8b88aa",
+      "texture": "metal"
+    },
+    "metal-dark": {
+      "color": "#2e2f45",
+      "texture": "metal"
+    },
+    "handle": {
+      "color": "#d0457a"
+    },
+    "handle-cyan": {
+      "color": "#4fe0e6",
+      "glow": 0.8
+    },
+    "blanket": {
+      "color": "#5b2f6e"
+    },
+    "blanket-light": {
+      "color": "#7a3f8a"
+    },
+    "pillow": {
+      "color": "#d79cc4"
+    },
+    "chair": {
+      "color": "#b83a4a"
+    },
+    "chair-dark": {
+      "color": "#4c2644"
+    },
+    "screen": {
+      "color": "#2aa7b8",
+      "glow": 1,
+      "pattern": "screen"
+    },
+    "neon-cyan": {
+      "color": "#7ff8ff",
+      "glow": 1.6,
+      "ink": false
+    },
+    "neon-pink": {
+      "color": "#ff6fb0",
+      "glow": 1.4,
+      "ink": false
+    },
+    "leaf": {
+      "color": "#4f9a5a"
+    },
+    "pot": {
+      "color": "#a0523f"
+    },
+    "wood": {
+      "color": "#a0523f"
+    },
+    "lamp": {
+      "color": "#ff9fc8",
+      "glow": 1.2
+    },
+    "portal-frame": {
+      "color": "#5a4380"
+    }
+  },
+  "lights": [
+    {
+      "id": "ceiling-front",
+      "at": [0, 3.05, -1.2],
+      "color": "#6ff6ff",
+      "power": 1.6,
+      "reach_m": 4.5
+    },
+    {
+      "id": "ceiling-back",
+      "at": [0, 3.05, 1.3],
+      "color": "#6ff6ff",
+      "power": 1.4,
+      "reach_m": 4.5
+    },
+    {
+      "id": "screens",
+      "at": [0.55, 1.2, -2.2],
+      "color": "#4fe0e6",
+      "power": 1.1,
+      "reach_m": 2.2
+    },
+    {
+      "id": "bedside",
+      "at": [-1.18, 1.05, -2.25],
+      "color": "#ff7fb8",
+      "power": 1.2,
+      "reach_m": 2.0
+    },
+    {
+      "id": "portal",
+      "at": [-2.2, 1.2, 1.0],
+      "color": "#c070ff",
+      "power": 1.4,
+      "reach_m": 2.6,
+      "flicker": false
+    },
+    {
+      "id": "space",
+      "at": [0, 1.9, -3.4],
+      "color": "#7a6ad0",
+      "power": 0.7,
+      "reach_m": 6
+    }
+  ],
+  "blocks": [
+    {
+      "id": "bed-base",
+      "material": "metal-dark",
+      "from": [-2.58, 0, -2.58],
+      "to": [-1.48, 0.34, -0.55],
+      "front": {
+        "sprite": "bed-side",
+        "face": "+x"
+      }
+    },
+    {
+      "id": "bed-mattress",
+      "material": "blanket",
+      "from": [-2.56, 0.34, -2.56],
+      "to": [-1.42, 0.56, -0.5]
+    },
+    {
+      "id": "bed-fold",
+      "material": "blanket-light",
+      "from": [-2.5, 0.56, -1.9],
+      "to": [-1.46, 0.6, -1.6]
+    },
+    {
+      "id": "bed-pillow",
+      "material": "pillow",
+      "from": [-2.45, 0.56, -2.5],
+      "to": [-1.62, 0.7, -2.12]
+    },
+    {
+      "id": "bed-book",
+      "material": "metal-dark",
+      "from": [-2.0, 0.6, -1.2],
+      "to": [-1.8, 0.63, -1.05]
+    },
+    {
+      "id": "nightstand",
+      "material": "metal",
+      "from": [-1.4, 0, -2.58],
+      "to": [-0.85, 0.62, -2.12],
+      "front": {
+        "sprite": "nightstand",
+        "face": "+z"
+      }
+    },
+    {
+      "id": "nightstand-top",
+      "material": "metal-light",
+      "from": [-1.42, 0.62, -2.6],
+      "to": [-0.83, 0.66, -2.1]
+    },
+    {
+      "id": "desk-top",
+      "material": "metal-light",
+      "from": [-0.55, 0.72, -2.58],
+      "to": [1.7, 0.78, -1.85]
+    },
+    {
+      "id": "desk-leg",
+      "material": "metal",
+      "from": [-0.5, 0, -2.5],
+      "to": [-0.42, 0.72, -1.95]
+    },
+    {
+      "id": "desk-drawers",
+      "material": "metal",
+      "from": [1.08, 0, -2.55],
+      "to": [1.66, 0.72, -1.9],
+      "front": {
+        "sprite": "desk-drawers",
+        "face": "+z"
+      }
+    },
+    {
+      "id": "shelf-cabinet",
+      "material": "metal",
+      "from": [2.1, 0, -1.15],
+      "to": [2.58, 0.86, 1.15],
+      "front": {
+        "sprite": "cabinet",
+        "face": "-x"
+      }
+    },
+    {
+      "id": "shelf-cabinet-top",
+      "material": "metal-light",
+      "from": [2.08, 0.86, -1.17],
+      "to": [2.6, 0.9, 1.17]
+    },
+    {
+      "id": "kitchen",
+      "material": "metal",
+      "from": [-2.2, 0, 2.0],
+      "to": [0.6, 0.86, 2.58],
+      "front": {
+        "sprite": "kitchen",
+        "face": "-z"
+      }
+    },
+    {
+      "id": "kitchen-top",
+      "material": "metal-light",
+      "from": [-2.22, 0.86, 1.98],
+      "to": [0.62, 0.92, 2.6]
+    },
+    {
+      "id": "kitchen-hob",
+      "material": "metal-dark",
+      "from": [-1.6, 0.92, 2.02],
+      "to": [-1.05, 0.93, 2.38]
+    },
+    {
+      "id": "kitchen-hob-ring",
+      "material": "neon-pink",
+      "from": [-1.45, 0.93, 2.1],
+      "to": [-1.2, 0.935, 2.3]
+    },
+    {
+      "id": "kitchen-sink",
+      "material": "metal-dark",
+      "from": [-0.6, 0.905, 2.02],
+      "to": [-0.1, 0.925, 2.3]
+    },
+    {
+      "id": "kitchen-strip",
+      "material": "neon-cyan",
+      "from": [-1.85, 1.16, 2.5],
+      "to": [1.85, 1.19, 2.52]
+    },
+    {
+      "id": "table-top",
+      "material": "metal-light",
+      "from": [1.4, 0.72, 1.92],
+      "to": [2.05, 0.76, 2.57]
+    },
+    {
+      "id": "table-ring",
+      "material": "neon-cyan",
+      "from": [1.45, 0.69, 1.97],
+      "to": [2.0, 0.72, 2.52]
+    },
+    {
+      "id": "table-post",
+      "material": "metal-dark",
+      "from": [1.685, 0, 2.21],
+      "to": [1.765, 0.69, 2.29]
+    },
+    {
+      "id": "table-foot",
+      "material": "metal",
+      "from": [1.525, 0, 2.05],
+      "to": [1.925, 0.04, 2.45]
+    },
+    {
+      "id": "stool-1",
+      "material": "chair",
+      "from": [2.15, 0.42, 2.1],
+      "to": [2.45, 0.48, 2.4]
+    },
+    {
+      "id": "stool-1-post",
+      "material": "metal-dark",
+      "from": [2.27, 0, 2.22],
+      "to": [2.33, 0.42, 2.28]
+    },
+    {
+      "id": "stool-2",
+      "material": "chair",
+      "from": [0.95, 0.42, 2.1],
+      "to": [1.25, 0.48, 2.4]
+    },
+    {
+      "id": "stool-2-post",
+      "material": "metal-dark",
+      "from": [1.07, 0, 2.22],
+      "to": [1.13, 0.42, 2.28]
+    },
+    {
+      "id": "rug",
+      "material": "chair-dark",
+      "from": [-1.0, 0, -0.9],
+      "to": [1.0, 0.012, 0.9]
+    },
+    {
+      "id": "ceiling-strip-front",
+      "material": "neon-cyan",
+      "from": [-1.6, 3.12, -1.35],
+      "to": [1.6, 3.2, -1.05]
+    },
+    {
+      "id": "ceiling-strip-back",
+      "material": "neon-cyan",
+      "from": [-1.6, 3.12, 1.15],
+      "to": [1.6, 3.2, 1.45]
+    },
+    {
+      "id": "window-front-glow",
+      "material": "neon-cyan",
+      "from": [-2.1, 0.68, -2.5],
+      "to": [2.1, 0.7, -2.46]
+    },
+    {
+      "id": "baseboard-left",
+      "material": "wall-dark",
+      "from": [-2.6, 0, -0.55],
+      "to": [-2.5, 0.12, 0.3]
+    },
+    {
+      "id": "baseboard-right",
+      "material": "wall-dark",
+      "from": [2.5, 0, 1.2],
+      "to": [2.6, 0.12, 2.6]
+    }
+  ]
+}

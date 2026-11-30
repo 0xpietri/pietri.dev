@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "name": "English",
+    "short": "EN",
+    "intl": "en-GB"
+  },
+  "brand": {
+    "tagline": "marcos's ship.",
+    "ship": "marcos's ship: a cabin in space, by the island of Unquillo"
+  },
+  "lang": {
+    "label": "Language"
+  },
+  "cards": {
+    "body": "Sky body card",
+    "close": "Close"
+  },
+  "view": {
+    "label": "View",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoom": "Zoom"
+  },
+  "sky": {
+    "size": "Size of the sky bodies",
+    "starSize": "Size of the stars",
+    "starGlow": "Brightness of the stars",
+    "where": "Where",
+    "above": "{alt}° above the horizon, to the {dir}",
+    "below": "Below the horizon ({alt}°), towards the {dir}",
+    "distance": "Distance",
+    "au": "AU",
+    "magnitude": "Brightness (magnitude)",
+    "phase": "Phase",
+    "phaseLine": "{phase}, {pct} % lit",
+    "lit": "Lit",
+    "motion": "Motion",
+    "retrograde": "Retrograde (as seen from Earth)",
+    "direct": "Direct",
+    "rings": "Rings",
+    "ringsOpen": "open {deg}°",
+    "next": "Next",
+    "rise": "Rises",
+    "transit": "Culminates",
+    "set": "Sets",
+    "waiting": "origen's sky has not arrived yet: it will show up in a while.",
+    "astrology": "Astrology",
+    "astrologySoon": "Coming soon, computed by origen.",
+    "neighbours": "Neighbouring bodies",
+    "data": "Data:",
+    "phases": {
+      "new": "New moon",
+      "waxing_crescent": "Waxing crescent",
+      "first_quarter": "First quarter",
+      "waxing_gibbous": "Waxing gibbous",
+      "full": "Full moon",
+      "waning_gibbous": "Waning gibbous",
+      "last_quarter": "Last quarter",
+      "waning_crescent": "Waning crescent"
+    },
+    "compass": [
+      "N",
+      "NNE",
+      "NE",
+      "ENE",
+      "E",
+      "ESE",
+      "SE",
+      "SSE",
+      "S",
+      "SSW",
+      "SW",
+      "WSW",
+      "W",
+      "WNW",
+      "NW",
+      "NNW"
+    ]
+  },
+  "bodies": {
+    "sun": {
+      "name": "Sun",
+      "kind": "Star",
+      "line": "The star that gives us the day. Everything else turns around it."
+    },
+    "moon": {
+      "name": "Moon",
+      "kind": "Satellite",
+      "line": "Earth's companion. Its lit face changes with the phase."
+    },
+    "mercury": {
+      "name": "Mercury",
+      "kind": "Planet",
+      "line": "The smallest and the closest to the Sun. Rarely seen, always near dawn or dusk."
+    },
+    "venus": {
+      "name": "Venus",
+      "kind": "Planet",
+      "line": "The morning and evening star: the brightest thing in the sky after the Sun and the Moon."
+    },
+    "mars": {
+      "name": "Mars",
+      "kind": "Planet",
+      "line": "The red planet, of rust dust and ice caps."
+    },
+    "jupiter": {
+      "name": "Jupiter",
+      "kind": "Planet",
+      "line": "The giant: more than a thousand Earths would fit inside."
+    },
+    "saturn": {
+      "name": "Saturn",
+      "kind": "Planet",
+      "line": "The one with the rings, of ice and rock."
+    },
+    "uranus": {
+      "name": "Uranus",
+      "kind": "Planet",
+      "line": "An ice giant that spins lying on its side."
+    },
+    "neptune": {
+      "name": "Neptune",
+      "kind": "Planet",
+      "line": "The farthest of the planets, blue and windy."
+    },
+    "pluto": {
+      "name": "Pluto",
+      "kind": "Dwarf planet",
+      "line": "Tiny and frozen, at the edge of the solar system."
+    }
+  },
+  "noWebgl": "This browser has 3D turned off (WebGL). An image of the world will show here soon.",
+  "hud": {
+    "settings": "Settings",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen"
+  },
+  "ship": {
+    "label": "Ship",
+    "back": "Back to the island",
+    "heading": "First heading",
+    "hint": "Drag to look around; wheel or pinch to zoom. Right button or two fingers turn the ship. The portal takes you back to the island."
+  }
+}

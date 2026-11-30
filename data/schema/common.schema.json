@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pietri.dev/data/schema/common.schema.json",
+  "title": "Shared definitions for the ship's data files",
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "version": { "type": "integer", "minimum": 1 }
+  }
+}

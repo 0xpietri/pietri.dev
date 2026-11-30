@@ -1,0 +1,631 @@
+:root {
+  --paper: #fbf7f0;
+  --paper-soft: rgba(251, 247, 240, 0.88);
+  --ink: #2b2a33;
+  --ink-soft: #62606e;
+  --line: rgba(43, 42, 51, 0.14);
+  --sky-top: #63ade5;
+  --sky-upper: #78bfef;
+  --sky-mid: #92cdf4;
+  --sky-bottom: #cbe8f0;
+  --r: 14px;
+  --body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #23242e;
+    --paper-soft: rgba(35, 36, 46, 0.88);
+    --ink: #f1eee8;
+    --ink-soft: #b3b0bd;
+    --line: rgba(241, 238, 232, 0.16);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --paper: #23242e;
+  --paper-soft: rgba(35, 36, 46, 0.88);
+  --ink: #f1eee8;
+  --ink-soft: #b3b0bd;
+  --line: rgba(241, 238, 232, 0.16);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  /* Deep space violet until the canvas draws (data/ship.json `space.deep`). */
+  background: #07061a;
+  color: var(--ink);
+  font-family: var(--body);
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Top left (2026-11-29): the game's HUD, then the view buttons. */
+.top {
+  position: absolute;
+  top: 14px;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  /* Clear of the gear on the right. */
+  max-width: calc(100% - 140px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  z-index: 2;
+}
+
+.top-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The site's name, small at the bottom right: the HUD owns the top (2026-11-29). */
+.brand {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  text-align: right;
+  pointer-events: none;
+  color: var(--paper);
+  text-shadow: 0 1px 6px rgba(20, 24, 40, 0.45);
+}
+
+.brand h1 {
+  font-size: 1.05rem;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.brand p {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+}
+
+.no-webgl {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 32px));
+  margin: 0;
+  text-align: center;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  line-height: 1.4;
+}
+
+/* Step 4: labels, bottom bar and cards, as in the v8 sketch. */
+:root {
+  --accent: #d9603f;
+  --accent-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --accent: #f08a66;
+    --accent-ink: #23242e;
+  }
+}
+
+:root[data-theme='dark'] {
+  --accent: #f08a66;
+  --accent-ink: #23242e;
+}
+
+.stage canvas {
+  cursor: grab;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ES / EN: one pill split in two. */
+.lang {
+  display: flex;
+}
+
+.lang button {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.lang button:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.lang button:last-child {
+  border-radius: 0 999px 999px 0;
+  margin-left: -1px;
+}
+
+.lang button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: transparent;
+}
+
+.card {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  /* Under the gear and full screen. */
+  top: 70px;
+  width: min(340px, calc(100% - 32px));
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 18px 40px rgba(20, 24, 40, 0.22);
+  max-height: calc(100% - 148px);
+  overflow-y: auto;
+}
+
+.card[hidden] {
+  display: none;
+}
+
+.card h2 {
+  font-size: 1.5rem;
+  margin: 0 28px 2px 0;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.card .kind {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin: 0 0 8px;
+}
+
+.card p {
+  margin: 8px 0 0;
+  line-height: 1.5;
+  font-size: 0.92rem;
+}
+
+.card .close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* Phones: the card is a sheet at the bottom. */
+@media (max-width: 640px) {
+  .card {
+    top: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-height: 46%;
+  }
+}
+
+.body-size {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+  margin-left: auto;
+  width: fit-content;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-soft);
+  backdrop-filter: blur(6px);
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
+.body-size input {
+  width: 110px;
+  accent-color: var(--ink);
+}
+
+.card.body .body-sphere {
+  width: 100%;
+  height: 180px;
+  margin: 6px 0 2px;
+}
+
+.card.body .facts {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.86rem;
+}
+
+.card.body .facts div {
+  display: grid;
+  grid-template-columns: 8.5em 1fr;
+  gap: 8px;
+}
+
+.card.body dt {
+  color: var(--ink-soft);
+}
+
+.card.body dd {
+  margin: 0;
+}
+
+.card.body .quarters,
+.card.body .source,
+.card.body .note {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.card.body .astro-slot {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+.card.body .astro-slot h3 {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.card.body .astro-slot p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.card.body .body-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.card.body .body-nav button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px 4px 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card.body .body-nav button:last-child {
+  padding: 4px 8px 4px 12px;
+}
+
+.card.body .body-nav img {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.card.body .source a {
+  color: inherit;
+}
+
+/* The view buttons: home, zoom out and in, and how close the camera is (under the menu). */
+.view-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-soft);
+  backdrop-filter: blur(6px);
+}
+
+.view-controls button {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.view-controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.view-controls .view-home,
+.view-controls .view-map {
+  font-weight: 600;
+}
+
+.zoom-gauge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.zoom-track {
+  position: relative;
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.zoom-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink);
+  border-radius: 3px;
+}
+
+.zoom-gauge output {
+  min-width: 3.4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones: the view buttons sit at the bottom. */
+@media (max-width: 640px) {
+  .view-controls {
+    position: fixed;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: max(16px, env(safe-area-inset-left, 0px));
+  }
+}
+
+/*
+ * The HUD (as on the island, marcos 2026-11-29): the ship's buttons at the top left; the gear
+ * and full screen at the top right.
+ */
+.hud {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hud-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: 0 18px 40px rgba(20, 24, 40, 0.22);
+}
+
+.hud-panel[hidden] {
+  display: none;
+}
+
+.hud-panel-title {
+  margin: 0 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.hud-right {
+  position: absolute;
+  top: 14px;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  gap: 8px;
+  z-index: 2;
+}
+
+.hud-right .hud-panel {
+  left: auto;
+  right: 0;
+  width: 290px;
+}
+
+.hud-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper-soft);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.hud-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-icon[aria-expanded='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.settings-panel .body-size {
+  width: 100%;
+  margin: 0;
+  justify-content: space-between;
+}
+
+.settings-panel .credits {
+  margin: 2px 4px 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.ship-hint {
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  animation: fade-away 0.4s ease-in 9s forwards;
+  background: rgba(27, 19, 43, 0.86);
+  color: #d9f9ff;
+  border: 2px solid #4fe0e6;
+  border-radius: 6px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+/* The crossing through the portal (marcos, 2026-11-30): a swirl of the portal's colours closes
+   over the screen, the scene changes behind it, and it opens again. */
+.warp {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 242, 184, 0.95) 0, rgba(255, 242, 184, 0) 18%),
+    conic-gradient(from 0deg, #3b1a6e, #2fd3c4, #c070ff, #1b132b, #3b1a6e);
+  transition: opacity 0.45s ease-in;
+}
+
+.warp[data-phase='out'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.warp[data-phase='in'] {
+  animation: warp-open 0.6s ease-out forwards;
+}
+
+@keyframes warp-open {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Inside the ship the HUD takes the cabin's look: violet, cyan neon, square corners. */
+.ship-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ship-bar button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 2px solid #4fe0e6;
+  border-radius: 4px;
+  background: #2b1f45;
+  color: #d9f9ff;
+  font:
+    600 0.85rem/1 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 0 0 2px #120c1e,
+    0 0 12px rgba(79, 224, 230, 0.45);
+  cursor: pointer;
+}
+
+.ship-bar button:hover,
+.ship-bar button:focus-visible {
+  background: #3d2c5e;
+  outline: none;
+  box-shadow:
+    0 0 0 2px #120c1e,
+    0 0 18px rgba(79, 224, 230, 0.8);
+}
+
+.ship-bar .ship-back {
+  border-color: #ff6fb0;
+  box-shadow:
+    0 0 0 2px #120c1e,
+    0 0 12px rgba(255, 111, 176, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warp,
+  .warp[data-phase='in'] {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* A message that goes by itself after its delay. */
+@keyframes fade-away {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

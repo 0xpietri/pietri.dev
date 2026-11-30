@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "name": "Español",
+    "short": "ES",
+    "intl": "es-AR"
+  },
+  "brand": {
+    "tagline": "La nave de marcos.",
+    "ship": "La nave de marcos: una cabina en el espacio, junto a la isla de Unquillo"
+  },
+  "lang": {
+    "label": "Idioma"
+  },
+  "cards": {
+    "body": "Ficha del astro",
+    "close": "Cerrar"
+  },
+  "view": {
+    "label": "Vista",
+    "zoomOut": "Alejar",
+    "zoomIn": "Acercar",
+    "zoom": "Zoom"
+  },
+  "sky": {
+    "size": "Tamaño de los astros",
+    "starSize": "Tamaño de las estrellas",
+    "starGlow": "Brillo de las estrellas",
+    "where": "Dónde",
+    "above": "{alt}° sobre el horizonte, al {dir}",
+    "below": "Bajo el horizonte ({alt}°), hacia el {dir}",
+    "distance": "Distancia",
+    "au": "UA",
+    "magnitude": "Brillo (magnitud)",
+    "phase": "Fase",
+    "phaseLine": "{phase}, {pct} % iluminada",
+    "lit": "Iluminado",
+    "motion": "Movimiento",
+    "retrograde": "Retrógrado (visto desde la Tierra)",
+    "direct": "Directo",
+    "rings": "Anillos",
+    "ringsOpen": "abiertos {deg}°",
+    "next": "Próximo",
+    "rise": "Sale",
+    "transit": "Culmina",
+    "set": "Se pone",
+    "waiting": "El cielo de origen todavía no llegó: en un rato aparece.",
+    "astrology": "Astrología",
+    "astrologySoon": "Próximamente, calculada por origen.",
+    "neighbours": "Astros vecinos",
+    "data": "Datos:",
+    "phases": {
+      "new": "Luna nueva",
+      "waxing_crescent": "Luna creciente",
+      "first_quarter": "Cuarto creciente",
+      "waxing_gibbous": "Gibosa creciente",
+      "full": "Luna llena",
+      "waning_gibbous": "Gibosa menguante",
+      "last_quarter": "Cuarto menguante",
+      "waning_crescent": "Luna menguante"
+    },
+    "compass": [
+      "N",
+      "NNE",
+      "NE",
+      "ENE",
+      "E",
+      "ESE",
+      "SE",
+      "SSE",
+      "S",
+      "SSO",
+      "SO",
+      "OSO",
+      "O",
+      "ONO",
+      "NO",
+      "NNO"
+    ]
+  },
+  "bodies": {
+    "sun": {
+      "name": "Sol",
+      "kind": "Estrella",
+      "line": "La estrella que nos da el día. Todo lo demás gira a su alrededor."
+    },
+    "moon": {
+      "name": "Luna",
+      "kind": "Satélite",
+      "line": "La compañera de la Tierra. Su cara iluminada cambia con la fase."
+    },
+    "mercury": {
+      "name": "Mercurio",
+      "kind": "Planeta",
+      "line": "El más chico y el más cercano al Sol. Se ve poco, siempre cerca del amanecer o del atardecer."
+    },
+    "venus": {
+      "name": "Venus",
+      "kind": "Planeta",
+      "line": "El lucero: lo más brillante del cielo después del Sol y la Luna."
+    },
+    "mars": {
+      "name": "Marte",
+      "kind": "Planeta",
+      "line": "El planeta rojo, de polvo de óxido y casquetes de hielo."
+    },
+    "jupiter": {
+      "name": "Júpiter",
+      "kind": "Planeta",
+      "line": "El gigante: le entrarían más de mil Tierras adentro."
+    },
+    "saturn": {
+      "name": "Saturno",
+      "kind": "Planeta",
+      "line": "El de los anillos, de hielo y piedra."
+    },
+    "uranus": {
+      "name": "Urano",
+      "kind": "Planeta",
+      "line": "Un gigante de hielo que gira acostado."
+    },
+    "neptune": {
+      "name": "Neptuno",
+      "kind": "Planeta",
+      "line": "El más lejano de los planetas, azul y ventoso."
+    },
+    "pluto": {
+      "name": "Plutón",
+      "kind": "Planeta enano",
+      "line": "Chiquito y helado, en el borde del sistema solar."
+    }
+  },
+  "noWebgl": "Este navegador no tiene el 3D activo (WebGL). Pronto vas a ver acá una imagen del mundo.",
+  "hud": {
+    "settings": "Configuración",
+    "fullscreen": "Pantalla completa",
+    "exitFullscreen": "Salir de pantalla completa"
+  },
+  "ship": {
+    "label": "Nave",
+    "back": "Volver a la isla",
+    "heading": "Rumbo inicial",
+    "hint": "Arrastrá para mirar alrededor y usá la rueda o pellizcá para acercar. Con el botón derecho o dos dedos girás la nave. El portal te lleva de vuelta a la isla."
+  }
+}

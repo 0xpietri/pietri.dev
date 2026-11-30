@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pietri.dev/data/schema/site.schema.json",
+  "title": "The site round the ship: where it is, what it reads, where its portal goes",
+  "type": "object",
+  "required": ["version", "seed", "location", "time_zone", "sky", "island", "portal"],
+  "additionalProperties": false,
+  "$defs": {
+    "v3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "path": { "type": "string", "pattern": "^/[a-z0-9/_.-]+\\.json$" }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "$ref": "common.schema.json#/$defs/version" },
+    "note": { "type": "string" },
+    "seed": {
+      "description": "Seeds the cabin's small random details; the island's own seed, so both agree.",
+      "type": "integer"
+    },
+    "location": {
+      "type": "object",
+      "required": ["lat", "lon", "elevation_m"],
+      "additionalProperties": false,
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+        "elevation_m": { "type": "number" }
+      }
+    },
+    "time_zone": { "type": "string" },
+    "sky": {
+      "type": "object",
+      "required": [
+        "base_url",
+        "hours",
+        "step_min",
+        "every_minutes",
+        "browser_poll_minutes",
+        "files"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "base_url": { "type": "string", "pattern": "^https?://" },
+        "hours": { "type": "integer", "minimum": 1, "maximum": 168 },
+        "step_min": { "type": "integer", "minimum": 1, "maximum": 60 },
+        "every_minutes": { "type": "number", "minimum": 1 },
+        "browser_poll_minutes": { "type": "number", "minimum": 1 },
+        "files": {
+          "type": "object",
+          "required": ["sky", "stars"],
+          "additionalProperties": false,
+          "properties": { "sky": { "$ref": "#/$defs/path" }, "stars": { "$ref": "#/$defs/path" } }
+        }
+      }
+    },
+    "island": {
+      "description": "The island through the big window: a still picture rendered by unquillo.ar from the ship's eye (its scripts/island-picture.mjs), with this eye, target and vertical field of view.",
+      "type": "object",
+      "required": ["radius_m", "picture", "eye", "target", "fov_deg"],
+      "additionalProperties": false,
+      "properties": {
+        "radius_m": { "type": "number", "exclusiveMinimum": 0 },
+        "picture": { "type": "string", "pattern": "^[a-z0-9/_.-]+\\.webp$" },
+        "eye": { "$ref": "#/$defs/v3" },
+        "target": { "$ref": "#/$defs/v3" },
+        "fov_deg": { "type": "number", "exclusiveMinimum": 0, "maximum": 120 }
+      }
+    },
+    "portal": {
+      "type": "object",
+      "required": ["leads_to", "bright"],
+      "additionalProperties": false,
+      "properties": {
+        "leads_to": { "type": "string", "pattern": "^https?://" },
+        "bright": { "$ref": "common.schema.json#/$defs/color" }
+      }
+    }
+  }
+}

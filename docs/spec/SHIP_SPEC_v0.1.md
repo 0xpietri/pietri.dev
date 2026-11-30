@@ -1,0 +1,53 @@
+# pietri.dev: the ship, specification v0.1
+
+Status: moved from unquillo.ar's stage 1 spec (§7.3) on 2026-11-30, when
+marcos split the project: the island is unquillo.ar, the ship and the projects
+are pietri.dev. Owner: marcos.
+
+## 1. The ship
+
+Asked by marcos on 2026-11-30 after a lo-fi reference picture (a violet cabin
+with a big window on space). Everything about it is data in `data/ship.json`;
+the site round it (where it is, what sky it reads, where its portal goes, the
+island's picture) is `data/site.json`.
+
+- **Crossing**: the portal joins two sites. The screen closes in a swirl of
+  the portal's colours and the page leaves for the island at unquillo.ar
+  (`site.portal.leads_to`, `VITE_PORTAL_URL` for a local copy) with
+  `?desde=nave`; arriving from the island with `?desde=isla`, the ship opens
+  under the same swirl. Instant with reduced motion.
+- **The cabin** floats near the island, on the far side from its front
+  (`place`), so the first view sees the island through the big window. The
+  room is boxes in code (one draw call and an ink hull) wearing marcos's Gemini
+  pictures: tiled wall, ceiling, floor and metal, painted furniture fronts, the
+  window frame, the portal's swirl, and loose pieces standing as flat pictures
+  turned to the middle or flat to a wall (the chair in front of the computer,
+  the two monitors, keyboard, mate, thermos and yerba tin, a plant, a ficus in
+  the corner, the lamp, a wall switch panel, the tap and kettle, and the bookshelf picture centred on the right wall). The ceiling is 3.2 m so the windows can be tall, with a
+  thin frame. Layout (marcos): front,
+  the desk with two screens, the big window, the bedside table and the bed;
+  right, the shelves; back, the second window, the kitchen and a small round
+  table; left, the portal home beside the bed. Neon tubes flicker softly. No
+  robot, no sound, and the computer does nothing yet (the projects come later).
+- **Windows** are clean glass. **The island** in the big window is a still
+  picture, rendered by unquillo.ar from the ship's own eye
+  (`scripts/island-picture.mjs` there) and standing where the island is; the
+  ship only turns round its eye, so it lines up from every heading. They show the real sky (drawn by the shared package `@origen/sky`, the same
+  as over the island): origen's stars and bodies at their real
+  directions round the cabin, always as space (stars by day too), on deep violet
+  with faint nebulae. Each wall faces a real compass point.
+- **Looking**: the camera stands in the middle. One finger or the mouse turns
+  the head, the arrows a quarter to the next wall; wheel or pinch zooms out of
+  the window; a drag that starts on a window, the right button, two fingers or
+  Shift and the arrows turn the whole ship (about its up, and a limited tilt of
+  the nose: it never rolls, so the island stays upright), so space slides past the windows. "Rumbo inicial" brings it back.
+- **The look** (marcos: "lofi, no pixel art"): inside only, the scene is drawn a
+  little under the screen's resolution with a glow round bright things, the
+  blacks lifted towards violet, a gentle pull to the reference's palette, thin
+  ink on silhouettes, a vignette and film grain.
+- **Back**: the portal on the left wall, or the "Volver a la isla" button.
+- **Sky data**: the browser never calls origen. While `npm run dev` runs the
+  dev server copies origen's sky and stars (`server/skyDev.ts`); where the
+  deployed site gets them is decided with the deploy.
+- **Later** (marcos): the computer's screen with his projects and their cards.
+

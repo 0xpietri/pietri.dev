@@ -1,0 +1,482 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pietri.dev/data/schema/ship.schema.json",
+  "title": "pietri.dev's ship: the cabin, its look and its pictures",
+  "type": "object",
+  "required": [
+    "version",
+    "place",
+    "room",
+    "look",
+    "lofi",
+    "space",
+    "light",
+    "materials",
+    "lights",
+    "blocks",
+    "textures",
+    "fronts",
+    "window_frame",
+    "swirl",
+    "props"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "v3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "pair": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/version"
+    },
+    "note": {
+      "type": "string"
+    },
+    "place": {
+      "type": "object",
+      "required": ["front", "distance_r", "height_m"],
+      "additionalProperties": false,
+      "properties": {
+        "front": {
+          "enum": ["N", "E", "S", "W"]
+        },
+        "distance_r": {
+          "type": "number",
+          "minimum": 1.2
+        },
+        "height_m": {
+          "type": "number"
+        }
+      }
+    },
+    "room": {
+      "type": "object",
+      "required": ["size_m", "wall_m", "eye_m", "holes", "frame_m"],
+      "additionalProperties": false,
+      "properties": {
+        "size_m": {
+          "$ref": "#/$defs/v3"
+        },
+        "wall_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "eye_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "frame_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "wall", "kind", "along", "y"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "wall": {
+                "enum": ["front", "back", "left", "right"]
+              },
+              "kind": {
+                "enum": ["window", "portal"]
+              },
+              "along": {
+                "$ref": "#/$defs/pair"
+              },
+              "y": {
+                "$ref": "#/$defs/pair"
+              }
+            }
+          }
+        }
+      }
+    },
+    "look": {
+      "type": "object",
+      "required": [
+        "fov_deg",
+        "start_pitch_rad",
+        "pitch_rad",
+        "drag_rad_px",
+        "ship_drag_rad_px",
+        "ship_tilt_rad",
+        "turn_s"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fov_deg": {
+          "$ref": "#/$defs/v3"
+        },
+        "start_pitch_rad": {
+          "type": "number"
+        },
+        "pitch_rad": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "drag_rad_px": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ship_drag_rad_px": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ship_tilt_rad": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.5
+        },
+        "turn_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "space": {
+      "type": "object",
+      "required": ["deep", "mid", "nebula", "nebula_k"],
+      "additionalProperties": false,
+      "properties": {
+        "deep": {
+          "$ref": "common.schema.json#/$defs/color"
+        },
+        "mid": {
+          "$ref": "common.schema.json#/$defs/color"
+        },
+        "nebula": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "common.schema.json#/$defs/color"
+          }
+        },
+        "nebula_k": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "light": {
+      "type": "object",
+      "required": ["ambient", "ambient_k", "bands", "flicker"],
+      "additionalProperties": false,
+      "properties": {
+        "ambient": {
+          "$ref": "common.schema.json#/$defs/color"
+        },
+        "ambient_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bands": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "flicker": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["color"],
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "$ref": "common.schema.json#/$defs/color"
+          },
+          "pattern": {
+            "enum": ["screen"]
+          },
+          "glow": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ink": {
+            "type": "boolean"
+          },
+          "texture": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "lights": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["id", "at", "color", "power", "reach_m"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "at": {
+            "$ref": "#/$defs/v3"
+          },
+          "color": {
+            "$ref": "common.schema.json#/$defs/color"
+          },
+          "power": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reach_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "flicker": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "material", "from", "to"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "material": {
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/$defs/v3"
+          },
+          "to": {
+            "$ref": "#/$defs/v3"
+          },
+          "rot_y": {
+            "type": "number"
+          },
+          "pivot": {
+            "$ref": "#/$defs/v3"
+          },
+          "books": {
+            "type": "boolean"
+          },
+          "front": {
+            "type": "object",
+            "required": ["sprite", "face"],
+            "additionalProperties": false,
+            "properties": {
+              "sprite": {
+                "type": "string"
+              },
+              "face": {
+                "enum": ["+x", "-x", "+z", "-z"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "textures": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["file", "tile_m", "mode"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "tile_m": {
+            "$ref": "#/$defs/pair"
+          },
+          "mode": {
+            "enum": ["paint", "tint"]
+          }
+        }
+      }
+    },
+    "fronts": {
+      "type": "object",
+      "required": ["file", "boxes"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "boxes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        }
+      }
+    },
+    "window_frame": {
+      "type": "object",
+      "required": ["file", "glass"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "glass": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "swirl": {
+      "type": "string"
+    },
+    "props": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "file", "at", "size_m", "shade"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "file": {
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/$defs/v3"
+          },
+          "size_m": {
+            "$ref": "#/$defs/pair"
+          },
+          "shade": {
+            "type": "number",
+            "minimum": 0
+          },
+          "facing": {
+            "enum": ["+x", "-x", "+z", "-z"]
+          }
+        }
+      }
+    },
+    "lofi": {
+      "type": "object",
+      "required": [
+        "scale",
+        "palette_mix",
+        "glow",
+        "glow_px",
+        "glow_threshold",
+        "shadow",
+        "lift",
+        "grain",
+        "vignette",
+        "ink",
+        "ink_depth",
+        "ink_strength",
+        "palette"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "palette_mix": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "glow": {
+          "type": "number",
+          "minimum": 0
+        },
+        "glow_px": {
+          "type": "number",
+          "minimum": 0
+        },
+        "glow_threshold": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shadow": {
+          "$ref": "common.schema.json#/$defs/color"
+        },
+        "lift": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "grain": {
+          "type": "number",
+          "minimum": 0
+        },
+        "vignette": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ink": {
+          "$ref": "common.schema.json#/$defs/color"
+        },
+        "ink_depth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ink_strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "palette": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 48,
+          "items": {
+            "$ref": "common.schema.json#/$defs/color"
+          }
+        }
+      }
+    }
+  }
+}

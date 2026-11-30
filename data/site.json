@@ -1,0 +1,24 @@
+{
+  "$schema": "./schema/site.schema.json",
+  "version": 1,
+  "note": "pietri.dev's ship (moved out of unquillo.ar on 2026-11-30). It floats by the island over Unquillo; the island through the window is a still picture.",
+  "seed": 20261114,
+  "location": { "lat": -31.23, "lon": -64.32, "elevation_m": 700 },
+  "time_zone": "America/Argentina/Cordoba",
+  "sky": {
+    "base_url": "https://origen.pietri.dev",
+    "hours": 48,
+    "step_min": 10,
+    "every_minutes": 15,
+    "browser_poll_minutes": 30,
+    "files": { "sky": "/sky/sky.json", "stars": "/sky/stars.json" }
+  },
+  "island": {
+    "radius_m": 307.37,
+    "picture": "island/island.webp",
+    "eye": [0, -113.45, 799.16],
+    "target": [0, -20, 0],
+    "fov_deg": 60
+  },
+  "portal": { "leads_to": "https://unquillo.ar/", "bright": "#fff2b8" }
+}
