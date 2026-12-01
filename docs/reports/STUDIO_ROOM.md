@@ -75,6 +75,7 @@ Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/c
 ![back](studio/back.webp)
 ![the front window from the side](studio/left.webp)
 ![the frame up close](studio/frame-detail.webp)
+![the ceiling tubes in their casings](studio/ceiling.webp)
 
 ## Plan
 
