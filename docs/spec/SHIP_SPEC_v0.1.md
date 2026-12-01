@@ -51,3 +51,36 @@ island's picture) is `data/site.json`.
   deployed site gets them is decided with the deploy.
 - **Later** (marcos): the computer's screen with his projects and their cards.
 
+
+## 2. The studio (Godot)
+
+Asked by marcos on 2026-12-01: the ship becomes his local studio as well as the portfolio's
+room. The master version of the cabin is a Godot 4 project in `studio/` (Forward+), where the
+lights are real and dimmable, the camera goes anywhere and takes are recorded in 4K with
+Godot's Movie Maker. The web cabin is going to be distilled from it (exported `.glb` with baked
+light, lower resolution); until that step the two live side by side and the studio does not
+change the site. three.js may be replaced if something fits the distilled web better (marcos).
+
+- **Same room**: the web's size (5.2 x 3.2 x 5.2 m) and coordinates (`data/ship.json`), checked
+  by the studio's tests.
+- **Windows** (marcos: "con una inclinacion como la de la foto y ... bien amplia"): each is a
+  bay as wide as most of its wall. The glass leans into the room at the top (20° by default):
+  from the ceiling at the wall's line down and out to the sill. The wall under the sill stands
+  that far outside, so the floor runs out under the window (marcos, after the first try: "la
+  pared de abajo ... del lado de afuera asi ganamos espacio"); two cheeks close the sides.
+  The frame is modelled, not a picture (marcos: the stretched picture showed jagged edges, and
+  the studio records in 4K): a lilac-grey metal ring with rounded corners, a chamfered face and
+  a step down to the glass. Front sill 0.85 m, back 1.2 m.
+- **Wall bars** are pink, like the web's; the ceiling tubes cyan.
+- **Lights**: neon tubes that are real lights (a glowing bar and a row of soft-shadowed omni
+  lights), in groups with sliders: the two ceiling tubes, the two bars under the windows, the
+  portal's glow and a faint light from space, the same through both windows, plus a master.
+  No sun for now (marcos); near Earth it would be a hard parallel beam, with a soft bluish
+  earthshine as fill. No bedside
+  lamp and no kitchen lights until their furniture exists.
+- **Pictures**: the web's wall, floor, ceiling, metal, window frame and swirl, copied into
+  `studio/textures/`, tiled at the web's sizes.
+- **Space** through the windows is a stand-in shader until origen's sky comes to the studio.
+- **Later** (marcos): 3D assets made one by one with his local AI tools in the reference's
+  style, an avatar with his face driven by his phone or webcam (MediaPipe), cameras that move
+  in to the computer screen, streaming.

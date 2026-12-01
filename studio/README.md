@@ -1,0 +1,79 @@
+# pietri.dev studio (Godot)
+
+The ship's cabin as marcos's local studio: the master version of the room, with real lights
+he can dim, a camera he can put anywhere, and 4K recording. The web cabin (three.js, `src/`)
+is going to be distilled from it later (exported `.glb` with baked light); for now the two live
+side by side and this one does not change the site.
+
+What is here (step 1, 2026-12-01): the room only. Walls, floor, ceiling, the portal, and the
+two windows rebuilt wide and leaning in at the top like the reference picture, all wearing the web's own
+pictures (`textures/`, copies of `public/ship/`). Lights: the two ceiling tubes and the two
+bars under the windows, as real lights, plus the portal's glow and a faint light from space.
+No furniture yet, so no bedside lamp and no kitchen.
+
+## Open it
+
+Godot 4.5.1 (standard build, not .NET):
+
+```
+godot --path studio --editor   # the editor
+godot --path studio            # run the studio
+```
+
+or open `studio/project.godot` from Godot's project manager. The first open imports the
+pictures, which takes a few seconds.
+
+## Inside the studio
+
+| Key | Does |
+| --- | --- |
+| Right mouse button (hold) | look round |
+| W A S D | move |
+| Q / E | down / up |
+| Shift | faster |
+| Wheel | zoom (field of view) |
+| Ctrl + 1..9 | save the current shot |
+| 1..9 | go back to a saved shot |
+| Tab | show / hide the lights' panel |
+
+The panel has a slider per group (General, Techo, Barras de pared, Portal, Luz del espacio)
+and one for the lo-fi finish (0 is a clean picture). The same sliders are on the `Lights`
+node in the editor's inspector. Each tube's own power, colour, reach and number of lights are
+on its node (`Lights/CeilingFront`, ...).
+
+The room's shape is on the `Room` node: size (the web's 5.2 x 3.2 x 5.2 m), and for each window
+its width, sill height and tilt in degrees. Changing them rebuilds the room in the editor.
+The wall bars stay where they are: after changing a window's sill or tilt, move its bar onto
+the bay's low wall (the tests check it).
+
+## Recording in 4K
+
+Godot's Movie Maker writes every frame, however long it takes, so the take is smooth even if
+the PC can't keep up live:
+
+```
+godot --path studio --write-movie renders/take.avi --resolution 3840x2160 --fixed-fps 30
+```
+
+(`renders/` is ignored by git.) Hide the panel with Tab first. `.avi` is MJPEG; for a smaller
+file, use a `.png` path to get one picture per frame and join them with ffmpeg.
+
+## Checks
+
+```
+godot --headless --path studio --script res://tests/run_tests.gd
+```
+
+Preview pictures (what the PR shows):
+
+```
+godot --path studio --script res://tools/capture.gd -- /tmp/shots 1920 1080
+```
+
+## Not yet
+
+- The real sky: the stars through the windows are a stand-in shader. origen's sky
+  (`@origen/sky`) comes in a later step.
+- The island picture in the big window.
+- Furniture and props (they come one by one, as 3D assets).
+- The avatar, streaming and the camera moves to the computer screen.

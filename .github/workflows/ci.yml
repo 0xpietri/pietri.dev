@@ -50,3 +50,18 @@ jobs:
       - run: npm run test:e2e
         env:
           CI: 'true'
+
+  # marcos's studio (studio/, Godot): its headless checks.
+  studio:
+    runs-on: ubuntu-latest
+    env:
+      GODOT: 4.5.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT}-stable_linux.x86_64" godot
+      - run: ./godot --headless --path studio --import
+      - run: ./godot --headless --path studio --script res://tests/run_tests.gd

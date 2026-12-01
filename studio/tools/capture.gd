@@ -1,0 +1,56 @@
+extends SceneTree
+## Renders preview pictures of the studio from a few shots, for reviews:
+##   godot --path studio --script res://tools/capture.gd -- <out_dir> [width] [height]
+## The lights' panel is hidden; each shot waits for the light to settle.
+
+const SHOTS := {
+	"front": [Vector3(0, 1.55, 2.0), Vector3(-4.5, 0, 0), 68.0],
+	"front-wide": [Vector3(1.9, 1.7, 2.3), Vector3(-6, 22, 0), 80.0],
+	"back": [Vector3(0.3, 1.55, -1.6), Vector3(-2, 180, 0), 72.0],
+	"left": [Vector3(1.6, 1.5, -0.6), Vector3(-6, 110, 0), 75.0],
+	"frame-detail": [Vector3(-1.2, 2.3, -1.4), Vector3(20.6, 38.7, 0), 55.0],
+	"ceiling": [Vector3(0, 1.3, 0.2), Vector3(35, 0, 0), 80.0],
+}
+
+
+var _only := PackedStringArray()
+var _flags := PackedStringArray()
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	var out := args[0] if args.size() > 0 else "res://renders"
+	var w := int(args[1]) if args.size() > 1 else 1920
+	var h := int(args[2]) if args.size() > 2 else 1080
+	# Optional: only these shots (comma separated), and "noglow"/"noglass"/"nolofi" for debugging.
+	_only = args[3].split(",") if args.size() > 3 and args[3] != "all" else PackedStringArray()
+	_flags = args[4].split(",") if args.size() > 4 else PackedStringArray()
+	DirAccess.make_dir_recursive_absolute(out)
+	root.size = Vector2i(w, h)
+	var studio: Node = load("res://main.tscn").instantiate()
+	root.add_child(studio)
+	await process_frame
+	(studio.get_node("Panel") as CanvasLayer).visible = false
+	var cam := studio.get_node("Camera") as Camera3D
+	var env := (studio.get_node("WorldEnvironment") as WorldEnvironment).environment
+	if "noglow" in _flags: env.glow_enabled = false
+	if "nogi" in _flags: env.sdfgi_enabled = false
+	if "nolofi" in _flags: (studio.get_node("Look") as CanvasLayer).visible = false
+	if "noglass" in _flags: studio.get_node("Room/Glass").visible = false
+	_run(cam, out)
+
+
+func _run(cam: Camera3D, out: String) -> void:
+	for shot in SHOTS:
+		if not _only.is_empty() and not shot in _only:
+			continue
+		var s: Array = SHOTS[shot]
+		cam.position = s[0]
+		cam.rotation_degrees = s[1]
+		cam.fov = s[2]
+		for i in (90 if not "fast" in _flags else 12):
+			await process_frame
+		var img := root.get_texture().get_image()
+		img.save_png(out.path_join("%s.png" % shot))
+		print("saved ", shot)
+	quit()

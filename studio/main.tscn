@@ -1,0 +1,155 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://room/room.gd" id="1_room"]
+[ext_resource type="Script" path="res://lights/light_rig.gd" id="2_rig"]
+[ext_resource type="Script" path="res://lights/neon_bar.gd" id="3_neon"]
+[ext_resource type="Script" path="res://camera/studio_camera.gd" id="4_cam"]
+[ext_resource type="Script" path="res://ui/light_panel.gd" id="5_panel"]
+[ext_resource type="Shader" path="res://look/space_sky.gdshader" id="6_sky"]
+[ext_resource type="Shader" path="res://look/lofi.gdshader" id="7_lofi"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("6_sky")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+radiance_size = 2
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.353, 0.263, 0.502, 1)
+ambient_light_energy = 0.55
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 1.0
+ssao_enabled = true
+ssao_radius = 0.6
+ssao_intensity = 1.5
+sdfgi_enabled = true
+sdfgi_use_occlusion = true
+sdfgi_min_cell_size = 0.05
+sdfgi_cascades = 3
+sdfgi_energy = 1.0
+glow_enabled = true
+glow_intensity = 0.45
+glow_strength = 0.9
+glow_bloom = 0.0
+glow_blend_mode = 1
+glow_hdr_threshold = 1.2
+adjustment_enabled = true
+adjustment_saturation = 1.08
+
+[sub_resource type="ShaderMaterial" id="LofiMat"]
+shader = ExtResource("7_lofi")
+shader_parameter/amount = 1.0
+
+[node name="Studio" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Room" type="Node3D" parent="."]
+script = ExtResource("1_room")
+
+[node name="Lights" type="Node3D" parent="."]
+script = ExtResource("2_rig")
+
+[node name="CeilingFront" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.17, -1.2)
+script = ExtResource("3_neon")
+group = &"ceiling"
+color = Color(0.498, 0.973, 1, 1)
+size = Vector3(3.2, 0.06, 0.3)
+power = 1.6
+reach = 5.0
+lights = 3
+glow = 1.8
+
+[node name="CeilingBack" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.17, 1.3)
+script = ExtResource("3_neon")
+group = &"ceiling"
+color = Color(0.498, 0.973, 1, 1)
+size = Vector3(3.2, 0.06, 0.3)
+power = 1.4
+reach = 5.0
+lights = 3
+glow = 1.8
+
+[node name="WallBarFront" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.69, -3.435)
+script = ExtResource("3_neon")
+group = &"walls"
+color = Color(1, 0.435, 0.69, 1)
+size = Vector3(4.2, 0.04, 0.03)
+power = 0.8
+reach = 3.0
+lights = 4
+light_drop = 0.12
+glow = 5.0
+
+[node name="WallBarBack" type="Node3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 1.1, 3.308)
+script = ExtResource("3_neon")
+group = &"walls"
+color = Color(1, 0.435, 0.69, 1)
+size = Vector3(3.9, 0.04, 0.03)
+power = 0.7
+reach = 3.0
+lights = 4
+light_drop = 0.12
+glow = 5.0
+
+[node name="PortalLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.2, 1)
+light_color = Color(0.753, 0.439, 1, 1)
+light_energy = 1.0
+omni_range = 2.6
+metadata/group = &"portal"
+metadata/power = 1.0
+
+[node name="SpaceFront" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -4.8)
+light_color = Color(0.478, 0.416, 0.816, 1)
+light_energy = 0.3
+light_size = 2.0
+shadow_enabled = true
+omni_range = 9.0
+metadata/group = &"space"
+metadata/power = 0.3
+
+[node name="SpaceBack" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 4.6)
+light_color = Color(0.478, 0.416, 0.816, 1)
+light_energy = 0.3
+light_size = 2.0
+shadow_enabled = true
+omni_range = 9.0
+metadata/group = &"space"
+metadata/power = 0.3
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.997, 0.08, 0, -0.08, 0.997, 0, 1.55, 2.0)
+current = true
+fov = 68.0
+script = ExtResource("4_cam")
+
+[node name="Look" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="Lofi" type="ColorRect" parent="Look"]
+material = SubResource("LofiMat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("5_panel")
+rig_path = NodePath("../Lights")
+look_path = NodePath("../Look/Lofi")

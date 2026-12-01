@@ -1,0 +1,4 @@
+# Godot's cache and editor state.
+.godot/
+# Movie Maker recordings and preview shots stay on marcos's disk.
+renders/
