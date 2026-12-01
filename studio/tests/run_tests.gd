@@ -65,9 +65,9 @@ func _windows_are_wide_and_tilted(room: Room) -> void:
 		var g: Vector2 = b.glass_size
 		_check(b.half_width * 2.0 > web_w, "%s bay wider than the web's window" % side)
 		_check(g.x * g.y > web_w * web_h, "%s glass bigger than the web's window" % side)
-		_check(b.tilt > deg_to_rad(10.0), "%s window leans out" % side)
+		_check(b.tilt > deg_to_rad(10.0), "%s window leans in at the top" % side)
 		_check(b.half_width < room.size.x / 2.0, "%s bay fits inside its wall" % side)
-		_check(b.out > 0.3, "%s bay reaches out at the top" % side)
+		_check(b.out > 0.3, "%s bay reaches out at the floor" % side)
 
 
 ## No hole in the shell but the glass and the portal: every wall edge meets another face.
@@ -83,20 +83,27 @@ func _window_shell_is_closed(room: Room) -> void:
 	var gv: PackedVector3Array = glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for i in range(0, gv.size(), 3):
 		ga += (gv[i + 1] - gv[i]).cross(gv[i + 2] - gv[i]).length() / 2.0
-	# Four upright walls, minus the bays' openings, plus the slanted panels and cheeks, minus the
-	# glass and the portal.
+	# Four upright walls, minus the bays' full-height openings, plus the slanted panels, the low
+	# walls and the cheeks, minus the glass and the portal.
 	var s := room.size
 	var expected := 2.0 * s.x * s.y + 2.0 * s.z * s.y
 	for side in [&"front", &"back"]:
 		var b := room.bay(side)
 		var rise: float = s.y - b.sill
-		expected -= b.half_width * 2.0 * rise
+		expected -= b.half_width * 2.0 * s.y
 		expected += b.half_width * 2.0 * b.slope
-		expected += rise * b.out  # two triangles
+		expected += b.half_width * 2.0 * b.sill
+		expected += 2.0 * b.sill * b.out + rise * b.out  # two cheeks
 	expected -= (room.portal_along.y - room.portal_along.x) * room.portal_height
 	expected -= ga
 	_check(absf(area - expected) < 0.01, "walls' area %.3f should be %.3f" % [area, expected])
 	_check(ga > 10.0, "the two windows' glass is big (%.2f m²)" % ga)
+	# The bays give the floor more room under the windows.
+	var fv: PackedVector3Array = (room.get_node("Floor") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var fa := 0.0
+	for i in range(0, fv.size(), 3):
+		fa += (fv[i + 1] - fv[i]).cross(fv[i + 2] - fv[i]).length() / 2.0
+	_check(fa > s.x * s.z + 3.0, "the floor runs out under the windows (%.2f m²)" % fa)
 
 
 ## marcos: "saca el velador y la cocina ... deja solo las de arriba y las barras de las paredes".
@@ -142,6 +149,11 @@ func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
 		var y := bar.global_position.y
 		_check(y < b.sill and y > b.sill - 0.25, "%s bar just under its sill" % pair[0])
 		_check(bar.size.x <= b.half_width * 2.0, "%s bar no wider than its window" % pair[0])
+		# On the low wall outside the room's line, where the bay gives the floor more room.
+		var wall_z: float = room.size.z / 2.0 + b.out
+		_check(absf(absf(bar.global_position.z) - wall_z) < 0.05, "%s bar on the bay's low wall" % pair[0])
+		# Pink, like the web's (marcos: "las luces de las barras eran de un color rosita").
+		_check(bar.color.r > 0.9 and bar.color.g < 0.6, "%s bar is pink" % pair[0])
 		# Its light comes out into the room.
 		var out := -bar.global_basis.y
 		var inward := Vector3(0, 0, 1) if pair[0] == &"front" else Vector3(0, 0, -1)

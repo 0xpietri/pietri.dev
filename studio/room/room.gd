@@ -7,9 +7,10 @@ extends Node3D
 ## middle of the floor is the origin, x to the right of the first view, y up, z to the back;
 ## the front wall (the big window) is at -z.
 ##
-## Each window is a bay: the wall stays upright up to the sill, then the glass leans outwards
-## up to the ceiling (`tilt_deg`), the ceiling runs out over it and two cheeks close its sides,
-## like the window of the reference picture.
+## Each window is a bay (marcos, 2026-12-01, after the first try): the glass leans into the room
+## at the top like the reference picture's, from the ceiling at the wall's line down and out to
+## the sill (`tilt_deg`). The wall under it stands that far outside, so the floor runs out under
+## the window and the room gains room there; two cheeks close the bay's sides.
 
 ## Inside size, metres (width x, height y, length z). Same as the web cabin.
 @export var size := Vector3(5.2, 3.2, 5.2):
@@ -28,8 +29,8 @@ extends Node3D
 	set(v):
 		front_sill = v
 		_queue_build()
-## How far the glass leans out at the top, degrees (0 upright; negative leans in).
-@export_range(-35, 45, 0.5) var front_tilt_deg := 20.0:
+## How far the glass leans in at the top, degrees (0 upright).
+@export_range(0, 45, 0.5) var front_tilt_deg := 20.0:
 	set(v):
 		front_tilt_deg = v
 		_queue_build()
@@ -43,7 +44,7 @@ extends Node3D
 	set(v):
 		back_sill = v
 		_queue_build()
-@export_range(-35, 45, 0.5) var back_tilt_deg := 20.0:
+@export_range(0, 45, 0.5) var back_tilt_deg := 20.0:
 	set(v):
 		back_tilt_deg = v
 		_queue_build()
@@ -149,9 +150,9 @@ func build() -> void:
 		var zs := -1.0 if side == &"front" else 1.0
 		var z := zs * hl
 		var n := Vector3(0, 0, -zs)
-		var hole := Rect2(-b.half_width, b.sill, b.half_width * 2.0, h - b.sill)
+		var hole := Rect2(-b.half_width, 0, b.half_width * 2.0, h)
 		_wall(walls, Vector3(0, 0, z), Vector3.RIGHT, Vector3.UP, Rect2(-hw, 0, size.x, h), [hole], n)
-		_bay(walls, ceiling, glass, frames, b, z, zs)
+		_bay(walls, floor_st, glass, frames, b, z, zs)
 
 	# Left wall (x = -hw, facing +x) with the portal; right wall (x = +hw, facing -x).
 	var portal := Rect2(portal_along.x, 0, portal_along.y - portal_along.x, portal_height)
@@ -168,35 +169,38 @@ func build() -> void:
 	_portal(mats, hw)
 
 
-## One window bay: the slanted panel round the glass, the two cheeks, the ceiling over it, the
-## glass and the frame picture. `z` is the wall's plane, `zs` -1 for the front and +1 for the back.
-func _bay(walls: SurfaceTool, ceiling: SurfaceTool, glass: SurfaceTool, frames: SurfaceTool,
+## One window bay: the slanted panel round the glass, the low wall outside under it, the floor
+## out to that wall, the two cheeks, the glass and the frame picture. `z` is the wall's plane,
+## `zs` -1 for the front and +1 for the back.
+func _bay(walls: SurfaceTool, floor_st: SurfaceTool, glass: SurfaceTool, frames: SurfaceTool,
 		b: Dictionary, z: float, zs: float) -> void:
 	var h := size.y
 	var a: float = b.half_width
 	var sill: float = b.sill
 	var out: float = b.out
-	# Up the slope, from the sill to the ceiling, leaning outwards (towards zs).
-	var up := Vector3(0, h - sill, zs * out).normalized()
-	# Facing into the room, and a little up as the glass leans back.
-	var n := Vector3(0, out, -zs * (h - sill)).normalized()
-	var origin := Vector3(0, sill, z)
+	var zo := z + zs * out  # the low wall's plane, outside the room's line
+	# Up the slope, from the sill (outside) to the ceiling at the wall's line.
+	var up := Vector3(0, h - sill, -zs * out).normalized()
+	# Facing into the room, and a little down as the glass hangs over the floor.
+	var n := Vector3(0, -out, -zs * (h - sill)).normalized()
+	var origin := Vector3(0, sill, zo)
 	var slope: float = b.slope
 	var gs: Vector2 = b.glass_size
 	var g0: float = b.glass_from
 	var hole := Rect2(-gs.x / 2.0, g0, gs.x, gs.y)
 	_wall(walls, origin, Vector3.RIGHT, up, Rect2(-a, 0, a * 2.0, slope), [hole], n)
-	# Cheeks: upright triangles closing the bay's sides.
+	# The low wall under the sill, and the floor out to it.
+	_wall(walls, Vector3(0, 0, zo), Vector3.RIGHT, Vector3.UP, Rect2(-a, 0, a * 2.0, sill), [],
+		Vector3(0, 0, -zs))
+	_quad(floor_st, Vector3(-a, 0, z), Vector3(a, 0, z), Vector3(a, 0, zo), Vector3(-a, 0, zo),
+		Vector3.UP, _uv_xz, floor_tile)
+	# Cheeks: upright, closing the bay's sides (a box up to the sill, a triangle above it).
 	for s in [-1.0, 1.0]:
 		var x: float = s * a
-		var p0 := Vector3(x, sill, z)
-		var p1 := Vector3(x, h, z)
-		var p2 := Vector3(x, h, z + zs * out)
 		var cn := Vector3(-s, 0, 0)
-		_tri(walls, p0, p1, p2, cn, _uv_zy, wall_tile)
-	# The ceiling over the bay.
-	_quad(ceiling, Vector3(-a, h, z), Vector3(a, h, z), Vector3(a, h, z + zs * out),
-		Vector3(-a, h, z + zs * out), Vector3.DOWN, _uv_xz, ceiling_tile)
+		_quad(walls, Vector3(x, 0, z), Vector3(x, 0, zo), Vector3(x, sill, zo), Vector3(x, sill, z),
+			cn, _uv_zy, wall_tile)
+		_tri(walls, Vector3(x, sill, z), Vector3(x, sill, zo), Vector3(x, h, z), cn, _uv_zy, wall_tile)
 	# The glass, a hair outside the panel, and the painted frame a hair inside.
 	var gx := Vector3.RIGHT * (gs.x / 2.0)
 	var gb := origin + up * g0 - n * 0.01

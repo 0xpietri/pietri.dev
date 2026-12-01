@@ -64,9 +64,12 @@ change the site. three.js may be replaced if something fits the distilled web be
 - **Same room**: the web's size (5.2 x 3.2 x 5.2 m) and coordinates (`data/ship.json`), checked
   by the studio's tests.
 - **Windows** (marcos: "con una inclinacion como la de la foto y ... bien amplia"): each is a
-  bay as wide as most of its wall. The wall stands upright to the sill, then the glass leans
-  out (20° by default) up to the ceiling, which runs out over it; two cheeks close the sides.
+  bay as wide as most of its wall. The glass leans into the room at the top (20° by default):
+  from the ceiling at the wall's line down and out to the sill. The wall under the sill stands
+  that far outside, so the floor runs out under the window (marcos, after the first try: "la
+  pared de abajo ... del lado de afuera asi ganamos espacio"); two cheeks close the sides.
   The painted frame is stretched over the slanted panel. Front sill 0.85 m, back 1.2 m.
+- **Wall bars** are pink, like the web's; the ceiling tubes cyan.
 - **Lights**: neon tubes that are real lights (a glowing bar and a row of soft-shadowed omni
   lights), in groups with sliders: the two ceiling tubes, the two bars under the windows, the
   portal's glow and the faint light of space through the big window, plus a master. No bedside

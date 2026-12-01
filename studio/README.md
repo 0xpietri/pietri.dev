@@ -6,7 +6,7 @@ is going to be distilled from it later (exported `.glb` with baked light); for n
 side by side and this one does not change the site.
 
 What is here (step 1, 2026-12-01): the room only. Walls, floor, ceiling, the portal, and the
-two windows rebuilt wide and leaning out like the reference picture, all wearing the web's own
+two windows rebuilt wide and leaning in at the top like the reference picture, all wearing the web's own
 pictures (`textures/`, copies of `public/ship/`). Lights: the two ceiling tubes and the two
 bars under the windows, as real lights, plus the portal's glow and a faint light from space.
 No furniture yet, so no bedside lamp and no kitchen.
@@ -42,8 +42,9 @@ node in the editor's inspector. Each tube's own power, colour, reach and number 
 on its node (`Lights/CeilingFront`, ...).
 
 The room's shape is on the `Room` node: size (the web's 5.2 x 3.2 x 5.2 m), and for each window
-its width, sill height and tilt in degrees (negative leans in instead of out). Changing them
-rebuilds the room in the editor.
+its width, sill height and tilt in degrees. Changing them rebuilds the room in the editor.
+The wall bars stay where they are: after changing a window's sill or tilt, move its bar onto
+the bay's low wall (the tests check it).
 
 ## Recording in 4K
 
