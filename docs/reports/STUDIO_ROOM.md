@@ -52,6 +52,14 @@ godot --headless --path studio --script res://tests/run_tests.gd
   edges are better modelled (here or in Blender); local AI fits textures, decals and organic
   props.
 
+## Fourth pass (marcos, 2026-12-01, after merging the first PR)
+
+- The room is a plain rectangle: 4.9 m wide (the big window's width), the windows span the
+  whole width, so the side walls have no steps. Floor 4.9 x 6.79 m (33.3 m²).
+- The ceiling tubes sit in a dark metal casing with relief (`NeonBar.housing`).
+- New wall, ceiling and floor pictures come next (prompts for Gemini given in the thread); the
+  current ones still have the web's painted cyan strip on the ceiling and grilles on the walls.
+
 ## Pictures
 
 Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/capture.gd`:

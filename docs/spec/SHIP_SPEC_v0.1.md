@@ -61,8 +61,10 @@ Godot's Movie Maker. The web cabin is going to be distilled from it (exported `.
 light, lower resolution); until that step the two live side by side and the studio does not
 change the site. three.js may be replaced if something fits the distilled web better (marcos).
 
-- **Same room**: the web's size (5.2 x 3.2 x 5.2 m) and coordinates (`data/ship.json`), checked
-  by the studio's tests.
+- **The room** is a plain rectangle so furniture fits (marcos, 2026-12-01): the web's height
+  (3.2 m) and length where the glass meets the ceiling (5.2 m), 4.9 m wide, with the windows
+  spanning the whole width; the floor is 6.79 m long as the windows lean. Coordinates as in
+  `data/ship.json`, checked by the studio's tests.
 - **Windows** (marcos: "con una inclinacion como la de la foto y ... bien amplia"): each is a
   bay as wide as most of its wall. The glass leans into the room at the top (20° by default):
   from the ceiling at the wall's line down and out to the sill. The wall under the sill stands
@@ -71,7 +73,11 @@ change the site. three.js may be replaced if something fits the distilled web be
   The frame is modelled, not a picture (marcos: the stretched picture showed jagged edges, and
   the studio records in 4K): a lilac-grey metal ring with rounded corners, a chamfered face and
   a step down to the glass. Front sill 0.85 m, back 1.2 m.
-- **Wall bars** are pink, like the web's; the ceiling tubes cyan.
+- **Wall bars** are pink, like the web's; the ceiling tubes cyan, each in a dark metal casing
+  with relief (a rim past the glowing face and a wider flange against the ceiling).
+- **Surfaces** (marcos, next): darker, even panels and a plainer floor, newly painted with Gemini,
+  no pixel-art look and no streaks; random grime added by code and a pencil-like line where
+  panels meet. The web's grilles on the walls go.
 - **Lights**: neon tubes that are real lights (a glowing bar and a row of soft-shadowed omni
   lights), in groups with sliders: the two ceiling tubes, the two bars under the windows, the
   portal's glow and a faint light from space, the same through both windows, plus a master.

@@ -12,18 +12,15 @@ extends Node3D
 ## the sill (`tilt_deg`). The wall under it stands that far outside, so the floor runs out under
 ## the window and the room gains room there; two cheeks close the bay's sides.
 
-## Inside size, metres (width x, height y, length z). Same as the web cabin.
-@export var size := Vector3(5.2, 3.2, 5.2):
+## Inside size, metres: width x, height y, and length z where the two windows' glass meets the
+## ceiling (the floor is longer, as the windows lean). A plain rectangle (marcos, 2026-12-01:
+## "el recinto rectangular completamente", so furniture fits): the windows span the whole width.
+@export var size := Vector3(4.9, 3.2, 5.2):
 	set(v):
 		size = v
 		_queue_build()
 
 @export_group("Front window")
-## Half the bay's width, metres.
-@export var front_half_width := 2.45:
-	set(v):
-		front_half_width = v
-		_queue_build()
 ## Height of the sill, metres.
 @export var front_sill := 0.85:
 	set(v):
@@ -36,10 +33,6 @@ extends Node3D
 		_queue_build()
 
 @export_group("Back window")
-@export var back_half_width := 2.3:
-	set(v):
-		back_half_width = v
-		_queue_build()
 @export var back_sill := 1.2:
 	set(v):
 		back_sill = v
@@ -116,7 +109,7 @@ func _queue_build() -> void:
 ## A window bay's numbers, for tests and for the lights that sit under it.
 func bay(side: StringName) -> Dictionary:
 	var front := side == &"front"
-	var half_w: float = front_half_width if front else back_half_width
+	var half_w: float = size.x / 2.0
 	var sill: float = front_sill if front else back_sill
 	var tilt := deg_to_rad(front_tilt_deg if front else back_tilt_deg)
 	var rise := size.y - sill
@@ -166,15 +159,11 @@ func build() -> void:
 	_quad(ceiling, Vector3(-hw, h, -hl), Vector3(hw, h, -hl), Vector3(hw, h, hl), Vector3(-hw, h, hl),
 		Vector3.DOWN, _uv_xz, ceiling_tile)
 
-	# Front wall (z = -hl, facing +z) and back wall (z = +hl, facing -z), open where their bays are.
+	# The front and back are all window: each bay spans the whole width, from the ceiling's edge.
 	for side in [&"front", &"back"]:
 		var b: Dictionary = fb if side == &"front" else bb
 		var zs := -1.0 if side == &"front" else 1.0
-		var z := zs * hl
-		var n := Vector3(0, 0, -zs)
-		var hole := Rect2(-b.half_width, 0, b.half_width * 2.0, h)
-		_wall(walls, Vector3(0, 0, z), Vector3.RIGHT, Vector3.UP, Rect2(-hw, 0, size.x, h), [hole], n)
-		_bay(walls, floor_st, glass, frames, b, z, zs)
+		_bay(walls, floor_st, glass, frames, b, zs * hl, zs)
 
 	# Left wall (x = -hw, facing +x) with the portal; right wall (x = +hw, facing -x).
 	var portal := Rect2(portal_along.x, 0, portal_along.y - portal_along.x, portal_height)
@@ -216,7 +205,7 @@ func _bay(walls: SurfaceTool, floor_st: SurfaceTool, glass: SurfaceTool, frames:
 		Vector3(0, 0, -zs))
 	_quad(floor_st, Vector3(-a, 0, z), Vector3(a, 0, z), Vector3(a, 0, zo), Vector3(-a, 0, zo),
 		Vector3.UP, _uv_xz, floor_tile)
-	# Cheeks: upright, closing the bay's sides (a box up to the sill, a triangle above it).
+	# The side walls' ends under the leaning glass (a box up to the sill, a triangle above it).
 	for s in [-1.0, 1.0]:
 		var x: float = s * a
 		var cn := Vector3(-s, 0, 0)

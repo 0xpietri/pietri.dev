@@ -38,11 +38,14 @@ func _ship() -> Dictionary:
 	return JSON.parse_string(text)
 
 
-## marcos: "quiero dejarlo con las dimensiones que tiene".
+## marcos: "quiero dejarlo con las dimensiones que tiene", then (2026-12-01) "el recinto
+## rectangular completamente": the web's height and length, the width of the big window.
 func _room_keeps_the_web_size(room: Room) -> void:
 	var s: Array = _ship().room.size_m
-	_check(room.size.is_equal_approx(Vector3(s[0], s[1], s[2])),
-		"room size %s should be the web's %s" % [room.size, s])
+	_check(is_equal_approx(room.size.y, s[1]) and is_equal_approx(room.size.z, s[2]),
+		"room height and length %s should be the web's %s" % [room.size, s])
+	_check(room.size.x < float(s[0]) and room.size.x > float(s[0]) - 0.5,
+		"a little narrower than the web's room (%.2f m)" % room.size.x)
 	var portal: Dictionary
 	for h in _ship().room.holes:
 		if h.id == "portal":
@@ -66,7 +69,7 @@ func _windows_are_wide_and_tilted(room: Room) -> void:
 		_check(b.half_width * 2.0 > web_w, "%s bay wider than the web's window" % side)
 		_check(g.x * g.y > web_w * web_h, "%s glass bigger than the web's window" % side)
 		_check(b.tilt > deg_to_rad(10.0), "%s window leans in at the top" % side)
-		_check(b.half_width < room.size.x / 2.0, "%s bay fits inside its wall" % side)
+		_check(is_equal_approx(b.half_width, room.size.x / 2.0), "%s window spans the whole width" % side)
 		_check(b.out > 0.3, "%s bay reaches out at the floor" % side)
 
 
@@ -83,14 +86,13 @@ func _window_shell_is_closed(room: Room) -> void:
 	var gv: PackedVector3Array = glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for i in range(0, gv.size(), 3):
 		ga += (gv[i + 1] - gv[i]).cross(gv[i + 2] - gv[i]).length() / 2.0
-	# Four upright walls, minus the bays' full-height openings, plus the slanted panels, the low
-	# walls and the cheeks, minus the glass and the portal.
+	# The two side walls, plus for each window its slanted panel, its low wall and the side
+	# walls' ends under it, minus the glass and the portal.
 	var s := room.size
-	var expected := 2.0 * s.x * s.y + 2.0 * s.z * s.y
+	var expected := 2.0 * s.z * s.y
 	for side in [&"front", &"back"]:
 		var b := room.bay(side)
 		var rise: float = s.y - b.sill
-		expected -= b.half_width * 2.0 * s.y
 		expected += b.half_width * 2.0 * b.slope
 		expected += b.half_width * 2.0 * b.sill
 		expected += 2.0 * b.sill * b.out + rise * b.out  # two cheeks
@@ -108,7 +110,14 @@ func _window_shell_is_closed(room: Room) -> void:
 	var fa := 0.0
 	for i in range(0, fv.size(), 3):
 		fa += (fv[i + 1] - fv[i]).cross(fv[i + 2] - fv[i]).length() / 2.0
+	var fl: float = s.z + room.bay(&"front").out + room.bay(&"back").out
 	_check(fa > s.x * s.z + 3.0, "the floor runs out under the windows (%.2f m²)" % fa)
+	# A plain rectangle: its area is its width times its length, and nothing sticks out.
+	_check(absf(fa - s.x * fl) < 0.01, "the floor is one rectangle %.2f x %.2f m" % [s.x, fl])
+	var box := AABB(fv[0], Vector3.ZERO)
+	for p in fv:
+		box = box.expand(p)
+	_check(is_equal_approx(box.size.x, s.x) and is_equal_approx(box.size.z, fl), "floor bounds")
 
 
 ## marcos: "saca el velador y la cocina ... deja solo las de arriba y las barras de las paredes".
@@ -123,6 +132,14 @@ func _only_ceiling_and_wall_bars_and_room_lights(rig: LightRig) -> void:
 	_check(bars.get(&"ceiling", 0) == 2, "two ceiling tubes")
 	_check(bars.get(&"walls", 0) == 2, "two wall bars")
 	_check(bars.size() == 2, "no other tubes (no bedside lamp, no kitchen)")
+	# The ceiling tubes sit in a casing with relief, flush against the ceiling.
+	for name in ["CeilingFront", "CeilingBack"]:
+		var tube := rig.get_node(name) as NeonBar
+		_check(tube.housing and tube.find_children("Housing*", "", false, false).size() == 5,
+			"%s has its casing" % name)
+		var flange := tube.find_children("Housing4", "", false, false)[0] as MeshInstance3D
+		var top := flange.global_position.y + (flange.mesh as BoxMesh).size.y / 2.0
+		_check(absf(top - 3.2) < 0.005, "%s's casing touches the ceiling (%.3f)" % [name, top])
 	others.sort()
 	_check(others == [&"portal", &"space", &"space"], "besides the tubes only the portal and space")
 	# marcos: "que entre muy poca luz por ambas ventanas por igual", and no sun for now.
