@@ -70,9 +70,31 @@ extends Node3D
 @export var floor_tile := 1.7
 @export var ceiling_tile := 2.6
 
-## The window frame picture's glass, as shares of the picture (left, top, right, bottom).
-const FRAME_GLASS := Rect2(0.0471, 0.0595, 0.9522 - 0.0471, 0.9405 - 0.0595)
-## A small gap between the frame picture and the bay's edges, metres.
+@export_group("Window frame")
+## The frame is real geometry (marcos, 2026-12-01: the stretched picture showed jagged edges at
+## 4K): a metal ring with rounded corners, a chamfered face and a step down to the glass.
+## Its width on the wall, metres.
+@export var frame_border := 0.17:
+	set(v):
+		frame_border = v
+		_queue_build()
+## How far it stands out of the slanted panel, metres.
+@export var frame_depth := 0.1:
+	set(v):
+		frame_depth = v
+		_queue_build()
+## The glass's corner radius, metres (the frame's outside is rounder by its width).
+@export var frame_radius := 0.22:
+	set(v):
+		frame_radius = v
+		_queue_build()
+## Points on each rounded corner.
+@export_range(2, 32) var frame_corner_steps := 14:
+	set(v):
+		frame_corner_steps = v
+		_queue_build()
+
+## A small gap between the frame and the bay's edges, metres.
 const FRAME_GAP := 0.04
 
 var _pending := false
@@ -100,11 +122,11 @@ func bay(side: StringName) -> Dictionary:
 	var rise := size.y - sill
 	var out := rise * tan(tilt)
 	var slope := rise / cos(tilt)
-	# The frame picture fills the slanted panel; the glass is the picture's clear middle.
+	# The frame fills the slanted panel; the glass is its clear middle.
 	var frame_h := slope - FRAME_GAP * 2.0
 	var frame_w := half_w * 2.0 - FRAME_GAP * 2.0
-	var glass_w := frame_w * FRAME_GLASS.size.x
-	var glass_h := frame_h * FRAME_GLASS.size.y
+	var glass_w := frame_w - frame_border * 2.0
+	var glass_h := frame_h - frame_border * 2.0
 	return {
 		"half_width": half_w,
 		"sill": sill,
@@ -114,7 +136,7 @@ func bay(side: StringName) -> Dictionary:
 		"frame_size": Vector2(frame_w, frame_h),
 		"glass_size": Vector2(glass_w, glass_h),
 		# Along the slope, from the sill: where the glass starts.
-		"glass_from": FRAME_GAP + frame_h * FRAME_GLASS.position.y,
+		"glass_from": FRAME_GAP + frame_border,
 	}
 
 
@@ -206,13 +228,78 @@ func _bay(walls: SurfaceTool, floor_st: SurfaceTool, glass: SurfaceTool, frames:
 	var gb := origin + up * g0 - n * 0.01
 	var gt := origin + up * (g0 + gs.y) - n * 0.01
 	_quad(glass, gb - gx, gb + gx, gt + gx, gt - gx, n, _uv_unit, 1.0)
-	var fs: Vector2 = b.frame_size
-	var fx := Vector3.RIGHT * (fs.x / 2.0)
-	var fb := origin + up * FRAME_GAP + n * 0.015
-	var ft := origin + up * (FRAME_GAP + fs.y) + n * 0.015
-	# The picture's v runs down from its top.
-	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
-	_quad_uv(frames, fb - fx, fb + fx, ft + fx, ft - fx, n, uvs)
+	_frame(frames, origin + up * (g0 + gs.y / 2.0), up, n, gs / 2.0)
+
+
+## A window's frame round the glass (half size `half`, centred at `centre` on the panel whose
+## up the slope is `up` and whose face is `n`): the glass's rounded outline swept along a
+## profile, from the panel out to the face and back in to the glass.
+func _frame(st: SurfaceTool, centre: Vector3, up: Vector3, n: Vector3, half: Vector2) -> void:
+	var r := minf(frame_radius, minf(half.x, half.y))
+	var b := frame_border
+	var d := frame_depth
+	var c := minf(0.025, b * 0.2)  # chamfers
+	var lip := b * 0.3
+	# (distance out from the glass's outline, height out of the panel), from the outer foot round
+	# to the reveal behind the glass.
+	var profile := [
+		Vector2(b, 0.0), Vector2(b, d - c), Vector2(b - c, d), Vector2(lip + c, d),
+		Vector2(lip, d * 0.6), Vector2(0.0, d * 0.6), Vector2(0.0, -0.06),
+	]
+	# The glass's outline: points and their outward normals, round the four corners.
+	var pts: Array[Vector2] = []
+	var nrm: Array[Vector2] = []
+	var centres := [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]
+	for k in 4:
+		var cc: Vector2 = centres[k] * (half - Vector2(r, r))
+		for i in frame_corner_steps + 1:
+			var a := (k + float(i) / frame_corner_steps) * PI / 2.0
+			var m := Vector2(cos(a), sin(a))
+			pts.append(cc + m * r)
+			nrm.append(m)
+	var count := pts.size()
+	# Arc length round the outline, for the metal picture's u.
+	var along := [0.0]
+	for i in range(1, count + 1):
+		along.append(along[i - 1] + pts[i % count].distance_to(pts[i - 1]))
+	var to3 := func(p: Vector2) -> Vector3: return centre + Vector3.RIGHT * p.x + up * p.y
+	var v := 0.0
+	for j in profile.size() - 1:
+		var p0: Vector2 = profile[j]
+		var p1: Vector2 = profile[j + 1]
+		var dv := p0.distance_to(p1)
+		var step := p1 - p0
+		for i in count:
+			var i1 := (i + 1) % count
+			var quad := []
+			for corner in [[i, p0, 0.0], [i1, p0, 1.0], [i1, p1, 1.0], [i, p1, 0.0]]:
+				var idx: int = corner[0]
+				var prof: Vector2 = corner[1]
+				var m2: Vector2 = nrm[idx]
+				var m3: Vector3 = to3.call(m2) - centre
+				var pos: Vector3 = to3.call(pts[idx] + m2 * prof.x) + n * prof.y
+				# Across the profile: out along the outline's normal, up along the panel's face.
+				var normal: Vector3 = (m3 * step.y - n * step.x).normalized()
+				var u_m: float = along[i + int(corner[2])]
+				quad.append([pos, normal, Vector2(u_m, v + (dv if prof == p1 else 0.0)) / 1.2])
+			_smooth_quad(st, quad)
+		v += dv
+
+
+## A quad with its own normal per corner, wound to face them.
+func _smooth_quad(st: SurfaceTool, q: Array) -> void:
+	for tri in [[0, 1, 2], [0, 2, 3]]:
+		var a: Vector3 = q[tri[0]][0]
+		var b: Vector3 = q[tri[1]][0]
+		var c: Vector3 = q[tri[2]][0]
+		var facing: Vector3 = q[tri[0]][1] + q[tri[1]][1] + q[tri[2]][1]
+		var order: Array = tri
+		if (b - a).cross(c - a).dot(facing) > 0.0:
+			order = [tri[0], tri[2], tri[1]]
+		for k in order:
+			st.set_normal(q[k][1])
+			st.set_uv(q[k][2])
+			st.add_vertex(q[k][0])
 
 
 ## The portal: its swirl picture in the hole of the left wall and a frame of three bars.
@@ -362,11 +449,11 @@ func _materials() -> Dictionary:
 	var floor_m := _picture("floor", true)
 	floor_m.roughness = 0.6
 	var ceiling_m := _picture("ceiling", true)
-	var frame := _picture("window", false)
-	frame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	frame.alpha_scissor_threshold = 0.5
-	frame.roughness = 0.5
-	frame.metallic = 0.3
+	# Painted metal, the reference's lilac grey.
+	var frame := _picture("metal", true)
+	frame.albedo_color = Color("#8b88aa")
+	frame.metallic = 0.45
+	frame.roughness = 0.42
 	# Clean glass (the web's windows are clean): an unlit pane that only sorts the view through
 	# it. Any tint on it catches the room's light as a teal haze over space.
 	var glass := StandardMaterial3D.new()

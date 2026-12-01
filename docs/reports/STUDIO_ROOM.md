@@ -23,10 +23,10 @@ Date: 2026-12-01. Spec: `docs/spec/SHIP_SPEC_v0.1.md` §2.
 
 ## Tests
 
-`studio/tests/run_tests.gd` (36 checks, headless): the room's size and portal match
+`studio/tests/run_tests.gd` (41 checks, headless): the room's size and portal match
 `data/ship.json`; both windows are wider and bigger than the web's and lean in at the top, the floor runs out under them; the walls'
-area adds up (no gaps in the shell); only the ceiling tubes, wall bars, portal and space light
-exist; sliders scale every light and master 0 turns all off; wall bars are pink, sit under their sills
+area adds up (no gaps in the shell); only the ceiling tubes, wall bars, portal and two equal space lights
+exist, no sun; the frames are solid modelled geometry; sliders scale every light and master 0 turns all off; wall bars are pink, sit under their sills
 on the bays' low walls and shine into the room. CI runs them in a `studio` job.
 
 ## Try it
@@ -41,6 +41,17 @@ godot --headless --path studio --script res://tests/run_tests.gd
 - The first try leaned the glass out at the top; marcos turned it round (2026-12-01).
 - The web site is untouched; distilling it from the studio is a later step.
 
+## Third pass (marcos, 2026-12-01)
+
+- The window frames are modelled (`Room._frame`): the glass's rounded outline swept along a
+  profile (outer side, chamfer, face, step, reveal), in metal. The stretched picture's jagged,
+  white-fringed edge is gone, and the frame stays sharp at any resolution.
+- The light from space is two faint, soft lights, one behind each window, the same strength.
+  No sun.
+- Asked whether AI image-to-3D could make the frame in pieces: hard-surface parts with clean
+  edges are better modelled (here or in Blender); local AI fits textures, decals and organic
+  props.
+
 ## Pictures
 
 Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/capture.gd`:
@@ -50,6 +61,7 @@ Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/c
 ![front, wide](studio/front-wide.webp)
 ![back](studio/back.webp)
 ![the front window from the side](studio/left.webp)
+![the frame up close](studio/frame-detail.webp)
 
 ## Plan
 

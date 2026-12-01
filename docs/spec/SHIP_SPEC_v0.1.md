@@ -68,11 +68,15 @@ change the site. three.js may be replaced if something fits the distilled web be
   from the ceiling at the wall's line down and out to the sill. The wall under the sill stands
   that far outside, so the floor runs out under the window (marcos, after the first try: "la
   pared de abajo ... del lado de afuera asi ganamos espacio"); two cheeks close the sides.
-  The painted frame is stretched over the slanted panel. Front sill 0.85 m, back 1.2 m.
+  The frame is modelled, not a picture (marcos: the stretched picture showed jagged edges, and
+  the studio records in 4K): a lilac-grey metal ring with rounded corners, a chamfered face and
+  a step down to the glass. Front sill 0.85 m, back 1.2 m.
 - **Wall bars** are pink, like the web's; the ceiling tubes cyan.
 - **Lights**: neon tubes that are real lights (a glowing bar and a row of soft-shadowed omni
   lights), in groups with sliders: the two ceiling tubes, the two bars under the windows, the
-  portal's glow and the faint light of space through the big window, plus a master. No bedside
+  portal's glow and a faint light from space, the same through both windows, plus a master.
+  No sun for now (marcos); near Earth it would be a hard parallel beam, with a soft bluish
+  earthshine as fill. No bedside
   lamp and no kitchen lights until their furniture exists.
 - **Pictures**: the web's wall, floor, ceiling, metal, window frame and swirl, copied into
   `studio/textures/`, tiled at the web's sizes.

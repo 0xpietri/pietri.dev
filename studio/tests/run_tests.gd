@@ -97,6 +97,11 @@ func _window_shell_is_closed(room: Room) -> void:
 	expected -= (room.portal_along.y - room.portal_along.x) * room.portal_height
 	expected -= ga
 	_check(absf(area - expected) < 0.01, "walls' area %.3f should be %.3f" % [area, expected])
+	# The frame is real geometry round both windows, not a picture.
+	var frame := room.get_node("WindowFrames") as MeshInstance3D
+	_check(frame.mesh.surface_get_array_len(0) > 1000, "the frames are modelled")
+	_check((frame.material_override as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED,
+		"the frames are solid, with no cut-out edges")
 	_check(ga > 10.0, "the two windows' glass is big (%.2f m²)" % ga)
 	# The bays give the floor more room under the windows.
 	var fv: PackedVector3Array = (room.get_node("Floor") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -119,7 +124,13 @@ func _only_ceiling_and_wall_bars_and_room_lights(rig: LightRig) -> void:
 	_check(bars.get(&"walls", 0) == 2, "two wall bars")
 	_check(bars.size() == 2, "no other tubes (no bedside lamp, no kitchen)")
 	others.sort()
-	_check(others == [&"portal", &"space"], "besides the tubes only the portal and space")
+	_check(others == [&"portal", &"space", &"space"], "besides the tubes only the portal and space")
+	# marcos: "que entre muy poca luz por ambas ventanas por igual", and no sun for now.
+	var front := rig.get_node("SpaceFront") as OmniLight3D
+	var back := rig.get_node("SpaceBack") as OmniLight3D
+	_check(is_equal_approx(front.light_energy, back.light_energy), "the same light through both windows")
+	_check(front.light_energy <= 0.4, "only a little light from space")
+	_check(rig.find_children("*", "DirectionalLight3D", true, false).is_empty(), "no sun")
 
 
 func _sliders_scale_the_lights(rig: LightRig) -> void:
