@@ -91,6 +91,7 @@ var intensity := 1.0:
 const TUBE_LAYER := 1 << 19
 ## The palette's palest lilac (data/ship.json `lofi.palette`).
 const LILAC := Color("#efe6ff")
+const INKED_BOX := preload("res://look/inked_box.gdshader")
 
 var _tube: MeshInstance3D
 var _lamps: Array[OmniLight3D] = []
@@ -166,13 +167,12 @@ func apply() -> void:
 ## The casing: four rim bars round the tube, from its back to a little past its face, and a
 ## thin, wider flange behind them; the step between the two is the relief.
 func _build_housing() -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://textures/metal.webp")
-	m.albedo_color = Color("#3a3352")
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE / 1.2
-	m.metallic = 0.4
-	m.roughness = 0.5
+	# Painted metal with its edges drawn in ink (look/inked_box.gdshader).
+	var m := ShaderMaterial.new()
+	m.shader = INKED_BOX
+	m.set_shader_parameter(&"picture", load("res://textures/metal.webp"))
+	m.set_shader_parameter(&"color", Color("#3a3352"))
+	m.set_shader_parameter(&"ink_wobble", 0.0)
 	var r := housing_rim
 	var top := size.y / 2.0 + 0.01
 	var bottom := -size.y / 2.0 - housing_lip
@@ -195,6 +195,7 @@ func _build_housing() -> void:
 		b.mesh = box
 		b.position = bars[i][0]
 		b.material_override = m
+		b.set_instance_shader_parameter(&"half_size", box.size / 2.0)
 		_own(b)
 
 

@@ -83,6 +83,11 @@ extends Node3D
 	set(v):
 		grime = v
 		_queue_build()
+## The ink stroke over the joints of the walls and ceiling, metres; straight (marcos, 2026-12-01).
+@export_range(0.0, 0.03, 0.001) var ink_width := 0.01:
+	set(v):
+		ink_width = v
+		_queue_build()
 
 @export_group("Window frame")
 ## The frame is real geometry (marcos, 2026-12-01: the stretched picture showed jagged edges at
@@ -109,6 +114,7 @@ extends Node3D
 		_queue_build()
 
 const SURFACE := preload("res://look/surface.gdshader")
+const PLANKS := preload("res://look/planks.gdshader")
 
 ## A small gap between the frame and the bay's edges, metres.
 const FRAME_GAP := 0.04
@@ -448,9 +454,16 @@ func _own(n: Node) -> void:
 # --- Materials ------------------------------------------------------------------------------
 
 ## A painted surface: its picture, tinted, with random grime (look/surface.gdshader).
-func _surface(file: String, tint: Color, rough: float, seed: float) -> ShaderMaterial:
+func _surface(file: String, tint: Color, rough: float, seed: float, tile: float,
+		shader: Shader = SURFACE) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = SURFACE
+	m.shader = shader
+	if shader == SURFACE:
+		m.set_shader_parameter(&"tile_m", tile)
+		m.set_shader_parameter(&"ink_width", ink_width)
+		m.set_shader_parameter(&"ink_wobble", 0.0)
+	else:
+		m.set_shader_parameter(&"boards", 3)
 	m.set_shader_parameter(&"picture", load("res://textures/%s.webp" % file))
 	m.set_shader_parameter(&"tint", tint)
 	m.set_shader_parameter(&"roughness", rough)
@@ -469,9 +482,10 @@ func _picture(file: String, tile: bool) -> StandardMaterial3D:
 
 
 func _materials() -> Dictionary:
-	var wall := _surface("wall", wall_tint, 0.85, 1.0)
-	var floor_m := _surface("floor", floor_tint, 0.7, 2.0)
-	var ceiling_m := _surface("ceiling", ceiling_tint, 0.85, 3.0)
+	var wall := _surface("wall", wall_tint, 0.85, 1.0, wall_tile)
+	# marcos's three boards, laid plank by plank in world space by the shader.
+	var floor_m := _surface("planks", floor_tint, 0.7, 2.0, floor_tile, PLANKS)
+	var ceiling_m := _surface("ceiling", ceiling_tint, 0.85, 3.0, ceiling_tile)
 	# Painted metal, the reference's lilac grey.
 	var frame := _picture("metal", true)
 	frame.albedo_color = Color("#8b88aa")

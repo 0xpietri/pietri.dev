@@ -1,0 +1,50 @@
+// Shared by the room's shaders: value noise in world space and a hand-drawn ink line
+// (marcos, 2026-12-01: joints "con trazo un poquito irregular", like the reference's pencil and
+// ink drawing).
+
+float ink_hash(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+
+float ink_noise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float n = 0.0;
+	for (int k = 0; k < 8; k++) {
+		vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+		vec3 w = mix(1.0 - f, f, o);
+		n += ink_hash(i + o) * w.x * w.y * w.z;
+	}
+	return n;
+}
+
+float ink_fbm(vec3 p) {
+	float a = 0.5;
+	float s = 0.0;
+	for (int i = 0; i < 4; i++) {
+		s += a * ink_noise(p);
+		p = p * 2.07 + 3.1;
+		a *= 0.5;
+	}
+	return s;
+}
+
+// How much ink covers a point `across` metres from a straight joint, `along` metres down it.
+// The stroke drifts a little off the joint, swells and thins like a pen under changing pressure,
+// and goes paler in places. `key` tells strokes apart. Returns x: ink, y: a faint lighter edge
+// on one side of the stroke.
+vec2 ink_line(float across, float along, float width, float wobble, float key) {
+	vec3 k = vec3(key * 7.31, key * 3.17, 0.0);
+	float drift = (ink_noise(k + vec3(along * 1.7, 0.0, 0.0)) - 0.5) * 2.0 * wobble
+		+ (ink_noise(k + vec3(along * 9.0, 5.0, 0.0)) - 0.5) * wobble * 0.6;
+	float w = width * (0.55 + 0.9 * ink_noise(k + vec3(along * 4.3, 11.0, 0.0)));
+	float pale = mix(0.55, 1.0, smoothstep(0.2, 0.55, ink_noise(k + vec3(along * 2.2, 23.0, 0.0))));
+	float d = across - drift;
+	float aa = max(fwidth(across), 1e-5);
+	float core = 1.0 - smoothstep(w * 0.5 - aa, w * 0.5 + aa, abs(d));
+	float lit = 1.0 - smoothstep(w * 0.35 - aa, w * 0.35 + aa, abs(d - w * 1.1));
+	return vec2(core * pale, lit * (1.0 - core) * 0.5);
+}

@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_sliders_scale_the_lights(rig)
 	_wall_bars_sit_under_the_windows(room, rig)
 	_surfaces_are_dark_and_alike(room)
+	_joints_are_drawn_in_ink(room, rig)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -147,7 +148,11 @@ func _only_ceiling_and_wall_bars_and_room_lights(rig: LightRig) -> void:
 	var front := rig.get_node("SpaceFront") as OmniLight3D
 	var back := rig.get_node("SpaceBack") as OmniLight3D
 	_check(is_equal_approx(front.light_energy, back.light_energy), "the same light through both windows")
-	_check(front.light_energy <= 0.4, "only a little light from space")
+	_check(front.light_energy <= 0.15, "only a very little light from space")
+	# Inside the room and without shadows, so none of it slips in under the floor or the walls.
+	for l in [front, back]:
+		_check(absf(l.global_position.z) < 2.6 + 0.3 and not l.shadow_enabled,
+			"%s shines from inside the glass" % l.name)
 	_check(rig.find_children("*", "DirectionalLight3D", true, false).is_empty(), "no sun")
 
 
@@ -210,3 +215,25 @@ func _surfaces_are_dark_and_alike(room: Room) -> void:
 	_check(absf(w - c) / c < 0.25, "walls (%.3f) and ceiling (%.3f) close in tone" % [w, c])
 	_check(w < 0.25 and c < 0.25, "walls and ceiling lean dark")
 	_check(tone["Floor"] < 0.25, "the floor is dark too (%.3f)" % tone["Floor"])
+
+
+## marcos: the joints drawn like the reference's ink, "pero que queden bien derechas"; the floor
+## laid from the three boards he painted, intercalated.
+func _joints_are_drawn_in_ink(room: Room, rig: LightRig) -> void:
+	for part in ["Walls", "Ceiling"]:
+		var m := (room.get_node(part) as MeshInstance3D).material_override as ShaderMaterial
+		_check(float(m.get_shader_parameter(&"ink_width")) > 0.0, "%s joints are inked" % part)
+		_check(is_zero_approx(float(m.get_shader_parameter(&"ink_wobble"))), "%s strokes are straight" % part)
+	var floor_m := (room.get_node("Floor") as MeshInstance3D).material_override as ShaderMaterial
+	var boards := floor_m.get_shader_parameter(&"picture") as Texture2D
+	_check(boards.resource_path.ends_with("planks.webp"), "the floor is laid from marcos's boards")
+	_check(int(floor_m.get_shader_parameter(&"boards")) == 3, "three boards, intercalated")
+	_check(is_equal_approx(boards.get_width() / 3.0 / boards.get_height(), 256.0 / 1740.0),
+		"the boards picture holds three whole boards side by side")
+	for name in ["CeilingFront", "CeilingBack"]:
+		for b in rig.get_node(name).find_children("Housing*", "", false, false):
+			var mi := b as MeshInstance3D
+			var half: Vector3 = mi.get_instance_shader_parameter(&"half_size")
+			_check(half.is_equal_approx((mi.mesh as BoxMesh).size / 2.0), "%s/%s knows its edges" % [name, b.name])
+			var ink := (mi.material_override as ShaderMaterial)
+			_check(ink and is_zero_approx(float(ink.get_shader_parameter(&"ink_wobble"))), "%s/%s inked straight" % [name, b.name])

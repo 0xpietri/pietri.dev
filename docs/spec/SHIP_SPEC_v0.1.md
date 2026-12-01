@@ -75,9 +75,11 @@ change the site. three.js may be replaced if something fits the distilled web be
   a step down to the glass. Front sill 0.85 m, back 1.2 m.
 - **Wall bars** are pink, like the web's; the ceiling tubes cyan, each in a dark metal casing
   with relief (a rim past the glowing face and a wider flange against the ceiling).
-- **Surfaces** (marcos, next): darker, even panels and a plainer floor, newly painted with Gemini,
-  no pixel-art look and no streaks; random grime added by code and a pencil-like line where
-  panels meet. The web's grilles on the walls go.
+- **Surfaces** (marcos): darker, even panels painted with Gemini, no pixel-art look and no
+  streaks; random grime added by code, dirtier near the joints, and a straight ink stroke drawn
+  over every joint, swelling and fading like a pen. The web's grilles on the walls go. The
+  floor is laid plank by plank from three boards he painted, intercalated, with staggered ends.
+  The ceiling tubes' casings have their edges drawn in ink too.
 - **Lights**: neon tubes that are real lights (a glowing bar and a row of soft-shadowed omni
   lights), in groups with sliders: the two ceiling tubes, the two bars under the windows, the
   portal's glow and a faint light from space, the same through both windows, plus a master.

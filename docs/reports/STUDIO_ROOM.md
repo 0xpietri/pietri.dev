@@ -65,6 +65,22 @@ godot --headless --path studio --script res://tests/run_tests.gd
 - The tubes cast a paler lilac light (the cyan tube still glows cyan), the violet ambient is
   stronger and the picture a little more saturated, so the dark violet reads as violet.
 
+## Fifth pass (marcos, 2026-12-01)
+
+- The light from space comes through both windows the same and very faint: two shadowless
+  lights just inside the glass (they sat outside before, and their light slipped in under the
+  floor where the bays meet it).
+- Every joint between wall and ceiling panels has an ink stroke drawn over it
+  (`look/ink.gdshaderinc`, used by `look/surface.gdshader`): straight, as marcos asked, but
+  swelling, thinning and fading along its length like a pen, with a faint lighter edge on one
+  side and a little more grime near it. Its width is `Room.ink_width`.
+- The casings of the ceiling tubes have every edge drawn in ink the same way
+  (`look/inked_box.gdshader`).
+- The floor is laid by `look/planks.gdshader` from the three boards marcos painted with Gemini
+  (`textures/planks.webp`, side by side): 0.2 x 1.36 m planks along the room, each column
+  shifted at random, each plank one of the three boards, sometimes turned end for end, a little
+  lighter or darker. The boards bring their own straight inked outline.
+
 ## Pictures
 
 Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/capture.gd`:

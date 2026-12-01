@@ -43,7 +43,8 @@ on its node (`Lights/CeilingFront`, ...).
 
 The room's shape is on the `Room` node: size (the web's 5.2 x 3.2 x 5.2 m), and for each window
 its width, sill height and tilt in degrees. Changing them rebuilds the room in the editor.
-The surfaces' tints (walls, ceiling, floor) and the random grime are on the same node.
+The surfaces' tints (walls, ceiling, floor), the random grime and the joints' ink width are on
+the same node. The floor is laid from the three boards in `textures/planks.webp`.
 The wall bars stay where they are: after changing a window's sill or tilt, move its bar onto
 the bay's low wall (the tests check it).
 
