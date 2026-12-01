@@ -1,0 +1,42 @@
+# The studio, step 1: the room in Godot
+
+Date: 2026-12-01. Spec: `docs/spec/SHIP_SPEC_v0.1.md` §2.
+
+## What changed
+
+- **`studio/`**, a Godot 4.5 project (Forward+): the cabin's shell only, at the web's size.
+- **The two windows** rebuilt as bays that lean out 20° from the sill to the ceiling, much wider
+  than the web's: front 4.9 m wide from 0.85 m (the web's hole was 4.3 x 2.1 m), back 4.6 m wide
+  from 1.2 m (web 3.7 x 1.7 m). Width, sill and tilt are on the `Room` node and rebuild it in
+  the editor.
+- **The web's pictures** on walls, floor and ceiling (tiled at 1.6, 1.7 and 2.6 m), the painted
+  window frame over each slanted panel, the swirl in the portal.
+- **Real lights** (`lights/neon_bar.gd`, `lights/light_rig.gd`): the two ceiling tubes and the two
+  wall bars under the windows glow and light the room with soft shadows; the portal and space
+  keep their web lights. Sliders per group and a master, in the inspector and on an in-game
+  panel (Tab). The bedside lamp, the screens' light and the kitchen's are gone with the
+  furniture.
+- **Studio bits**: free camera with saved shots (Ctrl+1..9), the web's lo-fi finish as a
+  slider, global illumination (SDFGI), glow, and Movie Maker set up for 4K takes.
+- Stand-in starry sky through the windows (origen's real sky comes later).
+
+## Tests
+
+`studio/tests/run_tests.gd` (31 checks, headless): the room's size and portal match
+`data/ship.json`; both windows are wider and bigger than the web's and lean out; the walls'
+area adds up (no gaps in the shell); only the ceiling tubes, wall bars, portal and space light
+exist; sliders scale every light and master 0 turns all off; wall bars sit under their sills
+and shine into the room. CI runs them in a `studio` job.
+
+## Try it
+
+```
+godot --path studio --editor
+godot --headless --path studio --script res://tests/run_tests.gd
+```
+
+## Open points
+
+- Which way the reference's window leans is read from a flat picture; it leans out here
+  (the top further away). A negative tilt on the `Room` node leans it in instead.
+- The web site is untouched; distilling it from the studio is a later step.

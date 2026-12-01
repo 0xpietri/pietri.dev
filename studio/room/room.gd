@@ -1,0 +1,386 @@
+@tool
+class_name Room
+extends Node3D
+## The ship's cabin shell (marcos, 2026-12-01): walls, floor, ceiling, the two big tilted
+## windows and the portal, wearing the web's own pictures. Built from the numbers below, so a
+## change in the inspector rebuilds it in the editor. Room metres as in `data/ship.json`: the
+## middle of the floor is the origin, x to the right of the first view, y up, z to the back;
+## the front wall (the big window) is at -z.
+##
+## Each window is a bay: the wall stays upright up to the sill, then the glass leans outwards
+## up to the ceiling (`tilt_deg`), the ceiling runs out over it and two cheeks close its sides,
+## like the window of the reference picture.
+
+## Inside size, metres (width x, height y, length z). Same as the web cabin.
+@export var size := Vector3(5.2, 3.2, 5.2):
+	set(v):
+		size = v
+		_queue_build()
+
+@export_group("Front window")
+## Half the bay's width, metres.
+@export var front_half_width := 2.45:
+	set(v):
+		front_half_width = v
+		_queue_build()
+## Height of the sill, metres.
+@export var front_sill := 0.85:
+	set(v):
+		front_sill = v
+		_queue_build()
+## How far the glass leans out at the top, degrees (0 upright; negative leans in).
+@export_range(-35, 45, 0.5) var front_tilt_deg := 20.0:
+	set(v):
+		front_tilt_deg = v
+		_queue_build()
+
+@export_group("Back window")
+@export var back_half_width := 2.3:
+	set(v):
+		back_half_width = v
+		_queue_build()
+@export var back_sill := 1.2:
+	set(v):
+		back_sill = v
+		_queue_build()
+@export_range(-35, 45, 0.5) var back_tilt_deg := 20.0:
+	set(v):
+		back_tilt_deg = v
+		_queue_build()
+
+@export_group("Portal")
+## The portal home on the left wall: along z from..to, and its height, metres.
+@export var portal_along := Vector2(0.35, 1.65):
+	set(v):
+		portal_along = v
+		_queue_build()
+@export var portal_height := 2.25:
+	set(v):
+		portal_height = v
+		_queue_build()
+@export var portal_frame := 0.13:
+	set(v):
+		portal_frame = v
+		_queue_build()
+
+@export_group("Pictures")
+## Tile size of each picture on its surface, metres (the web's `textures.*.tile_m`).
+@export var wall_tile := 1.6
+@export var floor_tile := 1.7
+@export var ceiling_tile := 2.6
+
+## The window frame picture's glass, as shares of the picture (left, top, right, bottom).
+const FRAME_GLASS := Rect2(0.0471, 0.0595, 0.9522 - 0.0471, 0.9405 - 0.0595)
+## A small gap between the frame picture and the bay's edges, metres.
+const FRAME_GAP := 0.04
+
+var _pending := false
+
+
+func _ready() -> void:
+	build()
+
+
+func _queue_build() -> void:
+	if not is_inside_tree() or _pending:
+		return
+	_pending = true
+	(func():
+		_pending = false
+		build()).call_deferred()
+
+
+## A window bay's numbers, for tests and for the lights that sit under it.
+func bay(side: StringName) -> Dictionary:
+	var front := side == &"front"
+	var half_w: float = front_half_width if front else back_half_width
+	var sill: float = front_sill if front else back_sill
+	var tilt := deg_to_rad(front_tilt_deg if front else back_tilt_deg)
+	var rise := size.y - sill
+	var out := rise * tan(tilt)
+	var slope := rise / cos(tilt)
+	# The frame picture fills the slanted panel; the glass is the picture's clear middle.
+	var frame_h := slope - FRAME_GAP * 2.0
+	var frame_w := half_w * 2.0 - FRAME_GAP * 2.0
+	var glass_w := frame_w * FRAME_GLASS.size.x
+	var glass_h := frame_h * FRAME_GLASS.size.y
+	return {
+		"half_width": half_w,
+		"sill": sill,
+		"tilt": tilt,
+		"out": out,
+		"slope": slope,
+		"frame_size": Vector2(frame_w, frame_h),
+		"glass_size": Vector2(glass_w, glass_h),
+		# Along the slope, from the sill: where the glass starts.
+		"glass_from": FRAME_GAP + frame_h * FRAME_GLASS.position.y,
+	}
+
+
+func build() -> void:
+	for c in get_children():
+		if c.has_meta(&"built"):
+			remove_child(c)
+			c.queue_free()
+	var mats := _materials()
+	var walls := SurfaceTool.new()
+	var floor_st := SurfaceTool.new()
+	var ceiling := SurfaceTool.new()
+	var glass := SurfaceTool.new()
+	var frames := SurfaceTool.new()
+	for st in [walls, floor_st, ceiling, glass, frames]:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var hw := size.x / 2.0
+	var hl := size.z / 2.0
+	var h := size.y
+	var fb := bay(&"front")
+	var bb := bay(&"back")
+
+	# Floor and ceiling (the ceiling also runs out over both bays).
+	_quad(floor_st, Vector3(-hw, 0, -hl), Vector3(hw, 0, -hl), Vector3(hw, 0, hl), Vector3(-hw, 0, hl),
+		Vector3.UP, _uv_xz, floor_tile)
+	_quad(ceiling, Vector3(-hw, h, -hl), Vector3(hw, h, -hl), Vector3(hw, h, hl), Vector3(-hw, h, hl),
+		Vector3.DOWN, _uv_xz, ceiling_tile)
+
+	# Front wall (z = -hl, facing +z) and back wall (z = +hl, facing -z), open where their bays are.
+	for side in [&"front", &"back"]:
+		var b: Dictionary = fb if side == &"front" else bb
+		var zs := -1.0 if side == &"front" else 1.0
+		var z := zs * hl
+		var n := Vector3(0, 0, -zs)
+		var hole := Rect2(-b.half_width, b.sill, b.half_width * 2.0, h - b.sill)
+		_wall(walls, Vector3(0, 0, z), Vector3.RIGHT, Vector3.UP, Rect2(-hw, 0, size.x, h), [hole], n)
+		_bay(walls, ceiling, glass, frames, b, z, zs)
+
+	# Left wall (x = -hw, facing +x) with the portal; right wall (x = +hw, facing -x).
+	var portal := Rect2(portal_along.x, 0, portal_along.y - portal_along.x, portal_height)
+	_wall(walls, Vector3(-hw, 0, 0), Vector3.BACK, Vector3.UP, Rect2(-hl, 0, size.z, h), [portal],
+		Vector3.RIGHT)
+	_wall(walls, Vector3(hw, 0, 0), Vector3.BACK, Vector3.UP, Rect2(-hl, 0, size.z, h), [],
+		Vector3.LEFT)
+
+	_add(&"Walls", walls, mats.wall, true)
+	_add(&"Floor", floor_st, mats.floor, true)
+	_add(&"Ceiling", ceiling, mats.ceiling, true)
+	_add(&"Glass", glass, mats.glass, false)
+	_add(&"WindowFrames", frames, mats.frame, true)
+	_portal(mats, hw)
+
+
+## One window bay: the slanted panel round the glass, the two cheeks, the ceiling over it, the
+## glass and the frame picture. `z` is the wall's plane, `zs` -1 for the front and +1 for the back.
+func _bay(walls: SurfaceTool, ceiling: SurfaceTool, glass: SurfaceTool, frames: SurfaceTool,
+		b: Dictionary, z: float, zs: float) -> void:
+	var h := size.y
+	var a: float = b.half_width
+	var sill: float = b.sill
+	var out: float = b.out
+	# Up the slope, from the sill to the ceiling, leaning outwards (towards zs).
+	var up := Vector3(0, h - sill, zs * out).normalized()
+	# Facing into the room, and a little up as the glass leans back.
+	var n := Vector3(0, out, -zs * (h - sill)).normalized()
+	var origin := Vector3(0, sill, z)
+	var slope: float = b.slope
+	var gs: Vector2 = b.glass_size
+	var g0: float = b.glass_from
+	var hole := Rect2(-gs.x / 2.0, g0, gs.x, gs.y)
+	_wall(walls, origin, Vector3.RIGHT, up, Rect2(-a, 0, a * 2.0, slope), [hole], n)
+	# Cheeks: upright triangles closing the bay's sides.
+	for s in [-1.0, 1.0]:
+		var x: float = s * a
+		var p0 := Vector3(x, sill, z)
+		var p1 := Vector3(x, h, z)
+		var p2 := Vector3(x, h, z + zs * out)
+		var cn := Vector3(-s, 0, 0)
+		_tri(walls, p0, p1, p2, cn, _uv_zy, wall_tile)
+	# The ceiling over the bay.
+	_quad(ceiling, Vector3(-a, h, z), Vector3(a, h, z), Vector3(a, h, z + zs * out),
+		Vector3(-a, h, z + zs * out), Vector3.DOWN, _uv_xz, ceiling_tile)
+	# The glass, a hair outside the panel, and the painted frame a hair inside.
+	var gx := Vector3.RIGHT * (gs.x / 2.0)
+	var gb := origin + up * g0 - n * 0.01
+	var gt := origin + up * (g0 + gs.y) - n * 0.01
+	_quad(glass, gb - gx, gb + gx, gt + gx, gt - gx, n, _uv_unit, 1.0)
+	var fs: Vector2 = b.frame_size
+	var fx := Vector3.RIGHT * (fs.x / 2.0)
+	var fb := origin + up * FRAME_GAP + n * 0.015
+	var ft := origin + up * (FRAME_GAP + fs.y) + n * 0.015
+	# The picture's v runs down from its top.
+	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+	_quad_uv(frames, fb - fx, fb + fx, ft + fx, ft - fx, n, uvs)
+
+
+## The portal: its swirl picture in the hole of the left wall and a frame of three bars.
+func _portal(mats: Dictionary, hw: float) -> void:
+	var w := portal_along.y - portal_along.x
+	var mid_z := (portal_along.x + portal_along.y) / 2.0
+	var swirl := MeshInstance3D.new()
+	swirl.name = "PortalSwirl"
+	var plane := QuadMesh.new()
+	plane.size = Vector2(w, portal_height)
+	swirl.mesh = plane
+	swirl.material_override = mats.swirl
+	swirl.position = Vector3(-hw - 0.04, portal_height / 2.0, mid_z)
+	swirl.rotation.y = PI / 2.0
+	_own(swirl)
+	var f := portal_frame
+	var bars := [
+		[Vector3(-hw + f / 2.0, portal_height + f / 2.0, mid_z), Vector3(f, f, w + f * 2.0)],
+		[Vector3(-hw + f / 2.0, portal_height / 2.0, portal_along.x - f / 2.0), Vector3(f, portal_height, f)],
+		[Vector3(-hw + f / 2.0, portal_height / 2.0, portal_along.y + f / 2.0), Vector3(f, portal_height, f)],
+	]
+	for i in bars.size():
+		var bar := MeshInstance3D.new()
+		bar.name = "PortalFrame%d" % i
+		var box := BoxMesh.new()
+		box.size = bars[i][1]
+		bar.mesh = box
+		bar.material_override = mats.portal_frame
+		bar.position = bars[i][0]
+		_own(bar)
+
+
+# --- Surfaces -------------------------------------------------------------------------------
+
+## A flat wall from `origin` along `u` and `v` (unit vectors), over `area` (in u, v metres),
+## leaving `holes` open. Cut into a grid by the holes' edges; every cell outside a hole is a quad.
+func _wall(st: SurfaceTool, origin: Vector3, u: Vector3, v: Vector3, area: Rect2, holes: Array,
+		n: Vector3) -> void:
+	var us := [area.position.x, area.end.x]
+	var vs := [area.position.y, area.end.y]
+	for r in holes:
+		us.append_array([r.position.x, r.end.x])
+		vs.append_array([r.position.y, r.end.y])
+	us = _cuts(us, area.position.x, area.end.x)
+	vs = _cuts(vs, area.position.y, area.end.y)
+	for j in vs.size() - 1:
+		for i in us.size() - 1:
+			var cell := Rect2(us[i], vs[j], us[i + 1] - us[i], vs[j + 1] - vs[j])
+			var open := false
+			for r in holes:
+				if r.encloses(cell):
+					open = true
+			if open:
+				continue
+			var p := func(a: float, b: float) -> Vector3: return origin + u * a + v * b
+			var uvs := []
+			for c in [Vector2(cell.position.x, cell.position.y), Vector2(cell.end.x, cell.position.y),
+					Vector2(cell.end.x, cell.end.y), Vector2(cell.position.x, cell.end.y)]:
+				uvs.append(Vector2(c.x, -c.y) / wall_tile)
+			_quad_uv(st, p.call(cell.position.x, cell.position.y), p.call(cell.end.x, cell.position.y),
+				p.call(cell.end.x, cell.end.y), p.call(cell.position.x, cell.end.y), n, uvs)
+
+
+func _cuts(values: Array, lo: float, hi: float) -> Array:
+	var out := []
+	for x in values:
+		var c := clampf(x, lo, hi)
+		var seen := false
+		for y in out:
+			if absf(y - c) < 1e-5:
+				seen = true
+		if not seen:
+			out.append(c)
+	out.sort()
+	return out
+
+
+func _uv_xz(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+
+func _uv_zy(p: Vector3) -> Vector2:
+	return Vector2(p.z, -p.y)
+
+
+func _uv_unit(_p: Vector3) -> Vector2:
+	return Vector2.ZERO
+
+
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3,
+		uv: Callable, tile: float) -> void:
+	_quad_uv(st, a, b, c, d, n, [uv.call(a) / tile, uv.call(b) / tile, uv.call(c) / tile, uv.call(d) / tile])
+
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, uv: Callable,
+		tile: float) -> void:
+	_tri_uv(st, [a, b, c], n, [uv.call(a) / tile, uv.call(b) / tile, uv.call(c) / tile])
+
+
+func _quad_uv(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3,
+		uvs: Array) -> void:
+	_tri_uv(st, [a, b, c], n, [uvs[0], uvs[1], uvs[2]])
+	_tri_uv(st, [a, c, d], n, [uvs[0], uvs[2], uvs[3]])
+
+
+## One triangle facing `n`: Godot draws clockwise triangles as their front.
+func _tri_uv(st: SurfaceTool, p: Array, n: Vector3, uvs: Array) -> void:
+	var order := [0, 1, 2]
+	if (p[1] - p[0]).cross(p[2] - p[0]).dot(n) > 0.0:
+		order = [0, 2, 1]
+	for i in order:
+		st.set_normal(n)
+		st.set_uv(uvs[i])
+		st.add_vertex(p[i])
+
+
+func _add(node_name: StringName, st: SurfaceTool, mat: Material, shadows: bool) -> void:
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if shadows
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+	_own(mi)
+
+
+func _own(n: Node) -> void:
+	n.set_meta(&"built", true)
+	add_child(n)
+
+
+# --- Materials ------------------------------------------------------------------------------
+
+func _picture(file: String, tile: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://textures/%s.webp" % file)
+	m.roughness = 0.85
+	m.texture_filter = (BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC if tile
+		else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
+	return m
+
+
+func _materials() -> Dictionary:
+	var wall := _picture("wall", true)
+	var floor_m := _picture("floor", true)
+	floor_m.roughness = 0.6
+	var ceiling_m := _picture("ceiling", true)
+	var frame := _picture("window", false)
+	frame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	frame.alpha_scissor_threshold = 0.5
+	frame.roughness = 0.5
+	frame.metallic = 0.3
+	# Clean glass (the web's windows are clean): an unlit pane that only sorts the view through
+	# it. Any tint on it catches the room's light as a teal haze over space.
+	var glass := StandardMaterial3D.new()
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.72, 0.98, 1.0, 0.0)
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var swirl := StandardMaterial3D.new()
+	swirl.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	swirl.albedo_texture = load("res://textures/swirl.webp")
+	swirl.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	var portal_frame_m := StandardMaterial3D.new()
+	portal_frame_m.albedo_texture = load("res://textures/metal.webp")
+	portal_frame_m.albedo_color = Color("#5a4380")
+	portal_frame_m.uv1_triplanar = true
+	portal_frame_m.uv1_scale = Vector3.ONE / 1.2
+	portal_frame_m.roughness = 0.6
+	return {
+		"wall": wall, "floor": floor_m, "ceiling": ceiling_m, "frame": frame, "glass": glass,
+		"swirl": swirl, "portal_frame": portal_frame_m,
+	}
