@@ -20,7 +20,7 @@ background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.353, 0.263, 0.502, 1)
-ambient_light_energy = 0.55
+ambient_light_energy = 1.1
 reflected_light_source = 2
 tonemap_mode = 2
 tonemap_exposure = 1.0
@@ -39,7 +39,7 @@ glow_bloom = 0.0
 glow_blend_mode = 1
 glow_hdr_threshold = 1.2
 adjustment_enabled = true
-adjustment_saturation = 1.08
+adjustment_saturation = 1.45
 
 [sub_resource type="ShaderMaterial" id="LofiMat"]
 shader = ExtResource("7_lofi")

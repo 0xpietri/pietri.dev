@@ -59,9 +59,30 @@ extends Node3D
 
 @export_group("Pictures")
 ## Tile size of each picture on its surface, metres (the web's `textures.*.tile_m`).
-@export var wall_tile := 1.6
-@export var floor_tile := 1.7
+## marcos's Gemini pictures (2026-12-01): 2 x 2 panels per wall and ceiling picture, ten planks
+## across the floor's.
+@export var wall_tile := 2.4
+@export var floor_tile := 1.8
 @export var ceiling_tile := 2.6
+## Multiplies each picture (marcos: walls and ceiling alike, leaning dark; the floor darker than
+## Gemini painted it). 1 leaves a picture as painted.
+@export var wall_tint := Color(0.74, 0.74, 0.76):
+	set(v):
+		wall_tint = v
+		_queue_build()
+@export var ceiling_tint := Color(1.0, 1.0, 1.0):
+	set(v):
+		ceiling_tint = v
+		_queue_build()
+@export var floor_tint := Color(0.66, 0.64, 0.68):
+	set(v):
+		floor_tint = v
+		_queue_build()
+## Random grime over every surface, drawn in world space so it never repeats with the tiles.
+@export_range(0.0, 1.0, 0.01) var grime := 0.22:
+	set(v):
+		grime = v
+		_queue_build()
 
 @export_group("Window frame")
 ## The frame is real geometry (marcos, 2026-12-01: the stretched picture showed jagged edges at
@@ -86,6 +107,8 @@ extends Node3D
 	set(v):
 		frame_corner_steps = v
 		_queue_build()
+
+const SURFACE := preload("res://look/surface.gdshader")
 
 ## A small gap between the frame and the bay's edges, metres.
 const FRAME_GAP := 0.04
@@ -424,6 +447,18 @@ func _own(n: Node) -> void:
 
 # --- Materials ------------------------------------------------------------------------------
 
+## A painted surface: its picture, tinted, with random grime (look/surface.gdshader).
+func _surface(file: String, tint: Color, rough: float, seed: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SURFACE
+	m.set_shader_parameter(&"picture", load("res://textures/%s.webp" % file))
+	m.set_shader_parameter(&"tint", tint)
+	m.set_shader_parameter(&"roughness", rough)
+	m.set_shader_parameter(&"grime", grime)
+	m.set_shader_parameter(&"seed", seed)
+	return m
+
+
 func _picture(file: String, tile: bool) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://textures/%s.webp" % file)
@@ -434,10 +469,9 @@ func _picture(file: String, tile: bool) -> StandardMaterial3D:
 
 
 func _materials() -> Dictionary:
-	var wall := _picture("wall", true)
-	var floor_m := _picture("floor", true)
-	floor_m.roughness = 0.6
-	var ceiling_m := _picture("ceiling", true)
+	var wall := _surface("wall", wall_tint, 0.85, 1.0)
+	var floor_m := _surface("floor", floor_tint, 0.7, 2.0)
+	var ceiling_m := _surface("ceiling", ceiling_tint, 0.85, 3.0)
 	# Painted metal, the reference's lilac grey.
 	var frame := _picture("metal", true)
 	frame.albedo_color = Color("#8b88aa")

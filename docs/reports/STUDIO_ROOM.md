@@ -23,7 +23,7 @@ Date: 2026-12-01. Spec: `docs/spec/SHIP_SPEC_v0.1.md` §2.
 
 ## Tests
 
-`studio/tests/run_tests.gd` (41 checks, headless): the room's size and portal match
+`studio/tests/run_tests.gd` (54 checks, headless): the room's size and portal match
 `data/ship.json`; both windows are wider and bigger than the web's and lean in at the top, the floor runs out under them; the walls'
 area adds up (no gaps in the shell); only the ceiling tubes, wall bars, portal and two equal space lights
 exist, no sun; the frames are solid modelled geometry; sliders scale every light and master 0 turns all off; wall bars are pink, sit under their sills
@@ -57,8 +57,13 @@ godot --headless --path studio --script res://tests/run_tests.gd
 - The room is a plain rectangle: 4.9 m wide (the big window's width), the windows span the
   whole width, so the side walls have no steps. Floor 4.9 x 6.79 m (33.3 m²).
 - The ceiling tubes sit in a dark metal casing with relief (`NeonBar.housing`).
-- New wall, ceiling and floor pictures come next (prompts for Gemini given in the thread); the
-  current ones still have the web's painted cyan strip on the ceiling and grilles on the walls.
+- marcos's new Gemini pictures for walls, ceiling and floor (prompts in the thread): even, dark,
+  hand-drawn seams, no pixel art, no grilles. They go through `look/surface.gdshader`: a tint
+  per surface (walls brought down to the ceiling's tone, the floor darker than painted, marcos:
+  "tender a lo oscuro") and random grime in world space, so it never repeats with the tiles.
+  The tints and the grime are on the `Room` node.
+- The tubes cast a paler lilac light (the cyan tube still glows cyan), the violet ambient is
+  stronger and the picture a little more saturated, so the dark violet reads as violet.
 
 ## Pictures
 

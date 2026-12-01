@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_only_ceiling_and_wall_bars_and_room_lights(rig)
 	_sliders_scale_the_lights(rig)
 	_wall_bars_sit_under_the_windows(room, rig)
+	_surfaces_are_dark_and_alike(room)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -186,3 +187,26 @@ func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
 		var out := -bar.global_basis.y
 		var inward := Vector3(0, 0, 1) if pair[0] == &"front" else Vector3(0, 0, -1)
 		_check(out.dot(inward) > 0.9, "%s bar lights the room" % pair[0])
+
+
+## marcos: walls and ceiling close in tone, leaning dark; the floor darker than Gemini painted it;
+## random grime by code.
+func _surfaces_are_dark_and_alike(room: Room) -> void:
+	var tone := {}
+	for part in ["Walls", "Ceiling", "Floor"]:
+		var m := (room.get_node(part) as MeshInstance3D).material_override as ShaderMaterial
+		_check(m != null and float(m.get_shader_parameter(&"grime")) > 0.0, "%s has random grime" % part)
+		var img := (m.get_shader_parameter(&"picture") as Texture2D).get_image()
+		img.decompress()
+		img.resize(8, 8)
+		var sum := Color(0, 0, 0)
+		for y in 8:
+			for x in 8:
+				sum += img.get_pixel(x, y)
+		var t: Color = m.get_shader_parameter(&"tint")
+		tone[part] = (sum.r + sum.g + sum.b) / 192.0 * (t.r + t.g + t.b) / 3.0
+	var w: float = tone["Walls"]
+	var c: float = tone["Ceiling"]
+	_check(absf(w - c) / c < 0.25, "walls (%.3f) and ceiling (%.3f) close in tone" % [w, c])
+	_check(w < 0.25 and c < 0.25, "walls and ceiling lean dark")
+	_check(tone["Floor"] < 0.25, "the floor is dark too (%.3f)" % tone["Floor"])

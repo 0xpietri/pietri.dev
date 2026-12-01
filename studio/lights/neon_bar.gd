@@ -15,9 +15,9 @@ extends Node3D
 	set(v):
 		color = v
 		_queue_build()
-## How much whiter the light it casts is than the tube looks (0 the tube's colour), so the
-## violet walls stay violet under it.
-@export_range(0.0, 1.0, 0.01) var whiten := 0.45:
+## How much of the cast light is the palette's pale lilac instead of the tube's colour (0 the
+## tube's colour), so the violet walls stay violet under it.
+@export_range(0.0, 1.0, 0.01) var whiten := 0.7:
 	set(v):
 		whiten = v
 		_queue_build()
@@ -89,6 +89,8 @@ var intensity := 1.0:
 
 ## The render layer of the tubes, which no tube light lights.
 const TUBE_LAYER := 1 << 19
+## The palette's palest lilac (data/ship.json `lofi.palette`).
+const LILAC := Color("#efe6ff")
 
 var _tube: MeshInstance3D
 var _lamps: Array[OmniLight3D] = []
@@ -138,7 +140,7 @@ func build() -> void:
 		var t := (i + 0.5) / lights - 0.5
 		var below := -size.y / 2.0 - light_drop - (housing_lip if housing else 0.0)
 		l.position = Vector3(t * size.x * 0.9, below, 0)
-		l.light_color = color.lerp(Color.WHITE, whiten)
+		l.light_color = color.lerp(LILAC, whiten)
 		# Soft shadows from a lamp as wide as the tube's slice.
 		l.light_size = minf(size.x / lights, 0.6)
 		l.omni_attenuation = 1.2
