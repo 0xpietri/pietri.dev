@@ -15,7 +15,12 @@
 - Small pieces shared with unquillo.ar (the portal's swirl and fade, the language helpers, the settings and zoom controls, styles) may be copied between the two sites (marcos, 2026-11-30). Anything bigger that both need goes to a shared package after asking him.
 - The island through the window is a still picture rendered by unquillo.ar (`scripts/island-picture.mjs` there); nothing here reads the island's code or data.
 - Nothing here talks to the agents' office (`0xpietri/agents`) or holds its keys. This repository may be served to the internet; the office never is.
-- Agents open PRs; they never merge. GitHub, deploys on factory and DNS only when marcos says.
+- Agents open PRs; they never merge. Deploys on factory and DNS only when marcos says.
+
+## Branches and pull requests (marcos, 2026-12-01)
+- `main` is protected: no direct pushes, no force pushes, no deleting it. Every change goes through a pull request from its own branch and merges only when CI (`check`) is green. History stays linear (squash or rebase).
+- One branch per change, named for it (`feat/projects-screen`, `fix/window-glare`, `docs/...`). Small PRs, filled in from the template, merged by marcos. The branch is deleted on merge.
+- Commit messages in English, in the imperative, saying what changes for a visitor.
 
 ## Engineering
 - Stack (marcos, 2026-11-15, kept for the ship): Three.js + React Three Fiber + Drei + Zustand, TypeScript, Vite. Do not add a framework or engine without him.

@@ -1,11 +1,19 @@
 name: CI
 
-# Runs after a merge into main, as a safety net. Pull requests are never gated on it:
-# marcos tries each step on his PC before it reaches GitHub.
+# Every pull request must pass it before it can merge into main (the repository's ruleset),
+# and it runs again after each merge.
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
 
 jobs:
   check:
