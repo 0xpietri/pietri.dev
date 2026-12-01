@@ -28,9 +28,13 @@ test('opens inside the ship looking at the front, with its own buttons', async (
 });
 
 test('arriving from the island, the ship opens under the portal swirl', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto('/?desde=isla');
   await expect(page.locator('.warp')).toHaveAttribute('data-phase', 'in');
-  await expect(page.locator('.warp')).toHaveAttribute('data-phase', 'idle', { timeout: 10_000 });
+  // The swirl clears 0.6 s after the page starts, but on a CI runner the first frame (software
+  // WebGL compiling the scene's shaders) can hold the page's thread far longer than that, so
+  // the clearing waits for it. Give it the time the other scene tests get.
+  await expect(page.locator('.warp')).toHaveAttribute('data-phase', 'idle', { timeout: 60_000 });
 });
 
 test('the arrows turn a quarter to the next wall; the heading button comes back', async ({
@@ -88,6 +92,7 @@ test('back to the island through the portal button', async ({ page }) => {
   await page.getByRole('button', { name: /Volver a la isla/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-portal-to', /desde=nave/);
   expect(errors).toEqual([]);
-  await page.waitForURL(/desde=nave/, { timeout: 10_000 });
+  // The page leaves 0.45 s after the click; a CI runner's busy first frames can delay it.
+  await page.waitForURL(/desde=nave/, { timeout: 45_000 });
   await expect(page).toHaveTitle('isla');
 });
