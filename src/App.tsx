@@ -18,7 +18,11 @@ import { Warp } from './ui/Warp';
 const webgl = hasWebGL();
 
 // Through the island's portal (unquillo.ar): the page opens under the portal's swirl.
-if (cameFromIsland(window.location.search)) useUi.getState().arrive();
+if (cameFromIsland(window.location.search)) {
+  useUi.getState().arrive();
+  // Said on the page, so tests see the arrival even after the swirl has cleared.
+  document.documentElement.dataset.arrivedFrom = 'isla';
+}
 
 // Spanish unless `?lang=` or an earlier visit says otherwise.
 useUi.getState().setLang(initialLang(window.location.search, savedLang()));
