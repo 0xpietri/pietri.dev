@@ -40,3 +40,13 @@ godot --headless --path studio --script res://tests/run_tests.gd
 - Which way the reference's window leans is read from a flat picture; it leans out here
   (the top further away). A negative tilt on the `Room` node leans it in instead.
 - The web site is untouched; distilling it from the studio is a later step.
+
+## Pictures
+
+Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/capture.gd`:
+`studio/front.webp`, `front-wide.webp`, `back.webp`, `left.webp` next to this report.
+
+![front](studio/front.webp)
+![front, wide](studio/front-wide.webp)
+![back](studio/back.webp)
+![the front window from the side](studio/left.webp)
