@@ -28,6 +28,9 @@ uniform vec3 ink_color : source_color = vec3(0.07, 0.05, 0.1);
 // Extra grime along the joints, and how far it spreads, metres.
 uniform float seam_grime : hint_range(0.0, 1.0) = 0.25;
 uniform float seam_spread = 0.06;
+// Light the surface gives back on its own, as a share of its colour: the ceiling's makes up for
+// the tubes lighting it only at a graze (0 for the walls).
+uniform float fill = 0.0;
 
 varying vec3 world;
 
@@ -56,5 +59,6 @@ void fragment() {
 		c = mix(c, ink_color, max(vx.x, vy.x));
 	}
 	ALBEDO = c;
+	EMISSION = c * fill;
 	ROUGHNESS = roughness;
 }

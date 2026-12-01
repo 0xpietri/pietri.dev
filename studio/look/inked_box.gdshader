@@ -8,6 +8,8 @@ shader_type spatial;
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 color : source_color = vec3(0.23, 0.2, 0.32);
 uniform float picture_m = 1.2;
+// How much of the metal picture shows (0: plain paint with a soft, random mottling, no streaks).
+uniform float picture_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float metallic : hint_range(0.0, 1.0) = 0.4;
 uniform float roughness : hint_range(0.0, 1.0) = 0.5;
 uniform float ink_width = 0.012;
@@ -31,8 +33,10 @@ void fragment() {
 	vec3 w = pow(abs(world_n), vec3(4.0));
 	w /= w.x + w.y + w.z;
 	vec3 p = world / picture_m;
-	vec3 c = (texture(picture, p.zy).rgb * w.x + texture(picture, p.xz).rgb * w.y
-		+ texture(picture, p.xy).rgb * w.z) * color;
+	vec3 metal = texture(picture, p.zy).rgb * w.x + texture(picture, p.xz).rgb * w.y
+		+ texture(picture, p.xy).rgb * w.z;
+	vec3 paint = vec3(0.9 + 0.2 * ink_fbm(world * 4.0));
+	vec3 c = mix(paint, metal, picture_amount) * color;
 	// On this face, the two directions along it: distance to the nearer edge in each.
 	vec3 n = abs(local_n);
 	vec3 gap = half_size - abs(local);

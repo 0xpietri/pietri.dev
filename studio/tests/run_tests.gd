@@ -224,7 +224,11 @@ func _surfaces_are_dark_and_alike(room: Room) -> void:
 		tone[part] = (sum.r + sum.g + sum.b) / 192.0 * (t.r + t.g + t.b) / 3.0
 	var w: float = tone["Walls"]
 	var c: float = tone["Ceiling"]
-	_check(absf(w - c) / c < 0.25, "walls (%.3f) and ceiling (%.3f) close in tone" % [w, c])
+	_check(is_equal_approx(w, c), "walls (%.3f) and ceiling (%.3f) painted alike" % [w, c])
+	# Lit, they should look alike too: the ceiling only gets the tubes' light at a graze, so it
+	# gives back some light of its own.
+	var cm := (room.get_node("Ceiling") as MeshInstance3D).material_override as ShaderMaterial
+	_check(float(cm.get_shader_parameter(&"fill")) > 0.0, "the ceiling makes up for its grazing light")
 	_check(w < 0.25 and c < 0.25, "walls and ceiling lean dark")
 	_check(tone["Floor"] < 0.25, "the floor is dark too (%.3f)" % tone["Floor"])
 

@@ -80,6 +80,13 @@ extends Node3D
 		floor_tint = v
 		_queue_build()
 ## Random grime over every surface, drawn in world space so it never repeats with the tiles.
+## Light the ceiling gives back on its own, as a share of its colour. The tubes hang against it
+## and light it only at a graze while they light the walls head on, so without it the ceiling
+## looks a different colour from the walls at the corner (marcos, 2026-12-01).
+@export_range(0.0, 3.0, 0.01) var ceiling_fill := 0.5:
+	set(v):
+		ceiling_fill = v
+		_queue_build()
 @export_range(0.0, 1.0, 0.01) var grime := 0.22:
 	set(v):
 		grime = v
@@ -583,6 +590,7 @@ func _materials() -> Dictionary:
 	# marcos's three boards, laid plank by plank in world space by the shader.
 	var floor_m := _surface("planks", floor_tint, 0.7, 2.0, floor_tile, PLANKS)
 	var ceiling_m := _surface("ceiling", ceiling_tint, 0.85, 3.0, ceiling_tile)
+	ceiling_m.set_shader_parameter(&"fill", ceiling_fill)
 	# Painted metal, the reference's lilac grey.
 	# Painted metal, the reference's lilac grey, every crease of its profile drawn in ink
 	# (marcos, 2026-12-01: the frame's outlines lacked the drawn look of the rest).
@@ -606,7 +614,9 @@ func _materials() -> Dictionary:
 	var portal_frame_m := ShaderMaterial.new()
 	portal_frame_m.shader = INKED_BOX
 	portal_frame_m.set_shader_parameter(&"picture", load("res://textures/metal.webp"))
-	portal_frame_m.set_shader_parameter(&"color", Color("#5a4380"))
+	# Plain paint: the metal picture's grey streaks read as wood grain on the bars (marcos).
+	portal_frame_m.set_shader_parameter(&"picture_amount", 0.0)
+	portal_frame_m.set_shader_parameter(&"color", Color("#7a68a8"))
 	portal_frame_m.set_shader_parameter(&"roughness", 0.6)
 	portal_frame_m.set_shader_parameter(&"metallic", 0.0)
 	portal_frame_m.set_shader_parameter(&"ink_width", frame_ink * 1.25)

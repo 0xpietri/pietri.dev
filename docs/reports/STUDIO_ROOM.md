@@ -104,6 +104,15 @@ godot --headless --path studio --script res://tests/run_tests.gd
 - The portal's frame has every edge drawn in ink, like the ceiling tubes' casings
   (`look/inked_box.gdshader`).
 
+## Eighth pass (marcos, 2026-12-01)
+
+- The portal's frame is plain paint with a soft mottling: the metal picture's grey streaks read
+  as grain on its bars.
+- Walls and ceiling share one picture and one tint, yet the ceiling looked darker at the corner:
+  the tubes hang against it and light it only at a graze, while they light the walls head on
+  (in a render the ceiling got about half the walls' light). The ceiling now gives back a little
+  light of its own (`Room.ceiling_fill`, a share of its colour), so the two read alike.
+
 ## Pictures
 
 Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/capture.gd`:
