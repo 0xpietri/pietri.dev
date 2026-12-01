@@ -96,6 +96,14 @@ godot --headless --path studio --script res://tests/run_tests.gd
   editor's preview sun, which Godot adds to scenes with no sun of their own; the running studio
   (F5) has none.
 
+## Seventh pass (marcos, 2026-12-01)
+
+- The window frames have every crease of their profile drawn in ink, like the rest
+  (`look/inked_frame.gdshader`; the mesh carries each point's distance to its band's two
+  creases in UV2). Width `Room.frame_ink`.
+- The portal's frame has every edge drawn in ink, like the ceiling tubes' casings
+  (`look/inked_box.gdshader`).
+
 ## Pictures
 
 Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/capture.gd`:
@@ -108,6 +116,7 @@ Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/c
 ![the frame up close](studio/frame-detail.webp)
 ![the ceiling tubes in their casings](studio/ceiling.webp)
 ![the floor](studio/floor.webp)
+![the portal](studio/portal.webp)
 
 ## Plan
 

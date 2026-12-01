@@ -104,8 +104,20 @@ func _window_shell_is_closed(room: Room) -> void:
 	# The frame is real geometry round both windows, not a picture.
 	var frame := room.get_node("WindowFrames") as MeshInstance3D
 	_check(frame.mesh.surface_get_array_len(0) > 1000, "the frames are modelled")
-	_check((frame.material_override as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED,
-		"the frames are solid, with no cut-out edges")
+	var fm := frame.material_override as ShaderMaterial
+	_check(fm != null and fm.shader.resource_path.ends_with("inked_frame.gdshader")
+		and not fm.shader.code.contains("ALPHA"), "the frames are solid, with no cut-out edges")
+	# marcos: the frame's outlines drawn like the rest. Every crease of the profile is inked.
+	_check(float(fm.get_shader_parameter(&"ink_width")) > 0.0, "the frames' creases are inked")
+	var uv2: PackedVector2Array = frame.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	_check(uv2.size() == frame.mesh.surface_get_array_len(0), "the frames know where their creases are")
+	# The portal's frame too.
+	for i in 3:
+		var bar := room.get_node("PortalFrame%d" % i) as MeshInstance3D
+		var pm := bar.material_override as ShaderMaterial
+		_check(pm != null and pm.shader.resource_path.ends_with("inked_box.gdshader")
+			and (bar.get_instance_shader_parameter(&"half_size") as Vector3).is_equal_approx((bar.mesh as BoxMesh).size / 2.0),
+			"portal bar %d has inked edges" % i)
 	_check(ga > 10.0, "the two windows' glass is big (%.2f m²)" % ga)
 	# The bays give the floor more room under the windows.
 	var fv: PackedVector3Array = (room.get_node("Floor") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

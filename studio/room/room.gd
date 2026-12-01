@@ -89,6 +89,11 @@ extends Node3D
 	set(v):
 		ink_width = v
 		_queue_build()
+## The ink on every crease of the window frames, metres.
+@export_range(0.0, 0.03, 0.001) var frame_ink := 0.014:
+	set(v):
+		frame_ink = v
+		_queue_build()
 ## The stroke along the room's corners, metres across both faces.
 @export_range(0.0, 0.05, 0.001) var corner_ink := 0.024:
 	set(v):
@@ -121,6 +126,8 @@ extends Node3D
 
 const SURFACE := preload("res://look/surface.gdshader")
 const PLANKS := preload("res://look/planks.gdshader")
+const INKED_FRAME := preload("res://look/inked_frame.gdshader")
+const INKED_BOX := preload("res://look/inked_box.gdshader")
 
 ## A small gap between the frame and the bay's edges, metres.
 const FRAME_GAP := 0.04
@@ -376,7 +383,10 @@ func _frame(st: SurfaceTool, centre: Vector3, up: Vector3, n: Vector3, half: Vec
 				# Across the profile: out along the outline's normal, up along the panel's face.
 				var normal: Vector3 = (m3 * step.y - n * step.x).normalized()
 				var u_m: float = along[i + int(corner[2])]
-				quad.append([pos, normal, Vector2(u_m, v + (dv if prof == p1 else 0.0)) / 1.2])
+				# UV2: metres from this band's two creases, so the shader can ink every crease.
+				var from_p0 := dv if prof == p1 else 0.0
+				quad.append([pos, normal, Vector2(u_m, v + from_p0) / 1.2,
+					Vector2(from_p0, dv - from_p0)])
 			_smooth_quad(st, quad)
 		v += dv
 
@@ -394,6 +404,8 @@ func _smooth_quad(st: SurfaceTool, q: Array) -> void:
 		for k in order:
 			st.set_normal(q[k][1])
 			st.set_uv(q[k][2])
+			if q[k].size() > 3:
+				st.set_uv2(q[k][3])
 			st.add_vertex(q[k][0])
 
 
@@ -423,6 +435,7 @@ func _portal(mats: Dictionary, hw: float) -> void:
 		box.size = bars[i][1]
 		bar.mesh = box
 		bar.material_override = mats.portal_frame
+		bar.set_instance_shader_parameter(&"half_size", box.size / 2.0)
 		bar.position = bars[i][0]
 		_own(bar)
 
@@ -571,10 +584,13 @@ func _materials() -> Dictionary:
 	var floor_m := _surface("planks", floor_tint, 0.7, 2.0, floor_tile, PLANKS)
 	var ceiling_m := _surface("ceiling", ceiling_tint, 0.85, 3.0, ceiling_tile)
 	# Painted metal, the reference's lilac grey.
-	var frame := _picture("metal", true)
-	frame.albedo_color = Color("#8b88aa")
-	frame.metallic = 0.45
-	frame.roughness = 0.42
+	# Painted metal, the reference's lilac grey, every crease of its profile drawn in ink
+	# (marcos, 2026-12-01: the frame's outlines lacked the drawn look of the rest).
+	var frame := ShaderMaterial.new()
+	frame.shader = INKED_FRAME
+	frame.set_shader_parameter(&"picture", load("res://textures/metal.webp"))
+	frame.set_shader_parameter(&"color", Color("#8b88aa"))
+	frame.set_shader_parameter(&"ink_width", frame_ink)
 	# Clean glass (the web's windows are clean): an unlit pane that only sorts the view through
 	# it. Any tint on it catches the room's light as a teal haze over space.
 	var glass := StandardMaterial3D.new()
@@ -586,12 +602,15 @@ func _materials() -> Dictionary:
 	swirl.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	swirl.albedo_texture = load("res://textures/swirl.webp")
 	swirl.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	var portal_frame_m := StandardMaterial3D.new()
-	portal_frame_m.albedo_texture = load("res://textures/metal.webp")
-	portal_frame_m.albedo_color = Color("#5a4380")
-	portal_frame_m.uv1_triplanar = true
-	portal_frame_m.uv1_scale = Vector3.ONE / 1.2
-	portal_frame_m.roughness = 0.6
+	# The portal's frame: painted metal, every edge drawn in ink (marcos, 2026-12-01).
+	var portal_frame_m := ShaderMaterial.new()
+	portal_frame_m.shader = INKED_BOX
+	portal_frame_m.set_shader_parameter(&"picture", load("res://textures/metal.webp"))
+	portal_frame_m.set_shader_parameter(&"color", Color("#5a4380"))
+	portal_frame_m.set_shader_parameter(&"roughness", 0.6)
+	portal_frame_m.set_shader_parameter(&"metallic", 0.0)
+	portal_frame_m.set_shader_parameter(&"ink_width", frame_ink * 1.25)
+	portal_frame_m.set_shader_parameter(&"ink_wobble", 0.0)
 	var ink := StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.albedo_color = Color(0.04, 0.03, 0.07)
