@@ -77,9 +77,11 @@ change the site. three.js may be replaced if something fits the distilled web be
   with relief (a rim past the glowing face and a wider flange against the ceiling).
 - **Surfaces** (marcos): darker, even panels painted with Gemini, no pixel-art look and no
   streaks; random grime added by code, dirtier near the joints, and a straight ink stroke drawn
-  over every joint, swelling and fading like a pen. The web's grilles on the walls go. The
-  floor is laid plank by plank from three boards he painted, intercalated, with staggered ends.
-  The ceiling tubes' casings have their edges drawn in ink too.
+  over every joint, swelling and fading like a pen. Walls and ceiling wear one picture. Every
+  corner of the room has an ink stroke too. The web's grilles on the walls go. The floor is laid
+  like a fitter would, plank by plank from three boards he painted, intercalated: 25 across,
+  1.2 m long, staggered ends, no piece under 30 cm at a wall, black ink in the gaps. The
+  ceiling tubes' casings have their edges drawn in ink too.
 - **Lights**: neon tubes that are real lights (a glowing bar and a row of soft-shadowed omni
   lights), in groups with sliders: the two ceiling tubes, the two bars under the windows, the
   portal's glow and a faint light from space, the same through both windows, plus a master.

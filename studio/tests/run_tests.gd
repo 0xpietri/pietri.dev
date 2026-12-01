@@ -228,7 +228,28 @@ func _joints_are_drawn_in_ink(room: Room, rig: LightRig) -> void:
 	var boards := floor_m.get_shader_parameter(&"picture") as Texture2D
 	_check(boards.resource_path.ends_with("planks.webp"), "the floor is laid from marcos's boards")
 	_check(int(floor_m.get_shader_parameter(&"boards")) == 3, "three boards, intercalated")
-	_check(is_equal_approx(boards.get_width() / 3.0 / boards.get_height(), 256.0 / 1740.0),
+	# Laid like a fitter would: whole columns between the side walls, from the floor's corner,
+	# and no sliver against a wall.
+	var s := room.size
+	var from: Vector2 = floor_m.get_shader_parameter(&"floor_from")
+	var fsize: Vector2 = floor_m.get_shader_parameter(&"floor_size")
+	_check(is_equal_approx(from.x, -s.x / 2.0) and is_equal_approx(fsize.x, s.x), "planks start at a side wall")
+	_check(is_equal_approx(from.y, -s.z / 2.0 - room.bay(&"front").out)
+		and is_equal_approx(fsize.y, s.z + room.bay(&"front").out + room.bay(&"back").out), "and run wall to wall")
+	var plank_w: float = fsize.x / float(floor_m.get_shader_parameter(&"columns"))
+	_check(plank_w > 0.17 and plank_w < 0.23, "planks about 20 cm wide (%.3f)" % plank_w)
+	_check(float(floor_m.get_shader_parameter(&"min_piece")) >= 0.3, "no piece under 30 cm at a wall")
+	# Walls and ceiling wear the same picture (marcos), at the same size.
+	var wm := (room.get_node("Walls") as MeshInstance3D).material_override as ShaderMaterial
+	var cm := (room.get_node("Ceiling") as MeshInstance3D).material_override as ShaderMaterial
+	_check(wm.get_shader_parameter(&"picture") == cm.get_shader_parameter(&"picture")
+		and is_equal_approx(float(wm.get_shader_parameter(&"tile_m")), float(cm.get_shader_parameter(&"tile_m"))),
+		"walls and ceiling wear one picture")
+	# Every corner of the room drawn in ink.
+	var corners := room.get_node("Corners") as MeshInstance3D
+	_check(room.corner_lines().size() == 18, "18 corners drawn (%d)" % room.corner_lines().size())
+	_check(corners.mesh.surface_get_array_len(0) > 18 * 2 * 6 * 10, "the corner strokes are drawn along their length")
+	_check(is_equal_approx(boards.get_width() / 3.0 / boards.get_height(), 256.0 / 1536.0),
 		"the boards picture holds three whole boards side by side")
 	for name in ["CeilingFront", "CeilingBack"]:
 		for b in rig.get_node(name).find_children("Housing*", "", false, false):

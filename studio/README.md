@@ -43,8 +43,8 @@ on its node (`Lights/CeilingFront`, ...).
 
 The room's shape is on the `Room` node: size (the web's 5.2 x 3.2 x 5.2 m), and for each window
 its width, sill height and tilt in degrees. Changing them rebuilds the room in the editor.
-The surfaces' tints (walls, ceiling, floor), the random grime and the joints' ink width are on
-the same node. The floor is laid from the three boards in `textures/planks.webp`.
+The surfaces' tints (walls, ceiling, floor), the random grime and the ink widths (joints and
+corners) are on the same node. The floor is laid from the three boards in `textures/planks.webp`.
 The wall bars stay where they are: after changing a window's sill or tilt, move its bar onto
 the bay's low wall (the tests check it).
 
@@ -79,3 +79,7 @@ godot --path studio --script res://tools/capture.gd -- /tmp/shots 1920 1080
 - The island picture in the big window.
 - Furniture and props (they come one by one, as 3D assets).
 - The avatar, streaming and the camera moves to the computer screen.
+
+In the editor, turn off the preview sun (the sun icon above the 3D view): Godot adds it to any
+scene without a sun of its own, and it lights the room through the windows. The running studio
+(F5) has no sun.

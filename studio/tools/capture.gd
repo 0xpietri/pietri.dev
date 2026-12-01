@@ -10,6 +10,7 @@ const SHOTS := {
 	"left": [Vector3(1.6, 1.5, -0.6), Vector3(-6, 110, 0), 75.0],
 	"frame-detail": [Vector3(-1.2, 2.3, -1.4), Vector3(20.6, 38.7, 0), 55.0],
 	"ceiling": [Vector3(0, 1.3, 0.2), Vector3(35, 0, 0), 80.0],
+	"floor": [Vector3(1.2, 1.5, -1.6), Vector3(-50, 35, 0), 60.0],
 }
 
 

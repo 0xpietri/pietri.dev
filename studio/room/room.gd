@@ -59,14 +59,15 @@ extends Node3D
 
 @export_group("Pictures")
 ## Tile size of each picture on its surface, metres (the web's `textures.*.tile_m`).
-## marcos's Gemini pictures (2026-12-01): 2 x 2 panels per wall and ceiling picture, ten planks
-## across the floor's.
+## marcos's Gemini pictures (2026-12-01): 2 x 2 panels per picture. Walls and ceiling both wear
+## the ceiling's picture (marcos), at the same size so their joints meet at the corners. The floor's
+## planks are laid by its shader (look/planks.gdshader); `floor_tile` only sets its UVs.
 @export var wall_tile := 2.4
 @export var floor_tile := 1.8
-@export var ceiling_tile := 2.6
+@export var ceiling_tile := 2.4
 ## Multiplies each picture (marcos: walls and ceiling alike, leaning dark; the floor darker than
 ## Gemini painted it). 1 leaves a picture as painted.
-@export var wall_tint := Color(0.74, 0.74, 0.76):
+@export var wall_tint := Color(1.0, 1.0, 1.0):
 	set(v):
 		wall_tint = v
 		_queue_build()
@@ -87,6 +88,11 @@ extends Node3D
 @export_range(0.0, 0.03, 0.001) var ink_width := 0.01:
 	set(v):
 		ink_width = v
+		_queue_build()
+## The stroke along the room's corners, metres across both faces.
+@export_range(0.0, 0.05, 0.001) var corner_ink := 0.024:
+	set(v):
+		corner_ink = v
 		_queue_build()
 
 @export_group("Window frame")
@@ -206,7 +212,78 @@ func build() -> void:
 	_add(&"Ceiling", ceiling, mats.ceiling, true)
 	_add(&"Glass", glass, mats.glass, false)
 	_add(&"WindowFrames", frames, mats.frame, true)
+	var corners := SurfaceTool.new()
+	corners.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_corners(corners, fb, bb)
+	_add(&"Corners", corners, mats.ink, false)
 	_portal(mats, hw)
+
+
+## Every corner of the room drawn over with a hand-drawn ink stroke (marcos, 2026-12-01: "unir con
+## un corte manual los angulos con un trazo tipo dibujo"): where walls meet the ceiling, the
+## floor and each other. Each corner is one entry: its two ends and the two faces' normals.
+func corner_lines() -> Array:
+	var hw := size.x / 2.0
+	var hl := size.z / 2.0
+	var h := size.y
+	var lines := []
+	var reach := {}
+	for side in [&"front", &"back"]:
+		var b := bay(side)
+		var zs := -1.0 if side == &"front" else 1.0
+		var z := zs * hl
+		var zo: float = z + zs * b.out
+		reach[side] = zo
+		var sill: float = b.sill
+		var n := Vector3(0, -b.out, -zs * (h - sill)).normalized()
+		var low := Vector3(0, 0, -zs)
+		lines.append([Vector3(-hw, h, z), Vector3(hw, h, z), Vector3.DOWN, n])
+		lines.append([Vector3(-hw, sill, zo), Vector3(hw, sill, zo), n, low])
+		lines.append([Vector3(-hw, 0, zo), Vector3(hw, 0, zo), Vector3.UP, low])
+		for s in [-1.0, 1.0]:
+			var sn := Vector3(-s, 0, 0)
+			lines.append([Vector3(s * hw, 0, zo), Vector3(s * hw, sill, zo), sn, low])
+			lines.append([Vector3(s * hw, sill, zo), Vector3(s * hw, h, z), sn, n])
+	for s in [-1.0, 1.0]:
+		var sn := Vector3(-s, 0, 0)
+		lines.append([Vector3(s * hw, h, -hl), Vector3(s * hw, h, hl), Vector3.DOWN, sn])
+		lines.append([Vector3(s * hw, 0, reach[&"front"]), Vector3(s * hw, 0, reach[&"back"]),
+			Vector3.UP, sn])
+	return lines
+
+
+func _corners(st: SurfaceTool, _fb: Dictionary, _bb: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for line in corner_lines():
+		var a: Vector3 = line[0]
+		var b: Vector3 = line[1]
+		var length := a.distance_to(b)
+		var steps := maxi(2, ceili(length / 0.04))
+		# The pen's pressure: a random width every 25 cm, eased in between.
+		var knots := []
+		for k in ceili(length / 0.25) + 2:
+			knots.append(rng.randf_range(0.55, 1.35))
+		for face in [[line[2], line[3]], [line[3], line[2]]]:
+			var fn: Vector3 = face[0]
+			var other: Vector3 = face[1]
+			# Into this face, away from the corner.
+			var into := (other - fn * fn.dot(other)).normalized()
+			var lift := fn * 0.002
+			for i in steps:
+				var t0 := float(i) / steps
+				var t1 := float(i + 1) / steps
+				var w0 := corner_ink * 0.5 * _ease_knots(knots, t0 * length / 0.25)
+				var w1 := corner_ink * 0.5 * _ease_knots(knots, t1 * length / 0.25)
+				var p0 := a.lerp(b, t0) + lift - into * 0.001
+				var p1 := a.lerp(b, t1) + lift - into * 0.001
+				_quad_uv(st, p0, p1, p1 + into * w1, p0 + into * w0, fn,
+					[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+
+
+func _ease_knots(knots: Array, x: float) -> float:
+	var i := clampi(floori(x), 0, knots.size() - 2)
+	return lerpf(knots[i], knots[i + 1], smoothstep(0.0, 1.0, x - i))
 
 
 ## One window bay: the slanted panel round the glass, the low wall outside under it, the floor
@@ -464,6 +541,13 @@ func _surface(file: String, tint: Color, rough: float, seed: float, tile: float,
 		m.set_shader_parameter(&"ink_wobble", 0.0)
 	else:
 		m.set_shader_parameter(&"boards", 3)
+		var reach_f: float = size.z / 2.0 + bay(&"front").out
+		var reach_b: float = size.z / 2.0 + bay(&"back").out
+		m.set_shader_parameter(&"floor_from", Vector2(-size.x / 2.0, -reach_f))
+		m.set_shader_parameter(&"floor_size", Vector2(size.x, reach_f + reach_b))
+		m.set_shader_parameter(&"columns", 25.0)
+		m.set_shader_parameter(&"plank_length", 1.2)
+		m.set_shader_parameter(&"min_piece", 0.3)
 	m.set_shader_parameter(&"picture", load("res://textures/%s.webp" % file))
 	m.set_shader_parameter(&"tint", tint)
 	m.set_shader_parameter(&"roughness", rough)
@@ -482,7 +566,7 @@ func _picture(file: String, tile: bool) -> StandardMaterial3D:
 
 
 func _materials() -> Dictionary:
-	var wall := _surface("wall", wall_tint, 0.85, 1.0, wall_tile)
+	var wall := _surface("ceiling", wall_tint, 0.85, 1.0, wall_tile)
 	# marcos's three boards, laid plank by plank in world space by the shader.
 	var floor_m := _surface("planks", floor_tint, 0.7, 2.0, floor_tile, PLANKS)
 	var ceiling_m := _surface("ceiling", ceiling_tint, 0.85, 3.0, ceiling_tile)
@@ -508,7 +592,11 @@ func _materials() -> Dictionary:
 	portal_frame_m.uv1_triplanar = true
 	portal_frame_m.uv1_scale = Vector3.ONE / 1.2
 	portal_frame_m.roughness = 0.6
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color(0.04, 0.03, 0.07)
 	return {
+		"ink": ink,
 		"wall": wall, "floor": floor_m, "ceiling": ceiling_m, "frame": frame, "glass": glass,
 		"swirl": swirl, "portal_frame": portal_frame_m,
 	}

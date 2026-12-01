@@ -34,14 +34,14 @@ float ink_fbm(vec3 p) {
 
 // How much ink covers a point `across` metres from a straight joint, `along` metres down it.
 // The stroke drifts a little off the joint, swells and thins like a pen under changing pressure,
-// and goes paler in places. `key` tells strokes apart. Returns x: ink, y: a faint lighter edge
+// and goes paler in places (by up to `fade`). `key` tells strokes apart. Returns x: ink, y: a faint lighter edge
 // on one side of the stroke.
-vec2 ink_line(float across, float along, float width, float wobble, float key) {
+vec2 ink_line(float across, float along, float width, float wobble, float fade, float key) {
 	vec3 k = vec3(key * 7.31, key * 3.17, 0.0);
 	float drift = (ink_noise(k + vec3(along * 1.7, 0.0, 0.0)) - 0.5) * 2.0 * wobble
 		+ (ink_noise(k + vec3(along * 9.0, 5.0, 0.0)) - 0.5) * wobble * 0.6;
 	float w = width * (0.55 + 0.9 * ink_noise(k + vec3(along * 4.3, 11.0, 0.0)));
-	float pale = mix(0.55, 1.0, smoothstep(0.2, 0.55, ink_noise(k + vec3(along * 2.2, 23.0, 0.0))));
+	float pale = mix(1.0 - fade, 1.0, smoothstep(0.2, 0.55, ink_noise(k + vec3(along * 2.2, 23.0, 0.0))));
 	float d = across - drift;
 	float aa = max(fwidth(across), 1e-5);
 	float core = 1.0 - smoothstep(w * 0.5 - aa, w * 0.5 + aa, abs(d));

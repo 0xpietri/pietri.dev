@@ -77,9 +77,24 @@ godot --headless --path studio --script res://tests/run_tests.gd
 - The casings of the ceiling tubes have every edge drawn in ink the same way
   (`look/inked_box.gdshader`).
 - The floor is laid by `look/planks.gdshader` from the three boards marcos painted with Gemini
-  (`textures/planks.webp`, side by side): 0.2 x 1.36 m planks along the room, each column
-  shifted at random, each plank one of the three boards, sometimes turned end for end, a little
-  lighter or darker. The boards bring their own straight inked outline.
+  (`textures/planks.webp`, side by side), each plank one of the three, sometimes turned end for
+  end, a little lighter or darker (laid again in the sixth pass).
+
+## Sixth pass (marcos, 2026-12-01)
+
+- Walls and ceiling wear one picture, the ceiling's (marcos), at the same 2.4 m tile, so their
+  joints meet at the corners and the two no longer differ in tone.
+- Every corner of the room (walls with the ceiling, the floor and each other, the sill lines)
+  has a hand-drawn ink stroke over it: a thin strip on each face whose width swells and
+  thins like a pen (`Room.corner_ink`, `Room.corner_lines()`).
+- The floor is laid like a fitter would: 25 planks across (19.6 cm, none cut at the side walls),
+  1.2 m long, ends staggered by the golden ratio from one column to the next, and no piece
+  shorter than 30 cm against a wall. The boards are marcos's three, cleaned of their outline
+  (whose rounded corners showed white dots) and their grain; the gaps are drawn in black ink,
+  a little uneven.
+- The light that seemed to come through the window and under the floor in the editor is the
+  editor's preview sun, which Godot adds to scenes with no sun of their own; the running studio
+  (F5) has none.
 
 ## Pictures
 
@@ -92,6 +107,7 @@ Rendered on a machine without a GPU (Vulkan on the CPU), 1280x720, with `tools/c
 ![the front window from the side](studio/left.webp)
 ![the frame up close](studio/frame-detail.webp)
 ![the ceiling tubes in their casings](studio/ceiling.webp)
+![the floor](studio/floor.webp)
 
 ## Plan
 

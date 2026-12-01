@@ -48,8 +48,8 @@ void fragment() {
 		vec2 key = floor(p + 0.5) + seed * 13.0;
 		vec2 along = p * tile_m / panels;
 		// Vertical joints run along v, horizontal ones along u.
-		vec2 vx = ink_line(across.x, along.y, ink_width, ink_wobble, key.x * 1.3 + 0.7);
-		vec2 vy = ink_line(across.y, along.x, ink_width, ink_wobble, key.y * 2.9 + 4.1);
+		vec2 vx = ink_line(across.x, along.y, ink_width, ink_wobble, 0.45, key.x * 1.3 + 0.7);
+		vec2 vy = ink_line(across.y, along.x, ink_width, ink_wobble, 0.45, key.y * 2.9 + 4.1);
 		float near = exp(-min(abs(across.x), abs(across.y)) / seam_spread);
 		c *= 1.0 - seam_grime * near * smoothstep(0.3, 0.7, ink_fbm(world * 6.0 + s + 9.0));
 		c += vec3(0.05, 0.04, 0.07) * max(vx.y, vy.y);

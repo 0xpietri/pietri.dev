@@ -47,8 +47,8 @@ void fragment() {
 		across = gap.xy; along = local.yx; key = sign(local.xy) + vec2(9.0, 11.0);
 	}
 	vec3 box = floor(world - local) * 3.1;
-	vec2 a = ink_line(across.x, along.x, ink_width, ink_wobble, key.x + box.x + box.z);
-	vec2 b = ink_line(across.y, along.y, ink_width, ink_wobble, key.y + box.x + box.z);
+	vec2 a = ink_line(across.x, along.x, ink_width, ink_wobble, 0.45, key.x + box.x + box.z);
+	vec2 b = ink_line(across.y, along.y, ink_width, ink_wobble, 0.45, key.y + box.x + box.z);
 	c += vec3(0.05, 0.04, 0.07) * max(a.y, b.y);
 	float k = max(a.x, b.x);
 	ALBEDO = mix(c, ink_color, k);
