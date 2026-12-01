@@ -1,0 +1,44 @@
+name: CI
+
+# Runs after a merge into main, as a safety net. Pull requests are never gated on it:
+# marcos tries each step on his PC before it reaches GitHub.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # The sky comes from origen's shared package (`file:../origen/packages/sky`), so origen is
+    # checked out next to this site, as on marcos's PC.
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          repository: 0xpietri/origen
+          ref: main
+          path: origen
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            site/package-lock.json
+            origen/packages/sky/package-lock.json
+      # The package's own dependencies (three, React and their types) let TypeScript check it.
+      - run: npm ci
+        working-directory: origen/packages/sky
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          CI: 'true'
