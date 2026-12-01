@@ -15,9 +15,9 @@ extends Node3D
 	set(v):
 		color = v
 		_queue_build()
-## How much whiter the light it casts is than the tube looks (0 the tube's colour), so the
-## violet walls stay violet under it.
-@export_range(0.0, 1.0, 0.01) var whiten := 0.45:
+## How much of the cast light is the palette's pale lilac instead of the tube's colour (0 the
+## tube's colour), so the violet walls stay violet under it.
+@export_range(0.0, 1.0, 0.01) var whiten := 0.7:
 	set(v):
 		whiten = v
 		_queue_build()
@@ -51,6 +51,31 @@ extends Node3D
 	set(v):
 		glow = v
 		apply()
+@export_group("Housing")
+## A dark metal casing round the tube (marcos, 2026-12-01: the reference's ceiling lights sit in
+## a rectangle with relief): a rim standing a little past the glowing face and a wider flange
+## behind it.
+@export var housing := false:
+	set(v):
+		housing = v
+		_queue_build()
+## The rim's width round the tube, metres.
+@export var housing_rim := 0.045:
+	set(v):
+		housing_rim = v
+		_queue_build()
+## How far the rim stands past the tube's glowing face, metres (the tube sits recessed).
+@export var housing_lip := 0.02:
+	set(v):
+		housing_lip = v
+		_queue_build()
+## The flange's extra width round the rim, metres.
+@export var housing_flange := 0.05:
+	set(v):
+		housing_flange = v
+		_queue_build()
+@export_group("")
+
 @export var shadows := true:
 	set(v):
 		shadows = v
@@ -64,6 +89,9 @@ var intensity := 1.0:
 
 ## The render layer of the tubes, which no tube light lights.
 const TUBE_LAYER := 1 << 19
+## The palette's palest lilac (data/ship.json `lofi.palette`).
+const LILAC := Color("#efe6ff")
+const INKED_BOX := preload("res://look/inked_box.gdshader")
 
 var _tube: MeshInstance3D
 var _lamps: Array[OmniLight3D] = []
@@ -105,12 +133,15 @@ func build() -> void:
 	# Its own lights skip it (they sit a hand away and would burn it white).
 	_tube.layers = TUBE_LAYER
 	_own(_tube)
+	if housing:
+		_build_housing()
 	for i in lights:
 		var l := OmniLight3D.new()
 		l.name = "Light%d" % i
 		var t := (i + 0.5) / lights - 0.5
-		l.position = Vector3(t * size.x * 0.9, -size.y / 2.0 - light_drop, 0)
-		l.light_color = color.lerp(Color.WHITE, whiten)
+		var below := -size.y / 2.0 - light_drop - (housing_lip if housing else 0.0)
+		l.position = Vector3(t * size.x * 0.9, below, 0)
+		l.light_color = color.lerp(LILAC, whiten)
 		# Soft shadows from a lamp as wide as the tube's slice.
 		l.light_size = minf(size.x / lights, 0.6)
 		l.omni_attenuation = 1.2
@@ -131,6 +162,41 @@ func apply() -> void:
 		l.omni_range = reach
 		l.shadow_enabled = shadows
 		l.visible = intensity > 0.0
+
+
+## The casing: four rim bars round the tube, from its back to a little past its face, and a
+## thin, wider flange behind them; the step between the two is the relief.
+func _build_housing() -> void:
+	# Painted metal with its edges drawn in ink (look/inked_box.gdshader).
+	var m := ShaderMaterial.new()
+	m.shader = INKED_BOX
+	m.set_shader_parameter(&"picture", load("res://textures/metal.webp"))
+	m.set_shader_parameter(&"color", Color("#3a3352"))
+	m.set_shader_parameter(&"ink_wobble", 0.0)
+	var r := housing_rim
+	var top := size.y / 2.0 + 0.01
+	var bottom := -size.y / 2.0 - housing_lip
+	var h := top - bottom
+	var cy := (top + bottom) / 2.0
+	var bars := [
+		[Vector3(0, cy, size.z / 2.0 + r / 2.0), Vector3(size.x + r * 2.0, h, r)],
+		[Vector3(0, cy, -size.z / 2.0 - r / 2.0), Vector3(size.x + r * 2.0, h, r)],
+		[Vector3(size.x / 2.0 + r / 2.0, cy, 0), Vector3(r, h, size.z)],
+		[Vector3(-size.x / 2.0 - r / 2.0, cy, 0), Vector3(r, h, size.z)],
+		# The flange, behind the rim and wider, against the ceiling or wall.
+		[Vector3(0, top - 0.006, 0),
+			Vector3(size.x + (r + housing_flange) * 2.0, 0.012, size.z + (r + housing_flange) * 2.0)],
+	]
+	for i in bars.size():
+		var b := MeshInstance3D.new()
+		b.name = "Housing%d" % i
+		var box := BoxMesh.new()
+		box.size = bars[i][1]
+		b.mesh = box
+		b.position = bars[i][0]
+		b.material_override = m
+		b.set_instance_shader_parameter(&"half_size", box.size / 2.0)
+		_own(b)
 
 
 ## Each light's energy now (for tests and the panel).

@@ -20,7 +20,7 @@ background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.353, 0.263, 0.502, 1)
-ambient_light_energy = 0.55
+ambient_light_energy = 1.1
 reflected_light_source = 2
 tonemap_mode = 2
 tonemap_exposure = 1.0
@@ -39,7 +39,7 @@ glow_bloom = 0.0
 glow_blend_mode = 1
 glow_hdr_threshold = 1.2
 adjustment_enabled = true
-adjustment_saturation = 1.08
+adjustment_saturation = 1.45
 
 [sub_resource type="ShaderMaterial" id="LofiMat"]
 shader = ExtResource("7_lofi")
@@ -57,7 +57,7 @@ script = ExtResource("1_room")
 script = ExtResource("2_rig")
 
 [node name="CeilingFront" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.17, -1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.16, -1.2)
 script = ExtResource("3_neon")
 group = &"ceiling"
 color = Color(0.498, 0.973, 1, 1)
@@ -66,9 +66,10 @@ power = 1.6
 reach = 5.0
 lights = 3
 glow = 1.8
+housing = true
 
 [node name="CeilingBack" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.17, 1.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.16, 1.3)
 script = ExtResource("3_neon")
 group = &"ceiling"
 color = Color(0.498, 0.973, 1, 1)
@@ -77,6 +78,7 @@ power = 1.4
 reach = 5.0
 lights = 3
 glow = 1.8
+housing = true
 
 [node name="WallBarFront" type="Node3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.69, -3.435)
@@ -111,24 +113,22 @@ metadata/group = &"portal"
 metadata/power = 1.0
 
 [node name="SpaceFront" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -4.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -2.7)
 light_color = Color(0.478, 0.416, 0.816, 1)
-light_energy = 0.3
-light_size = 2.0
-shadow_enabled = true
-omni_range = 9.0
+light_energy = 0.1
+light_size = 1.5
+omni_range = 4.0
 metadata/group = &"space"
-metadata/power = 0.3
+metadata/power = 0.1
 
 [node name="SpaceBack" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 2.6)
 light_color = Color(0.478, 0.416, 0.816, 1)
-light_energy = 0.3
-light_size = 2.0
-shadow_enabled = true
-omni_range = 9.0
+light_energy = 0.1
+light_size = 1.5
+omni_range = 4.0
 metadata/group = &"space"
-metadata/power = 0.3
+metadata/power = 0.1
 
 [node name="Camera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.997, 0.08, 0, -0.08, 0.997, 0, 1.55, 2.0)

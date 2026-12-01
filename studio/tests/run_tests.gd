@@ -20,6 +20,8 @@ func _initialize() -> void:
 	_only_ceiling_and_wall_bars_and_room_lights(rig)
 	_sliders_scale_the_lights(rig)
 	_wall_bars_sit_under_the_windows(room, rig)
+	_surfaces_are_dark_and_alike(room)
+	_joints_are_drawn_in_ink(room, rig)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -38,11 +40,14 @@ func _ship() -> Dictionary:
 	return JSON.parse_string(text)
 
 
-## marcos: "quiero dejarlo con las dimensiones que tiene".
+## marcos: "quiero dejarlo con las dimensiones que tiene", then (2026-12-01) "el recinto
+## rectangular completamente": the web's height and length, the width of the big window.
 func _room_keeps_the_web_size(room: Room) -> void:
 	var s: Array = _ship().room.size_m
-	_check(room.size.is_equal_approx(Vector3(s[0], s[1], s[2])),
-		"room size %s should be the web's %s" % [room.size, s])
+	_check(is_equal_approx(room.size.y, s[1]) and is_equal_approx(room.size.z, s[2]),
+		"room height and length %s should be the web's %s" % [room.size, s])
+	_check(room.size.x < float(s[0]) and room.size.x > float(s[0]) - 0.5,
+		"a little narrower than the web's room (%.2f m)" % room.size.x)
 	var portal: Dictionary
 	for h in _ship().room.holes:
 		if h.id == "portal":
@@ -66,7 +71,7 @@ func _windows_are_wide_and_tilted(room: Room) -> void:
 		_check(b.half_width * 2.0 > web_w, "%s bay wider than the web's window" % side)
 		_check(g.x * g.y > web_w * web_h, "%s glass bigger than the web's window" % side)
 		_check(b.tilt > deg_to_rad(10.0), "%s window leans in at the top" % side)
-		_check(b.half_width < room.size.x / 2.0, "%s bay fits inside its wall" % side)
+		_check(is_equal_approx(b.half_width, room.size.x / 2.0), "%s window spans the whole width" % side)
 		_check(b.out > 0.3, "%s bay reaches out at the floor" % side)
 
 
@@ -83,14 +88,13 @@ func _window_shell_is_closed(room: Room) -> void:
 	var gv: PackedVector3Array = glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for i in range(0, gv.size(), 3):
 		ga += (gv[i + 1] - gv[i]).cross(gv[i + 2] - gv[i]).length() / 2.0
-	# Four upright walls, minus the bays' full-height openings, plus the slanted panels, the low
-	# walls and the cheeks, minus the glass and the portal.
+	# The two side walls, plus for each window its slanted panel, its low wall and the side
+	# walls' ends under it, minus the glass and the portal.
 	var s := room.size
-	var expected := 2.0 * s.x * s.y + 2.0 * s.z * s.y
+	var expected := 2.0 * s.z * s.y
 	for side in [&"front", &"back"]:
 		var b := room.bay(side)
 		var rise: float = s.y - b.sill
-		expected -= b.half_width * 2.0 * s.y
 		expected += b.half_width * 2.0 * b.slope
 		expected += b.half_width * 2.0 * b.sill
 		expected += 2.0 * b.sill * b.out + rise * b.out  # two cheeks
@@ -100,15 +104,34 @@ func _window_shell_is_closed(room: Room) -> void:
 	# The frame is real geometry round both windows, not a picture.
 	var frame := room.get_node("WindowFrames") as MeshInstance3D
 	_check(frame.mesh.surface_get_array_len(0) > 1000, "the frames are modelled")
-	_check((frame.material_override as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED,
-		"the frames are solid, with no cut-out edges")
+	var fm := frame.material_override as ShaderMaterial
+	_check(fm != null and fm.shader.resource_path.ends_with("inked_frame.gdshader")
+		and not fm.shader.code.contains("ALPHA"), "the frames are solid, with no cut-out edges")
+	# marcos: the frame's outlines drawn like the rest. Every crease of the profile is inked.
+	_check(float(fm.get_shader_parameter(&"ink_width")) > 0.0, "the frames' creases are inked")
+	var uv2: PackedVector2Array = frame.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	_check(uv2.size() == frame.mesh.surface_get_array_len(0), "the frames know where their creases are")
+	# The portal's frame too.
+	for i in 3:
+		var bar := room.get_node("PortalFrame%d" % i) as MeshInstance3D
+		var pm := bar.material_override as ShaderMaterial
+		_check(pm != null and pm.shader.resource_path.ends_with("inked_box.gdshader")
+			and (bar.get_instance_shader_parameter(&"half_size") as Vector3).is_equal_approx((bar.mesh as BoxMesh).size / 2.0),
+			"portal bar %d has inked edges" % i)
 	_check(ga > 10.0, "the two windows' glass is big (%.2f m²)" % ga)
 	# The bays give the floor more room under the windows.
 	var fv: PackedVector3Array = (room.get_node("Floor") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var fa := 0.0
 	for i in range(0, fv.size(), 3):
 		fa += (fv[i + 1] - fv[i]).cross(fv[i + 2] - fv[i]).length() / 2.0
+	var fl: float = s.z + room.bay(&"front").out + room.bay(&"back").out
 	_check(fa > s.x * s.z + 3.0, "the floor runs out under the windows (%.2f m²)" % fa)
+	# A plain rectangle: its area is its width times its length, and nothing sticks out.
+	_check(absf(fa - s.x * fl) < 0.01, "the floor is one rectangle %.2f x %.2f m" % [s.x, fl])
+	var box := AABB(fv[0], Vector3.ZERO)
+	for p in fv:
+		box = box.expand(p)
+	_check(is_equal_approx(box.size.x, s.x) and is_equal_approx(box.size.z, fl), "floor bounds")
 
 
 ## marcos: "saca el velador y la cocina ... deja solo las de arriba y las barras de las paredes".
@@ -123,13 +146,25 @@ func _only_ceiling_and_wall_bars_and_room_lights(rig: LightRig) -> void:
 	_check(bars.get(&"ceiling", 0) == 2, "two ceiling tubes")
 	_check(bars.get(&"walls", 0) == 2, "two wall bars")
 	_check(bars.size() == 2, "no other tubes (no bedside lamp, no kitchen)")
+	# The ceiling tubes sit in a casing with relief, flush against the ceiling.
+	for name in ["CeilingFront", "CeilingBack"]:
+		var tube := rig.get_node(name) as NeonBar
+		_check(tube.housing and tube.find_children("Housing*", "", false, false).size() == 5,
+			"%s has its casing" % name)
+		var flange := tube.find_children("Housing4", "", false, false)[0] as MeshInstance3D
+		var top := flange.global_position.y + (flange.mesh as BoxMesh).size.y / 2.0
+		_check(absf(top - 3.2) < 0.005, "%s's casing touches the ceiling (%.3f)" % [name, top])
 	others.sort()
 	_check(others == [&"portal", &"space", &"space"], "besides the tubes only the portal and space")
 	# marcos: "que entre muy poca luz por ambas ventanas por igual", and no sun for now.
 	var front := rig.get_node("SpaceFront") as OmniLight3D
 	var back := rig.get_node("SpaceBack") as OmniLight3D
 	_check(is_equal_approx(front.light_energy, back.light_energy), "the same light through both windows")
-	_check(front.light_energy <= 0.4, "only a little light from space")
+	_check(front.light_energy <= 0.15, "only a very little light from space")
+	# Inside the room and without shadows, so none of it slips in under the floor or the walls.
+	for l in [front, back]:
+		_check(absf(l.global_position.z) < 2.6 + 0.3 and not l.shadow_enabled,
+			"%s shines from inside the glass" % l.name)
 	_check(rig.find_children("*", "DirectionalLight3D", true, false).is_empty(), "no sun")
 
 
@@ -169,3 +204,73 @@ func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
 		var out := -bar.global_basis.y
 		var inward := Vector3(0, 0, 1) if pair[0] == &"front" else Vector3(0, 0, -1)
 		_check(out.dot(inward) > 0.9, "%s bar lights the room" % pair[0])
+
+
+## marcos: walls and ceiling close in tone, leaning dark; the floor darker than Gemini painted it;
+## random grime by code.
+func _surfaces_are_dark_and_alike(room: Room) -> void:
+	var tone := {}
+	for part in ["Walls", "Ceiling", "Floor"]:
+		var m := (room.get_node(part) as MeshInstance3D).material_override as ShaderMaterial
+		_check(m != null and float(m.get_shader_parameter(&"grime")) > 0.0, "%s has random grime" % part)
+		var img := (m.get_shader_parameter(&"picture") as Texture2D).get_image()
+		img.decompress()
+		img.resize(8, 8)
+		var sum := Color(0, 0, 0)
+		for y in 8:
+			for x in 8:
+				sum += img.get_pixel(x, y)
+		var t: Color = m.get_shader_parameter(&"tint")
+		tone[part] = (sum.r + sum.g + sum.b) / 192.0 * (t.r + t.g + t.b) / 3.0
+	var w: float = tone["Walls"]
+	var c: float = tone["Ceiling"]
+	_check(is_equal_approx(w, c), "walls (%.3f) and ceiling (%.3f) painted alike" % [w, c])
+	# Lit, they should look alike too: the ceiling only gets the tubes' light at a graze, so it
+	# gives back some light of its own.
+	var cm := (room.get_node("Ceiling") as MeshInstance3D).material_override as ShaderMaterial
+	_check(float(cm.get_shader_parameter(&"fill")) > 0.0, "the ceiling makes up for its grazing light")
+	_check(w < 0.25 and c < 0.25, "walls and ceiling lean dark")
+	_check(tone["Floor"] < 0.25, "the floor is dark too (%.3f)" % tone["Floor"])
+
+
+## marcos: the joints drawn like the reference's ink, "pero que queden bien derechas"; the floor
+## laid from the three boards he painted, intercalated.
+func _joints_are_drawn_in_ink(room: Room, rig: LightRig) -> void:
+	for part in ["Walls", "Ceiling"]:
+		var m := (room.get_node(part) as MeshInstance3D).material_override as ShaderMaterial
+		_check(float(m.get_shader_parameter(&"ink_width")) > 0.0, "%s joints are inked" % part)
+		_check(is_zero_approx(float(m.get_shader_parameter(&"ink_wobble"))), "%s strokes are straight" % part)
+	var floor_m := (room.get_node("Floor") as MeshInstance3D).material_override as ShaderMaterial
+	var boards := floor_m.get_shader_parameter(&"picture") as Texture2D
+	_check(boards.resource_path.ends_with("planks.webp"), "the floor is laid from marcos's boards")
+	_check(int(floor_m.get_shader_parameter(&"boards")) == 3, "three boards, intercalated")
+	# Laid like a fitter would: whole columns between the side walls, from the floor's corner,
+	# and no sliver against a wall.
+	var s := room.size
+	var from: Vector2 = floor_m.get_shader_parameter(&"floor_from")
+	var fsize: Vector2 = floor_m.get_shader_parameter(&"floor_size")
+	_check(is_equal_approx(from.x, -s.x / 2.0) and is_equal_approx(fsize.x, s.x), "planks start at a side wall")
+	_check(is_equal_approx(from.y, -s.z / 2.0 - room.bay(&"front").out)
+		and is_equal_approx(fsize.y, s.z + room.bay(&"front").out + room.bay(&"back").out), "and run wall to wall")
+	var plank_w: float = fsize.x / float(floor_m.get_shader_parameter(&"columns"))
+	_check(plank_w > 0.17 and plank_w < 0.23, "planks about 20 cm wide (%.3f)" % plank_w)
+	_check(float(floor_m.get_shader_parameter(&"min_piece")) >= 0.3, "no piece under 30 cm at a wall")
+	# Walls and ceiling wear the same picture (marcos), at the same size.
+	var wm := (room.get_node("Walls") as MeshInstance3D).material_override as ShaderMaterial
+	var cm := (room.get_node("Ceiling") as MeshInstance3D).material_override as ShaderMaterial
+	_check(wm.get_shader_parameter(&"picture") == cm.get_shader_parameter(&"picture")
+		and is_equal_approx(float(wm.get_shader_parameter(&"tile_m")), float(cm.get_shader_parameter(&"tile_m"))),
+		"walls and ceiling wear one picture")
+	# Every corner of the room drawn in ink.
+	var corners := room.get_node("Corners") as MeshInstance3D
+	_check(room.corner_lines().size() == 18, "18 corners drawn (%d)" % room.corner_lines().size())
+	_check(corners.mesh.surface_get_array_len(0) > 18 * 2 * 6 * 10, "the corner strokes are drawn along their length")
+	_check(is_equal_approx(boards.get_width() / 3.0 / boards.get_height(), 256.0 / 1536.0),
+		"the boards picture holds three whole boards side by side")
+	for name in ["CeilingFront", "CeilingBack"]:
+		for b in rig.get_node(name).find_children("Housing*", "", false, false):
+			var mi := b as MeshInstance3D
+			var half: Vector3 = mi.get_instance_shader_parameter(&"half_size")
+			_check(half.is_equal_approx((mi.mesh as BoxMesh).size / 2.0), "%s/%s knows its edges" % [name, b.name])
+			var ink := (mi.material_override as ShaderMaterial)
+			_check(ink and is_zero_approx(float(ink.get_shader_parameter(&"ink_wobble"))), "%s/%s inked straight" % [name, b.name])
