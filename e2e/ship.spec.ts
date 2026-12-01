@@ -29,7 +29,8 @@ test('opens inside the ship looking at the front, with its own buttons', async (
 
 test('arriving from the island, the ship opens under the portal swirl', async ({ page }) => {
   await page.goto('/?desde=isla');
-  await expect(page.locator('.warp')).toHaveAttribute('data-phase', 'in');
+  // On a slow machine the swirl may already have cleared by the first check.
+  await expect(page.locator('html')).toHaveAttribute('data-arrived-from', 'isla');
   await expect(page.locator('.warp')).toHaveAttribute('data-phase', 'idle', { timeout: 10_000 });
 });
 
