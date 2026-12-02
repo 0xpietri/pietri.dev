@@ -59,19 +59,38 @@ extends Node3D
 
 @export_group("Pictures")
 ## Tile size of each picture on its surface, metres (the web's `textures.*.tile_m`).
-## marcos's Gemini pictures (2026-12-01): 2 x 2 panels per picture. Walls and ceiling both wear
-## the ceiling's picture (marcos), at the same size so their joints meet at the corners. The floor's
-## planks are laid by its shader (look/planks.gdshader); `floor_tile` only sets its UVs.
-@export var wall_tile := 2.4
-@export var floor_tile := 1.8
-@export var ceiling_tile := 2.4
-## Multiplies each picture (marcos: walls and ceiling alike, leaning dark; the floor darker than
-## Gemini painted it). 1 leaves a picture as painted.
-@export var wall_tint := Color(1.0, 1.0, 1.0):
+## Walls and ceiling both wear `cabin_paint.webp` at the same size and shared world-space
+## panel counts so their joints and grain match seamlessly across corners. The floor's planks
+## are laid by its shader (look/planks.gdshader); `floor_tile` only sets its UVs.
+@export var wall_tile := 1.6:
+	set(v):
+		wall_tile = v
+		_queue_build()
+@export var floor_tile := 1.8:
+	set(v):
+		floor_tile = v
+		_queue_build()
+@export var ceiling_tile := 1.6:
+	set(v):
+		ceiling_tile = v
+		_queue_build()
+## Exact primary hull-panel subdivisions across room width (x) and ceiling length (y).
+@export var panel_counts := Vector2i(4, 4):
+	set(v):
+		panel_counts = v
+		_queue_build()
+## Strength of architectural sub-panel variations inspired by the reference illustration.
+@export_range(0.0, 1.0, 0.01) var panel_detail := 1.0:
+	set(v):
+		panel_detail = v
+		_queue_build()
+## Multiplies each picture (marcos: walls and ceiling alike, leaning dark violet; the floor darker
+## than Gemini painted it). 1 leaves a picture as painted.
+@export var wall_tint := Color("#675189"):
 	set(v):
 		wall_tint = v
 		_queue_build()
-@export var ceiling_tint := Color(1.0, 1.0, 1.0):
+@export var ceiling_tint := Color("#675189"):
 	set(v):
 		ceiling_tint = v
 		_queue_build()
@@ -83,7 +102,7 @@ extends Node3D
 ## Light the ceiling gives back on its own, as a share of its colour. The tubes hang against it
 ## and light it only at a graze while they light the walls head on, so without it the ceiling
 ## looks a different colour from the walls at the corner (marcos, 2026-12-01).
-@export_range(0.0, 3.0, 0.01) var ceiling_fill := 0.5:
+@export_range(0.0, 3.0, 0.01) var ceiling_fill := 0.38:
 	set(v):
 		ceiling_fill = v
 		_queue_build()
@@ -557,6 +576,10 @@ func _surface(file: String, tint: Color, rough: float, seed: float, tile: float,
 	m.shader = shader
 	if shader == SURFACE:
 		m.set_shader_parameter(&"tile_m", tile)
+		m.set_shader_parameter(&"room_size", size)
+		m.set_shader_parameter(&"panel_counts", Vector2(panel_counts))
+		m.set_shader_parameter(&"row_height", 1.2)
+		m.set_shader_parameter(&"panel_detail", panel_detail)
 		m.set_shader_parameter(&"ink_width", ink_width)
 		m.set_shader_parameter(&"ink_wobble", 0.0)
 	else:
@@ -586,10 +609,10 @@ func _picture(file: String, tile: bool) -> StandardMaterial3D:
 
 
 func _materials() -> Dictionary:
-	var wall := _surface("ceiling", wall_tint, 0.85, 1.0, wall_tile)
+	var wall := _surface("cabin_paint", wall_tint, 0.85, 1.0, wall_tile)
 	# marcos's three boards, laid plank by plank in world space by the shader.
 	var floor_m := _surface("planks", floor_tint, 0.7, 2.0, floor_tile, PLANKS)
-	var ceiling_m := _surface("ceiling", ceiling_tint, 0.85, 3.0, ceiling_tile)
+	var ceiling_m := _surface("cabin_paint", ceiling_tint, 0.85, 1.0, ceiling_tile)
 	ceiling_m.set_shader_parameter(&"fill", ceiling_fill)
 	# Painted metal, the reference's lilac grey.
 	# Painted metal, the reference's lilac grey, every crease of its profile drawn in ink

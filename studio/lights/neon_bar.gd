@@ -94,8 +94,8 @@ var intensity := 1.0:
 
 ## The render layer of the tubes, which no tube light lights.
 const TUBE_LAYER := 1 << 19
-## The palette's palest lilac (data/ship.json `lofi.palette`).
-const LILAC := Color("#efe6ff")
+## The palette's warm pale violet-lilac so cyan tubes keep violet walls violet.
+const LILAC := Color("#e4ccff")
 const INKED_BOX := preload("res://look/inked_box.gdshader")
 
 var _tube: MeshInstance3D

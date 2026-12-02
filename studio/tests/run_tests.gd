@@ -207,10 +207,11 @@ func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
 		_check(out.dot(inward) > 0.9, "%s bar lights the room" % pair[0])
 
 
-## marcos: walls and ceiling close in tone, leaning dark; the floor darker than Gemini painted it;
+## marcos: walls and ceiling close in tone, leaning dark violet; the floor darker than Gemini painted it;
 ## random grime by code.
 func _surfaces_are_dark_and_alike(room: Room) -> void:
 	var tone := {}
+	var eff := {}
 	for part in ["Walls", "Ceiling", "Floor"]:
 		var m := (room.get_node(part) as MeshInstance3D).material_override as ShaderMaterial
 		_check(m != null and float(m.get_shader_parameter(&"grime")) > 0.0, "%s has random grime" % part)
@@ -221,11 +222,16 @@ func _surfaces_are_dark_and_alike(room: Room) -> void:
 		for y in 8:
 			for x in 8:
 				sum += img.get_pixel(x, y)
+		var mean := Color(sum.r / 64.0, sum.g / 64.0, sum.b / 64.0)
 		var t: Color = m.get_shader_parameter(&"tint")
-		tone[part] = (sum.r + sum.g + sum.b) / 192.0 * (t.r + t.g + t.b) / 3.0
+		eff[part] = Color(mean.r * t.r, mean.g * t.g, mean.b * t.b)
+		tone[part] = (eff[part].r + eff[part].g + eff[part].b) / 3.0
 	var w: float = tone["Walls"]
 	var c: float = tone["Ceiling"]
 	_check(is_equal_approx(w, c), "walls (%.3f) and ceiling (%.3f) painted alike" % [w, c])
+	for part in ["Walls", "Ceiling"]:
+		var ec: Color = eff[part]
+		_check(ec.r > ec.g and ec.b > ec.r, "%s base colour leans violet (%.3f, %.3f, %.3f)" % [part, ec.r, ec.g, ec.b])
 	# Lit, they should look alike too: the ceiling only gets the tubes' light at a graze, so it
 	# gives back some light of its own.
 	var cm := (room.get_node("Ceiling") as MeshInstance3D).material_override as ShaderMaterial
@@ -256,12 +262,22 @@ func _joints_are_drawn_in_ink(room: Room, rig: LightRig) -> void:
 	var plank_w: float = fsize.x / float(floor_m.get_shader_parameter(&"columns"))
 	_check(plank_w > 0.17 and plank_w < 0.23, "planks about 20 cm wide (%.3f)" % plank_w)
 	_check(float(floor_m.get_shader_parameter(&"min_piece")) >= 0.3, "no piece under 30 cm at a wall")
-	# Walls and ceiling wear the same picture (marcos), at the same size.
+	# Walls and ceiling wear the same cabin_paint picture, at the same size, seed, tint, and exact panel grid.
 	var wm := (room.get_node("Walls") as MeshInstance3D).material_override as ShaderMaterial
 	var cm := (room.get_node("Ceiling") as MeshInstance3D).material_override as ShaderMaterial
-	_check(wm.get_shader_parameter(&"picture") == cm.get_shader_parameter(&"picture")
-		and is_equal_approx(float(wm.get_shader_parameter(&"tile_m")), float(cm.get_shader_parameter(&"tile_m"))),
-		"walls and ceiling wear one picture")
+	var wp := wm.get_shader_parameter(&"picture") as Texture2D
+	_check(wp != null and wp.resource_path.ends_with("cabin_paint.webp"), "walls and ceiling wear cabin_paint.webp")
+	_check(wp == cm.get_shader_parameter(&"picture")
+		and is_equal_approx(float(wm.get_shader_parameter(&"tile_m")), float(cm.get_shader_parameter(&"tile_m")))
+		and is_equal_approx(float(wm.get_shader_parameter(&"seed")), float(cm.get_shader_parameter(&"seed")))
+		and (wm.get_shader_parameter(&"tint") as Color).is_equal_approx(cm.get_shader_parameter(&"tint") as Color)
+		and (wm.get_shader_parameter(&"room_size") as Vector3).is_equal_approx(cm.get_shader_parameter(&"room_size") as Vector3)
+		and (wm.get_shader_parameter(&"panel_counts") as Vector2).is_equal_approx(cm.get_shader_parameter(&"panel_counts") as Vector2),
+		"walls and ceiling share identical paint, tint, seed, and world-space panel grid")
+	_check(room.panel_counts.x >= 2 and room.panel_counts.y >= 2
+		and room.size.x / float(room.panel_counts.x) >= 0.8
+		and room.size.z / float(room.panel_counts.y) >= 0.8,
+		"panel counts fit the room evenly with no corner slivers")
 	# Every corner of the room drawn in ink.
 	var corners := room.get_node("Corners") as MeshInstance3D
 	_check(room.corner_lines().size() == 18, "18 corners drawn (%d)" % room.corner_lines().size())
