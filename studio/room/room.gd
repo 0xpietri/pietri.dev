@@ -871,7 +871,7 @@ func _surface(file: String, tint: Color, rough: float, seed: float, tile: float,
 		m.set_shader_parameter(&"ink_width", ink_width)
 		m.set_shader_parameter(&"ink_wobble", 0.0)
 	else:
-		m.set_shader_parameter(&"boards", 3)
+		m.set_shader_parameter(&"boards", 2)
 		var reach_f: float = size.z / 2.0 + bay(&"front").out
 		var reach_b: float = size.z / 2.0 + bay(&"back").out
 		m.set_shader_parameter(&"floor_from", Vector2(-size.x / 2.0, -reach_f))
@@ -879,6 +879,9 @@ func _surface(file: String, tint: Color, rough: float, seed: float, tile: float,
 		m.set_shader_parameter(&"columns", 25.0)
 		m.set_shader_parameter(&"plank_length", 1.2)
 		m.set_shader_parameter(&"min_piece", 0.3)
+		m.set_shader_parameter(&"gap_width", 0.0085)
+		m.set_shader_parameter(&"gap_wobble", 0.0)
+		m.set_shader_parameter(&"gap_fade", 0.28)
 	m.set_shader_parameter(&"picture", load("res://textures/%s.webp" % file))
 	m.set_shader_parameter(&"tint", tint)
 	m.set_shader_parameter(&"roughness", rough)
@@ -898,8 +901,8 @@ func _picture(file: String, tile: bool) -> StandardMaterial3D:
 
 func _materials() -> Dictionary:
 	var wall := _surface("cabin_paint", wall_tint, 0.85, 1.0, wall_tile)
-	# marcos's three boards, laid plank by plank in world space by the shader.
-	var floor_m := _surface("planks", floor_tint, 0.7, 2.0, floor_tile, PLANKS)
+	# Two vein-free local FLUX.1 Kontext wood boards, laid plank by plank in world space by the shader.
+	var floor_m := _surface("planks", floor_tint, 0.72, 2.0, floor_tile, PLANKS)
 	var ceiling_m := _surface("cabin_paint", ceiling_tint, 0.85, 1.0, ceiling_tile)
 	ceiling_m.set_shader_parameter(&"fill", ceiling_fill)
 	# Painted metal, the reference's lilac grey, every crease of its profile drawn in ink

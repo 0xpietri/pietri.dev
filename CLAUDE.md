@@ -3,6 +3,7 @@
 ## Source of truth
 - This repository is pietri.dev: marcos's ship, a lo-fi cabin floating in space by the island of Unquillo, and later the screen with his projects and their cards. It was split from the island (unquillo.ar, its own repository) on 2026-11-30.
 - Specification: `docs/spec/SHIP_SPEC_v0.1.md`. Read it fully before any change.
+- Studio asset style & pipeline: `docs/spec/ASSET_STYLE.md`. Read this before creating or updating any `studio/` texture, shader, or 3D asset (palette, ink strokes, FLUX.1 Kontext, Blender, and Godot `.import` specs).
 - Implement **only the step you were asked for**. Each step ends with tests, a short report in `docs/reports/` and a stop.
 - If the spec is ambiguous or contradicts itself, stop on that point, explain it, and propose options. Do not silently fill architectural gaps.
 

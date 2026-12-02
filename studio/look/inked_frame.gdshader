@@ -33,7 +33,8 @@ void fragment() {
 		float a_seam = (g - ig) * seam_step;
 		float seg_h = ink_hash(vec3(floor(g), 17.3, 4.1));
 		c *= 1.0 + (seg_h - 0.5) * 2.0 * panel_var;
-		vec2 sc = ink_line(a_seam, v, ink_width * 0.85, ink_wobble, 0.22, ig * 3.17 + 9.4);
+		float aa_seam = max(fwidth(along), 1e-5);
+		vec2 sc = ink_line_aa(a_seam, v, aa_seam, ink_width * 0.85, ink_wobble, 0.22, ig * 3.17 + 9.4);
 		float groove = 1.0 - smoothstep(0.0, 0.010, abs(a_seam));
 		c *= 1.0 - 0.10 * groove;
 		k = max(k, sc.x);

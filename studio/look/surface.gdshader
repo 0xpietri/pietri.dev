@@ -142,8 +142,10 @@ void fragment() {
 			float mask_z = step(0.04, hl - abs(world.z));
 
 			// Shared world-space keys (no `seed`) so ceiling & wall strokes match across the corner.
-			vec2 vx = ink_line(ax, world.z, ink_width, ink_wobble, 0.45, ix * 1.73 + 2.1) * mask_x;
-			vec2 vz = ink_line(az, world.x, ink_width, ink_wobble, 0.45, iz * 2.41 + 5.3) * mask_z;
+			float aa_x = max(fwidth(world.x), 1e-5);
+			float aa_z = max(fwidth(world.z), 1e-5);
+			vec2 vx = ink_line_aa(ax, world.z, aa_x, ink_width, ink_wobble, 0.45, ix * 1.73 + 2.1) * mask_x;
+			vec2 vz = ink_line_aa(az, world.x, aa_z, ink_width, ink_wobble, 0.45, iz * 2.41 + 5.3) * mask_z;
 			ink_mask = max(vx.x, vz.x);
 			lit_mask = max(vx.y, vz.y);
 
@@ -181,8 +183,10 @@ void fragment() {
 			// Keep z = +-hl (bay cheek boundaries), suppress floor & ceiling corners.
 			float mask_y = step(0.04, world.y) * step(0.04, h - world.y);
 
-			vec2 vz = ink_line(az, world.y, ink_width, ink_wobble, 0.45, iz * 2.41 + 5.3);
-			vec2 vy = ink_line(ay, world.z, ink_width, ink_wobble, 0.45, iy * 3.19 + 8.7) * mask_y;
+			float aa_z = max(fwidth(world.z), 1e-5);
+			float aa_y = max(fwidth(world.y), 1e-5);
+			vec2 vz = ink_line_aa(az, world.y, aa_z, ink_width, ink_wobble, 0.45, iz * 2.41 + 5.3);
+			vec2 vy = ink_line_aa(ay, world.z, aa_y, ink_width, ink_wobble, 0.45, iy * 3.19 + 8.7) * mask_y;
 			ink_mask = max(vz.x, vy.x);
 			lit_mask = max(vz.y, vy.y);
 
@@ -261,7 +265,8 @@ void fragment() {
 			float mask_x = step(0.04, hw - abs(world.x));
 			float mask_y = step(0.04, world.y) * step(0.04, h - world.y);
 
-			vec2 vx = ink_line(ax, world.y, ink_width, ink_wobble, 0.45, ix * 1.73 + 2.1) * mask_x * mask_y;
+			float aa_x = max(fwidth(world.x), 1e-5);
+			vec2 vx = ink_line_aa(ax, world.y, aa_x, ink_width, ink_wobble, 0.45, ix * 1.73 + 2.1) * mask_x * mask_y;
 			ink_mask = vx.x;
 			lit_mask = vx.y;
 			d_u = mix(10.0, abs(ax), mask_x);

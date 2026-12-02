@@ -238,7 +238,7 @@ func _surfaces_are_dark_and_alike(room: Room) -> void:
 	for part in ["Walls", "Ceiling", "Floor"]:
 		var m := (room.get_node(part) as MeshInstance3D).material_override as ShaderMaterial
 		_check(m != null and float(m.get_shader_parameter(&"grime")) > 0.0, "%s has random grime" % part)
-		var img := (m.get_shader_parameter(&"picture") as Texture2D).get_image()
+		var img := (m.get_shader_parameter(&"picture") as Texture2D).get_image().duplicate() as Image
 		img.decompress()
 		img.resize(8, 8)
 		var sum := Color(0, 0, 0)
@@ -273,7 +273,14 @@ func _joints_are_drawn_in_ink(room: Room, rig: LightRig) -> void:
 	var floor_m := (room.get_node("Floor") as MeshInstance3D).material_override as ShaderMaterial
 	var boards := floor_m.get_shader_parameter(&"picture") as Texture2D
 	_check(boards.resource_path.ends_with("planks.webp"), "the floor is laid from marcos's boards")
-	_check(int(floor_m.get_shader_parameter(&"boards")) == 3, "three boards, intercalated")
+	_check(int(floor_m.get_shader_parameter(&"boards")) == 2, "two boards, intercalated")
+	_check(floor_m.shader.code.contains("ink_line_aa"),
+		"floor plank shader uses continuous derivatives to prevent wrap artifacts")
+	_check(float(floor_m.get_shader_parameter(&"gap_width")) > 0.0, "floor plank seams are inked")
+	_check(is_zero_approx(float(floor_m.get_shader_parameter(&"gap_wobble"))),
+		"floor plank strokes are straight like the rest of the room")
+	_check(float(floor_m.get_shader_parameter(&"gap_fade")) > 0.0,
+		"floor plank strokes fade naturally like pen ink")
 	# Laid like a fitter would: whole columns between the side walls, from the floor's corner,
 	# and no sliver against a wall.
 	var s := room.size
@@ -305,8 +312,39 @@ func _joints_are_drawn_in_ink(room: Room, rig: LightRig) -> void:
 	var corners := room.get_node("Corners") as MeshInstance3D
 	_check(room.corner_lines().size() == 18, "18 corners drawn (%d)" % room.corner_lines().size())
 	_check(corners.mesh.surface_get_array_len(0) > 18 * 2 * 6 * 10, "the corner strokes are drawn along their length")
-	_check(is_equal_approx(boards.get_width() / 3.0 / boards.get_height(), 256.0 / 1536.0),
-		"the boards picture holds three whole boards side by side")
+	_check(is_equal_approx(boards.get_width() / 2.0 / boards.get_height(), 256.0 / 1536.0),
+		"the boards picture holds two whole boards side by side")
+	var b_img := boards.get_image().duplicate() as Image
+	b_img.decompress()
+	var bw := b_img.get_width() / 2
+	var bh := b_img.get_height()
+	var board_means: Array[Vector3] = []
+	var board_lums: Array[float] = []
+	for bi in 2:
+		var samples: Array[Vector3] = []
+		var sum := Vector3.ZERO
+		for y in range(0, bh, 8):
+			for x in range(bi * bw, (bi + 1) * bw, 8):
+				var px := b_img.get_pixel(x, y)
+				var v := Vector3(px.r, px.g, px.b)
+				samples.append(v)
+				sum += v
+		var mean := sum / float(samples.size())
+		var var_sum := 0.0
+		for v in samples:
+			var d := v - mean
+			var_sum += d.x * d.x + d.y * d.y + d.z * d.z
+		var board_std := sqrt(var_sum / float(samples.size() * 3))
+		_check(board_std > 0.012 and board_std < 0.032,
+			"floor board %d has calm vein-free painted brushwork (std=%.3f)" % [bi, board_std])
+		board_means.append(mean)
+		board_lums.append(0.299 * mean.x + 0.587 * mean.y + 0.114 * mean.z)
+	for i in 2:
+		for j in range(i + 1, 2):
+			var rgb_dist := board_means[i].distance_to(board_means[j])
+			var lum_diff := absf(board_lums[i] - board_lums[j])
+			_check(rgb_dist > 0.025, "floor boards %d and %d are distinct (dist=%.3f)" % [i, j, rgb_dist])
+			_check(lum_diff < 0.08, "floor boards %d and %d stay similar in tone (d_lum=%.3f)" % [i, j, lum_diff])
 	for name in ["CeilingFront", "CeilingBack"]:
 		for b in rig.get_node(name).find_children("Housing*", "", false, false):
 			var mi := b as MeshInstance3D

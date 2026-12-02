@@ -4,6 +4,7 @@ marcos's ship: a lo-fi cabin floating in space by the island of Unquillo, with t
 out of its windows. Later, the screen with his projects.
 
 - Spec: [`docs/spec/SHIP_SPEC_v0.1.md`](docs/spec/SHIP_SPEC_v0.1.md)
+- Studio asset style & pipeline: [`docs/spec/ASSET_STYLE.md`](docs/spec/ASSET_STYLE.md)
 - Rules for AI agents working here: [`CLAUDE.md`](CLAUDE.md)
 
 ## Run it
