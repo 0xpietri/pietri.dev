@@ -242,7 +242,7 @@ void fragment() {
 						}
 					}
 				} else {
-					// Left wall (avoiding portal hole z in [0.35, 1.65], y in [0, 2.25]).
+					// Left wall (avoiding cabin door in bay cz == 2, z in [0.0, 1.30]).
 					if (cz == 0.0 && cy == 1.0) {
 						inset_panel(world.zy, bmin, bmax, 0.14, ink_width * 0.64, 71.5, true,
 							sec_ink, sec_lit, detail_dark);

@@ -2,10 +2,10 @@
 class_name Room
 extends Node3D
 ## The ship's cabin shell (marcos, 2026-12-01): walls, floor, ceiling, the two big tilted
-## windows and the portal, wearing the web's own pictures. Built from the numbers below, so a
-## change in the inspector rebuilds it in the editor. Room metres as in `data/ship.json`: the
-## middle of the floor is the origin, x to the right of the first view, y up, z to the back;
-## the front wall (the big window) is at -z.
+## windows and the cabin door, wearing the studio's painted textures. Built from the numbers
+## below, so a change in the inspector rebuilds it in the editor. Room metres as in
+## `data/ship.json`: the middle of the floor is the origin, x to the right of the first view,
+## y up, z to the back; the front wall (the big window) is at -z.
 ##
 ## Each window is a bay (marcos, 2026-12-01, after the first try): the glass leans into the room
 ## at the top like the reference picture's, from the ceiling at the wall's line down and out to
@@ -42,19 +42,31 @@ extends Node3D
 		back_tilt_deg = v
 		_queue_build()
 
-@export_group("Portal")
-## The portal home on the left wall: along z from..to, and its height, metres.
-@export var portal_along := Vector2(0.35, 1.65):
+@export_group("Door")
+## Standard metallic cabin door on the left wall, centred in hull-panel bay cz = 2.
+@export var door_z := 0.65:
 	set(v):
-		portal_along = v
+		door_z = v
 		_queue_build()
-@export var portal_height := 2.25:
+@export var door_width := 0.86:
 	set(v):
-		portal_height = v
+		door_width = v
 		_queue_build()
-@export var portal_frame := 0.13:
+@export var door_height := 2.06:
 	set(v):
-		portal_frame = v
+		door_height = v
+		_queue_build()
+@export var door_frame_border := 0.11:
+	set(v):
+		door_frame_border = v
+		_queue_build()
+@export var door_frame_depth := 0.075:
+	set(v):
+		door_frame_depth = v
+		_queue_build()
+@export var door_corner_radius := 0.16:
+	set(v):
+		door_corner_radius = v
 		_queue_build()
 
 @export_group("Pictures")
@@ -115,8 +127,8 @@ extends Node3D
 	set(v):
 		ink_width = v
 		_queue_build()
-## The ink on every crease of the window frames, metres.
-@export_range(0.0, 0.03, 0.001) var frame_ink := 0.014:
+## The ink on every crease of the window and door frames, metres.
+@export_range(0.0, 0.03, 0.001) var frame_ink := 0.0075:
 	set(v):
 		frame_ink = v
 		_queue_build()
@@ -233,9 +245,8 @@ func build() -> void:
 		var zs := -1.0 if side == &"front" else 1.0
 		_bay(walls, floor_st, glass, frames, b, zs * hl, zs)
 
-	# Left wall (x = -hw, facing +x) with the portal; right wall (x = +hw, facing -x).
-	var portal := Rect2(portal_along.x, 0, portal_along.y - portal_along.x, portal_height)
-	_wall(walls, Vector3(-hw, 0, 0), Vector3.BACK, Vector3.UP, Rect2(-hl, 0, size.z, h), [portal],
+	# Left wall (x = -hw, facing +x) and right wall (x = +hw, facing -x).
+	_wall(walls, Vector3(-hw, 0, 0), Vector3.BACK, Vector3.UP, Rect2(-hl, 0, size.z, h), [],
 		Vector3.RIGHT)
 	_wall(walls, Vector3(hw, 0, 0), Vector3.BACK, Vector3.UP, Rect2(-hl, 0, size.z, h), [],
 		Vector3.LEFT)
@@ -249,7 +260,7 @@ func build() -> void:
 	corners.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_corners(corners, fb, bb)
 	_add(&"Corners", corners, mats.ink, false)
-	_portal(mats, hw)
+	_door(mats, hw)
 
 
 ## Every corner of the room drawn over with a hand-drawn ink stroke (marcos, 2026-12-01: "unir con
@@ -374,22 +385,26 @@ func _frame(st: SurfaceTool, centre: Vector3, up: Vector3, n: Vector3, half: Vec
 		Vector2(b, 0.0), Vector2(b, d - c), Vector2(b - c, d), Vector2(lip + c, d),
 		Vector2(lip, d * 0.6), Vector2(0.0, d * 0.6), Vector2(0.0, -0.06),
 	]
-	# The glass's outline: points and their outward normals, round the four corners.
-	var pts: Array[Vector2] = []
-	var nrm: Array[Vector2] = []
+	# The glass's outline: points and their outward normals, starting at top-center (0, half.y)
+	# and running CCW round the four corners so transverse panel cuts stay symmetric.
+	var pts: Array[Vector2] = [Vector2(0.0, half.y)]
+	var nrm: Array[Vector2] = [Vector2(0.0, 1.0)]
 	var centres := [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]
-	for k in 4:
+	for k: int in [1, 2, 3, 0]:
 		var cc: Vector2 = centres[k] * (half - Vector2(r, r))
 		for i in frame_corner_steps + 1:
-			var a := (k + float(i) / frame_corner_steps) * PI / 2.0
+			var a: float = (float(k) + float(i) / frame_corner_steps) * PI / 2.0
 			var m := Vector2(cos(a), sin(a))
 			pts.append(cc + m * r)
 			nrm.append(m)
 	var count := pts.size()
-	# Arc length round the outline, for the metal picture's u.
+	# Arc length round the outline, normalized to an even number of 1.2 m panel cuts.
 	var along := [0.0]
 	for i in range(1, count + 1):
 		along.append(along[i - 1] + pts[i % count].distance_to(pts[i - 1]))
+	var total_len: float = along[count]
+	var segs := maxi(4, int(round(total_len / 1.25 / 2.0)) * 2)
+	var u_scale := float(segs) * 1.2 / total_len
 	var to3 := func(p: Vector2) -> Vector3: return centre + Vector3.RIGHT * p.x + up * p.y
 	var v := 0.0
 	for j in profile.size() - 1:
@@ -408,7 +423,7 @@ func _frame(st: SurfaceTool, centre: Vector3, up: Vector3, n: Vector3, half: Vec
 				var pos: Vector3 = to3.call(pts[idx] + m2 * prof.x) + n * prof.y
 				# Across the profile: out along the outline's normal, up along the panel's face.
 				var normal: Vector3 = (m3 * step.y - n * step.x).normalized()
-				var u_m: float = along[i + int(corner[2])]
+				var u_m: float = along[i + int(corner[2])] * u_scale
 				# UV2: metres from this band's two creases, so the shader can ink every crease.
 				var from_p0 := dv if prof == p1 else 0.0
 				quad.append([pos, normal, Vector2(u_m, v + from_p0) / 1.2,
@@ -435,35 +450,308 @@ func _smooth_quad(st: SurfaceTool, q: Array) -> void:
 			st.add_vertex(q[k][0])
 
 
-## The portal: its swirl picture in the hole of the left wall and a frame of three bars.
-func _portal(mats: Dictionary, hw: float) -> void:
-	var w := portal_along.y - portal_along.x
-	var mid_z := (portal_along.x + portal_along.y) / 2.0
-	var swirl := MeshInstance3D.new()
-	swirl.name = "PortalSwirl"
-	var plane := QuadMesh.new()
-	plane.size = Vector2(w, portal_height)
-	swirl.mesh = plane
-	swirl.material_override = mats.swirl
-	swirl.position = Vector3(-hw - 0.04, portal_height / 2.0, mid_z)
-	swirl.rotation.y = PI / 2.0
-	_own(swirl)
-	var f := portal_frame
-	var bars := [
-		[Vector3(-hw + f / 2.0, portal_height + f / 2.0, mid_z), Vector3(f, f, w + f * 2.0)],
-		[Vector3(-hw + f / 2.0, portal_height / 2.0, portal_along.x - f / 2.0), Vector3(f, portal_height, f)],
-		[Vector3(-hw + f / 2.0, portal_height / 2.0, portal_along.y + f / 2.0), Vector3(f, portal_height, f)],
+## Standard-sized metallic cabin door on the left wall: matching chamfered frame, recessed shadow
+## perimeter, beveled metallic leaf with recessed lower & upper panels, dark handle and threshold.
+func _door(mats: Dictionary, hw: float) -> void:
+	var half_w := door_width * 0.5
+	var b := door_frame_border
+	var d := door_frame_depth
+	var c := minf(0.02, b * 0.2)
+	var lip := b * 0.3
+	var r := minf(door_corner_radius, minf(half_w - 0.02, door_height * 0.4))
+	var n := Vector3.RIGHT
+	var to3 := func(u: float, v: float, depth: float) -> Vector3:
+		return Vector3(-hw + depth, v, door_z + u)
+
+	# 1. DoorFrame: open-bottom rounded-top arch swept along the same chamfered profile.
+	var profile := [
+		Vector2(b, 0.0), Vector2(b, d - c), Vector2(b - c, d), Vector2(lip + c, d),
+		Vector2(lip, d * 0.6), Vector2(0.0, d * 0.6), Vector2(0.0, 0.008),
 	]
-	for i in bars.size():
-		var bar := MeshInstance3D.new()
-		bar.name = "PortalFrame%d" % i
+	var pts: Array[Vector2] = [Vector2(-half_w, 0.0)]
+	var nrm: Array[Vector2] = [Vector2(-1.0, 0.0)]
+	var tl := Vector2(-half_w + r, door_height - r)
+	for i in frame_corner_steps + 1:
+		var a := PI - float(i) / frame_corner_steps * (PI * 0.5)
+		var m := Vector2(cos(a), sin(a))
+		pts.append(tl + m * r)
+		nrm.append(m)
+	var tr := Vector2(half_w - r, door_height - r)
+	for i in frame_corner_steps + 1:
+		var a := PI * 0.5 - float(i) / frame_corner_steps * (PI * 0.5)
+		var m := Vector2(cos(a), sin(a))
+		pts.append(tr + m * r)
+		nrm.append(m)
+	pts.append(Vector2(half_w, 0.0))
+	nrm.append(Vector2(1.0, 0.0))
+
+	var count := pts.size()
+	var along: Array[float] = [0.0]
+	for i in range(1, count):
+		along.append(along[i - 1] + pts[i].distance_to(pts[i - 1]))
+	var u_scale: float = 4.0 * 1.2 / along[count - 1]
+
+	var frame_st := SurfaceTool.new()
+	frame_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var v_prof := 0.0
+	for j in profile.size() - 1:
+		var p0: Vector2 = profile[j]
+		var p1: Vector2 = profile[j + 1]
+		var dv := p0.distance_to(p1)
+		var step := p1 - p0
+		for i in count - 1:
+			var quad := []
+			for corner in [[i, p0], [i + 1, p0], [i + 1, p1], [i, p1]]:
+				var idx: int = corner[0]
+				var prof: Vector2 = corner[1]
+				var m2: Vector2 = nrm[idx]
+				var m3 := Vector3(0.0, m2.y, m2.x)
+				var uv_p: Vector2 = pts[idx] + m2 * prof.x
+				var pos: Vector3 = to3.call(uv_p.x, uv_p.y, prof.y)
+				var normal: Vector3 = (m3 * step.y - n * step.x).normalized()
+				var u_m: float = along[idx] * u_scale
+				var from_p0 := dv if prof == p1 else 0.0
+				quad.append([pos, normal, Vector2(u_m, v_prof + from_p0) / 1.2,
+					Vector2(from_p0, dv - from_p0)])
+			_smooth_quad(frame_st, quad)
+		v_prof += dv
+	_add(&"DoorFrame", frame_st, mats.frame, true)
+
+	# 2. DoorGap: dark backing plane at x = -hw + 0.008 inside the opening.
+	var gap_st := SurfaceTool.new()
+	gap_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gap_center := Vector2(0.0, door_height * 0.5)
+	for i in count - 1:
+		_door_tri(gap_st, to3.call(gap_center.x, gap_center.y, 0.008),
+			to3.call(pts[i].x, pts[i].y, 0.008), to3.call(pts[i + 1].x, pts[i + 1].y, 0.008),
+			n, [gap_center / 1.2, pts[i] / 1.2, pts[i + 1] / 1.2],
+			[Vector2(1.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, 1.0)])
+	_add(&"DoorGap", gap_st, mats.door_gap, false)
+
+	# 3. DoorLeaf: beveled metallic door leaf with recessed lower & upper panels.
+	var leaf_st := SurfaceTool.new()
+	leaf_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gap := 0.008
+	var lw_half := half_w - gap
+	var y_bot := 0.014
+	var y_top := door_height - gap
+	var r_out := maxf(0.04, r - gap)
+	var face_x := 0.036
+	var back_x := 0.008
+	var bev := 0.008
+	var inset := 0.092
+	var y_mid := 0.96
+	var ch := 0.015
+	var rec_x := face_x - 0.012
+	var p_half := lw_half - inset
+	var r_in := maxf(0.018, r_out - inset)
+
+	# Outer closed outline for the perimeter bevel.
+	var leaf_pts: Array[Vector2] = [Vector2(-lw_half, y_bot)]
+	var leaf_nrm: Array[Vector2] = [Vector2(-1.0, 0.0)]
+	var l_tl := Vector2(-lw_half + r_out, y_top - r_out)
+	for i in frame_corner_steps + 1:
+		var a := PI - float(i) / frame_corner_steps * (PI * 0.5)
+		var m := Vector2(cos(a), sin(a))
+		leaf_pts.append(l_tl + m * r_out)
+		leaf_nrm.append(m)
+	var l_tr := Vector2(lw_half - r_out, y_top - r_out)
+	for i in frame_corner_steps + 1:
+		var a := PI * 0.5 - float(i) / frame_corner_steps * (PI * 0.5)
+		var m := Vector2(cos(a), sin(a))
+		leaf_pts.append(l_tr + m * r_out)
+		leaf_nrm.append(m)
+	leaf_pts.append(Vector2(lw_half, y_bot))
+	leaf_nrm.append(Vector2(1.0, 0.0))
+
+	var leaf_prof := [
+		Vector2(0.0, back_x), Vector2(0.0, face_x - bev), Vector2(-bev, face_x),
+	]
+	var lcount := leaf_pts.size()
+	for j in leaf_prof.size() - 1:
+		var p0: Vector2 = leaf_prof[j]
+		var p1: Vector2 = leaf_prof[j + 1]
+		var dv := p0.distance_to(p1)
+		var step := p1 - p0
+		for i in lcount:
+			var i1 := (i + 1) % lcount
+			var quad := []
+			var n_edge: Vector2 = (leaf_nrm[i] + leaf_nrm[i1]).normalized()
+			if i == lcount - 1:
+				n_edge = Vector2(0.0, -1.0)
+			for corner in [[i, p0], [i1, p0], [i1, p1], [i, p1]]:
+				var idx: int = corner[0]
+				var prof: Vector2 = corner[1]
+				var m2: Vector2 = n_edge if i == lcount - 1 else leaf_nrm[idx]
+				var m3 := Vector3(0.0, m2.y, m2.x)
+				var uv_p: Vector2 = leaf_pts[idx] + m2 * prof.x
+				var pos: Vector3 = to3.call(uv_p.x, uv_p.y, prof.y)
+				var normal: Vector3 = (m3 * step.y - n * step.x).normalized()
+				var from_p0 := dv if prof == p1 else 0.0
+				quad.append([pos, normal, uv_p / 1.2, Vector2(from_p0, dv - from_p0)])
+			_smooth_quad(leaf_st, quad)
+
+	# Lower half front surround + recessed panel (y_bot + bev .. y_mid).
+	var lb := y_bot + bev
+	var lw_in := lw_half - bev
+	var ly0 := 0.14
+	var ly1 := 0.86
+	# Bottom rail, waist rail, left stile, right stile.
+	_door_flat_quad(leaf_st, to3, face_x, n,
+		Vector2(-lw_in, lb), Vector2(lw_in, lb), Vector2(p_half, ly0), Vector2(-p_half, ly0))
+	_door_flat_quad(leaf_st, to3, face_x, n,
+		Vector2(-p_half, ly1), Vector2(p_half, ly1), Vector2(lw_in, y_mid), Vector2(-lw_in, y_mid))
+	_door_flat_quad(leaf_st, to3, face_x, n,
+		Vector2(-lw_in, lb), Vector2(-p_half, ly0), Vector2(-p_half, ly1), Vector2(-lw_in, y_mid))
+	_door_flat_quad(leaf_st, to3, face_x, n,
+		Vector2(p_half, ly0), Vector2(lw_in, lb), Vector2(lw_in, y_mid), Vector2(p_half, ly1))
+
+	# Lower recessed panel chamfer + flat bottom.
+	var low_outer := [Vector2(-p_half, ly0), Vector2(p_half, ly0), Vector2(p_half, ly1), Vector2(-p_half, ly1)]
+	var low_inner := [
+		Vector2(-p_half + ch, ly0 + ch), Vector2(p_half - ch, ly0 + ch),
+		Vector2(p_half - ch, ly1 - ch), Vector2(-p_half + ch, ly1 - ch),
+	]
+	var ch_len := sqrt(ch * ch + (face_x - rec_x) * (face_x - rec_x))
+	for i in 4:
+		var i1 := (i + 1) % 4
+		var e: Vector2 = (low_outer[i1] - low_outer[i]).normalized()
+		var inward := Vector2(-e.y, e.x)
+		var ch_n := (Vector3(0.0, inward.y, inward.x) * (face_x - rec_x) + n * ch).normalized()
+		_smooth_quad(leaf_st, [
+			[to3.call(low_outer[i].x, low_outer[i].y, face_x), ch_n, low_outer[i] / 1.2, Vector2(0.0, ch_len)],
+			[to3.call(low_outer[i1].x, low_outer[i1].y, face_x), ch_n, low_outer[i1] / 1.2, Vector2(0.0, ch_len)],
+			[to3.call(low_inner[i1].x, low_inner[i1].y, rec_x), ch_n, low_inner[i1] / 1.2, Vector2(ch_len, 0.0)],
+			[to3.call(low_inner[i].x, low_inner[i].y, rec_x), ch_n, low_inner[i] / 1.2, Vector2(ch_len, 0.0)],
+		])
+	_door_flat_quad(leaf_st, to3, rec_x, n,
+		low_inner[0], low_inner[1], low_inner[2], low_inner[3], ch)
+
+	# Upper half concentric rings (y_mid .. y_top - bev) -> surround, chamfer, flat top panel.
+	var uy0 := 1.05
+	var up_outer: Array[Vector2] = [Vector2(-lw_in, y_mid)]
+	var up_lip: Array[Vector2] = [Vector2(-p_half, uy0)]
+	var up_cham: Array[Vector2] = [Vector2(-p_half + ch, uy0 + ch)]
+	var up_nrm: Array[Vector2] = [Vector2(-1.0, 0.0)]
+	for i in frame_corner_steps + 1:
+		var a := PI - float(i) / frame_corner_steps * (PI * 0.5)
+		var m := Vector2(cos(a), sin(a))
+		up_outer.append(l_tl + m * (r_out - bev))
+		up_lip.append(l_tl + m * r_in)
+		up_cham.append(l_tl + m * (r_in - ch))
+		up_nrm.append(m)
+	for i in frame_corner_steps + 1:
+		var a := PI * 0.5 - float(i) / frame_corner_steps * (PI * 0.5)
+		var m := Vector2(cos(a), sin(a))
+		up_outer.append(l_tr + m * (r_out - bev))
+		up_lip.append(l_tr + m * r_in)
+		up_cham.append(l_tr + m * (r_in - ch))
+		up_nrm.append(m)
+	up_outer.append(Vector2(lw_in, y_mid))
+	up_lip.append(Vector2(p_half, uy0))
+	up_cham.append(Vector2(p_half - ch, uy0 + ch))
+	up_nrm.append(Vector2(1.0, 0.0))
+
+	var ucount := up_outer.size()
+	for i in ucount:
+		var i1 := (i + 1) % ucount
+		var w_ring: float = up_outer[i].distance_to(up_lip[i])
+		_smooth_quad(leaf_st, [
+			[to3.call(up_outer[i].x, up_outer[i].y, face_x), n, up_outer[i] / 1.2, Vector2(0.0, w_ring)],
+			[to3.call(up_outer[i1].x, up_outer[i1].y, face_x), n, up_outer[i1] / 1.2, Vector2(0.0, w_ring)],
+			[to3.call(up_lip[i1].x, up_lip[i1].y, face_x), n, up_lip[i1] / 1.2, Vector2(w_ring, 0.0)],
+			[to3.call(up_lip[i].x, up_lip[i].y, face_x), n, up_lip[i] / 1.2, Vector2(w_ring, 0.0)],
+		])
+		var inward: Vector2 = (Vector2(0.0, -1.0) if i == ucount - 1
+			else -((up_nrm[i] + up_nrm[i1]) * 0.5).normalized())
+		if i == ucount - 1:
+			inward = Vector2(0.0, 1.0)
+		var ch_n := (Vector3(0.0, inward.y, inward.x) * (face_x - rec_x) + n * ch).normalized()
+		_smooth_quad(leaf_st, [
+			[to3.call(up_lip[i].x, up_lip[i].y, face_x), ch_n, up_lip[i] / 1.2, Vector2(0.0, ch_len)],
+			[to3.call(up_lip[i1].x, up_lip[i1].y, face_x), ch_n, up_lip[i1] / 1.2, Vector2(0.0, ch_len)],
+			[to3.call(up_cham[i1].x, up_cham[i1].y, rec_x), ch_n, up_cham[i1] / 1.2, Vector2(ch_len, 0.0)],
+			[to3.call(up_cham[i].x, up_cham[i].y, rec_x), ch_n, up_cham[i] / 1.2, Vector2(ch_len, 0.0)],
+		])
+
+	var up_center := Vector2(0.0, (uy0 + ch + y_top - inset - ch) * 0.5)
+	for i in ucount:
+		var i1 := (i + 1) % ucount
+		var dc0: float = up_cham[i].distance_to(up_center)
+		var dc1: float = up_cham[i1].distance_to(up_center)
+		_door_tri(leaf_st, to3.call(up_center.x, up_center.y, rec_x),
+			to3.call(up_cham[i].x, up_cham[i].y, rec_x),
+			to3.call(up_cham[i1].x, up_cham[i1].y, rec_x), n,
+			[up_center / 1.2, up_cham[i] / 1.2, up_cham[i1] / 1.2],
+			[Vector2(dc0, 1.0), Vector2(0.0, dc0), Vector2(0.0, dc1)])
+
+	_add(&"DoorLeaf", leaf_st, mats.door_leaf, true)
+
+	# 4. DoorHandle: slim vertical escutcheon plate, standoffs, and grip bar on the latch stile.
+	var handle := Node3D.new()
+	handle.name = "DoorHandle"
+	var latch_z := door_z + lw_half - inset * 0.5
+	var fx := -hw + face_x
+	var parts := [
+		["Plate", Vector3(fx + 0.004, 1.00, latch_z), Vector3(0.008, 0.22, 0.044)],
+		["StandoffTop", Vector3(fx + 0.016, 1.06, latch_z), Vector3(0.016, 0.018, 0.018)],
+		["StandoffBottom", Vector3(fx + 0.016, 0.94, latch_z), Vector3(0.016, 0.018, 0.018)],
+		["Grip", Vector3(fx + 0.032, 1.00, latch_z), Vector3(0.016, 0.16, 0.018)],
+	]
+	for p in parts:
+		var mi := MeshInstance3D.new()
+		mi.name = p[0]
 		var box := BoxMesh.new()
-		box.size = bars[i][1]
-		bar.mesh = box
-		bar.material_override = mats.portal_frame
-		bar.set_instance_shader_parameter(&"half_size", box.size / 2.0)
-		bar.position = bars[i][0]
-		_own(bar)
+		box.size = p[2]
+		mi.mesh = box
+		mi.position = p[1]
+		mi.material_override = mats.door_hardware
+		mi.set_instance_shader_parameter(&"half_size", box.size * 0.5)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+		handle.add_child(mi)
+	_own(handle)
+
+	# 5. DoorThreshold: dark metallic threshold strip grounding the frame on the wood planks.
+	var thresh := MeshInstance3D.new()
+	thresh.name = "DoorThreshold"
+	var tbox := BoxMesh.new()
+	tbox.size = Vector3(d + 0.01, 0.014, door_width + b * 2.0)
+	thresh.mesh = tbox
+	thresh.position = Vector3(-hw + tbox.size.x * 0.5, 0.007, door_z)
+	thresh.material_override = mats.door_hardware
+	thresh.set_instance_shader_parameter(&"half_size", tbox.size * 0.5)
+	thresh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	thresh.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+	_own(thresh)
+
+
+func _door_flat_quad(st: SurfaceTool, to3: Callable, depth: float, n: Vector3,
+		a: Vector2, b: Vector2, c: Vector2, d: Vector2, inset_dist: float = 0.0) -> void:
+	var w_span := maxf(a.distance_to(d), b.distance_to(c))
+	var da := Vector2(0.0, w_span) if inset_dist == 0.0 else Vector2(inset_dist, 1.0)
+	var db := Vector2(0.0, w_span) if inset_dist == 0.0 else Vector2(inset_dist, 1.0)
+	var dc := Vector2(w_span, 0.0) if inset_dist == 0.0 else Vector2(inset_dist, 1.0)
+	var dd := Vector2(w_span, 0.0) if inset_dist == 0.0 else Vector2(inset_dist, 1.0)
+	_smooth_quad(st, [
+		[to3.call(a.x, a.y, depth), n, a / 1.2, da],
+		[to3.call(b.x, b.y, depth), n, b / 1.2, db],
+		[to3.call(c.x, c.y, depth), n, c / 1.2, dc],
+		[to3.call(d.x, d.y, depth), n, d / 1.2, dd],
+	])
+
+
+func _door_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3,
+		uvs: Array, uv2s: Array) -> void:
+	var pts := [a, b, c]
+	var order := [0, 1, 2]
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		order = [0, 2, 1]
+	for k in order:
+		st.set_normal(n)
+		st.set_uv(uvs[k])
+		st.set_uv2(uv2s[k])
+		st.add_vertex(pts[k])
 
 
 # --- Surfaces -------------------------------------------------------------------------------
@@ -614,14 +902,15 @@ func _materials() -> Dictionary:
 	var floor_m := _surface("planks", floor_tint, 0.7, 2.0, floor_tile, PLANKS)
 	var ceiling_m := _surface("cabin_paint", ceiling_tint, 0.85, 1.0, ceiling_tile)
 	ceiling_m.set_shader_parameter(&"fill", ceiling_fill)
-	# Painted metal, the reference's lilac grey.
 	# Painted metal, the reference's lilac grey, every crease of its profile drawn in ink
 	# (marcos, 2026-12-01: the frame's outlines lacked the drawn look of the rest).
+	var metal_tex: Texture2D = load("res://textures/metal_paint.webp")
 	var frame := ShaderMaterial.new()
 	frame.shader = INKED_FRAME
-	frame.set_shader_parameter(&"picture", load("res://textures/metal.webp"))
+	frame.set_shader_parameter(&"picture", metal_tex)
 	frame.set_shader_parameter(&"color", Color("#8b88aa"))
 	frame.set_shader_parameter(&"ink_width", frame_ink)
+	frame.set_shader_parameter(&"seam_step", 1.2)
 	# Clean glass (the web's windows are clean): an unlit pane that only sorts the view through
 	# it. Any tint on it catches the room's light as a teal haze over space.
 	var glass := StandardMaterial3D.new()
@@ -629,26 +918,32 @@ func _materials() -> Dictionary:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.albedo_color = Color(0.72, 0.98, 1.0, 0.0)
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var swirl := StandardMaterial3D.new()
-	swirl.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	swirl.albedo_texture = load("res://textures/swirl.webp")
-	swirl.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	# The portal's frame: painted metal, every edge drawn in ink (marcos, 2026-12-01).
-	var portal_frame_m := ShaderMaterial.new()
-	portal_frame_m.shader = INKED_BOX
-	portal_frame_m.set_shader_parameter(&"picture", load("res://textures/metal.webp"))
-	# Plain paint: the metal picture's grey streaks read as wood grain on the bars (marcos).
-	portal_frame_m.set_shader_parameter(&"picture_amount", 0.0)
-	portal_frame_m.set_shader_parameter(&"color", Color("#7a68a8"))
-	portal_frame_m.set_shader_parameter(&"roughness", 0.6)
-	portal_frame_m.set_shader_parameter(&"metallic", 0.0)
-	portal_frame_m.set_shader_parameter(&"ink_width", frame_ink * 1.25)
-	portal_frame_m.set_shader_parameter(&"ink_wobble", 0.0)
+	# Cabin door leaf (cohesive slightly deeper metallic lilac-grey) + dark hardware + shadow gap.
+	var door_leaf := ShaderMaterial.new()
+	door_leaf.shader = INKED_FRAME
+	door_leaf.set_shader_parameter(&"picture", metal_tex)
+	door_leaf.set_shader_parameter(&"color", Color("#726f94"))
+	door_leaf.set_shader_parameter(&"metallic", 0.45)
+	door_leaf.set_shader_parameter(&"roughness", 0.44)
+	door_leaf.set_shader_parameter(&"ink_width", frame_ink * 0.85)
+	door_leaf.set_shader_parameter(&"seam_step", 0.0)
+	var door_hardware := ShaderMaterial.new()
+	door_hardware.shader = INKED_BOX
+	door_hardware.set_shader_parameter(&"picture", metal_tex)
+	door_hardware.set_shader_parameter(&"color", Color("#3a3352"))
+	door_hardware.set_shader_parameter(&"metallic", 0.45)
+	door_hardware.set_shader_parameter(&"roughness", 0.45)
+	door_hardware.set_shader_parameter(&"ink_width", 0.004)
+	door_hardware.set_shader_parameter(&"ink_wobble", 0.0)
+	door_hardware.set_shader_parameter(&"seam_step", 0.0)
+	var door_gap := StandardMaterial3D.new()
+	door_gap.albedo_color = Color(0.05, 0.04, 0.08)
+	door_gap.roughness = 0.95
 	var ink := StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.albedo_color = Color(0.04, 0.03, 0.07)
 	return {
 		"ink": ink,
 		"wall": wall, "floor": floor_m, "ceiling": ceiling_m, "frame": frame, "glass": glass,
-		"swirl": swirl, "portal_frame": portal_frame_m,
+		"door_leaf": door_leaf, "door_hardware": door_hardware, "door_gap": door_gap,
 	}

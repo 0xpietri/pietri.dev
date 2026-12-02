@@ -175,22 +175,26 @@ func _build_housing() -> void:
 	# Painted metal with its edges drawn in ink (look/inked_box.gdshader).
 	var m := ShaderMaterial.new()
 	m.shader = INKED_BOX
-	m.set_shader_parameter(&"picture", load("res://textures/metal.webp"))
+	m.set_shader_parameter(&"picture", load("res://textures/metal_paint.webp"))
 	m.set_shader_parameter(&"color", Color("#3a3352"))
+	m.set_shader_parameter(&"ink_width", 0.0055)
 	m.set_shader_parameter(&"ink_wobble", 0.0)
+	m.set_shader_parameter(&"seam_step", 1.1)
 	var r := housing_rim
 	var top := size.y / 2.0 + 0.01
+	var flange_h := 0.016
+	var rim_top := top - flange_h
 	var bottom := -size.y / 2.0 - housing_lip
-	var h := top - bottom
-	var cy := (top + bottom) / 2.0
+	var h := rim_top - bottom
+	var cy := (rim_top + bottom) / 2.0
 	var bars := [
 		[Vector3(0, cy, size.z / 2.0 + r / 2.0), Vector3(size.x + r * 2.0, h, r)],
 		[Vector3(0, cy, -size.z / 2.0 - r / 2.0), Vector3(size.x + r * 2.0, h, r)],
 		[Vector3(size.x / 2.0 + r / 2.0, cy, 0), Vector3(r, h, size.z)],
 		[Vector3(-size.x / 2.0 - r / 2.0, cy, 0), Vector3(r, h, size.z)],
 		# The flange, behind the rim and wider, against the ceiling or wall.
-		[Vector3(0, top - 0.006, 0),
-			Vector3(size.x + (r + housing_flange) * 2.0, 0.012, size.z + (r + housing_flange) * 2.0)],
+		[Vector3(0, top - flange_h / 2.0, 0),
+			Vector3(size.x + (r + housing_flange) * 2.0, flange_h, size.z + (r + housing_flange) * 2.0)],
 	]
 	for i in bars.size():
 		var b := MeshInstance3D.new()

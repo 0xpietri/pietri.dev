@@ -11,7 +11,7 @@ const SHOTS := {
 	"frame-detail": [Vector3(-1.2, 2.3, -1.4), Vector3(20.6, 38.7, 0), 55.0],
 	"ceiling": [Vector3(0, 1.3, 0.2), Vector3(35, 0, 0), 80.0],
 	"floor": [Vector3(1.2, 1.5, -1.6), Vector3(-50, 35, 0), 60.0],
-	"portal": [Vector3(-0.6, 1.5, 1.6), Vector3(0, 72, 0), 60.0],
+	"door": [Vector3(-0.35, 1.25, 0.65), Vector3(-2, 90, 0), 54.0],
 	"corner-detail": [Vector3(-0.3, 2.05, -0.5), Vector3(24, 38, 0), 52.0],
 }
 

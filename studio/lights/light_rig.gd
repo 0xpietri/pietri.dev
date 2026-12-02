@@ -23,11 +23,6 @@ signal changed
 	set(v):
 		walls = v
 		apply()
-## The portal's violet glow.
-@export_range(0.0, 3.0, 0.01) var portal := 1.0:
-	set(v):
-		portal = v
-		apply()
 ## The faint light of space coming through the big window.
 @export_range(0.0, 3.0, 0.01) var space := 1.0:
 	set(v):
@@ -39,7 +34,6 @@ const GROUPS := {
 	&"master": "General",
 	&"ceiling": "Techo",
 	&"walls": "Barras de pared",
-	&"portal": "Portal",
 	&"space": "Luz del espacio",
 }
 

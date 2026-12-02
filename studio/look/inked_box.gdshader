@@ -12,9 +12,11 @@ uniform float picture_m = 1.2;
 uniform float picture_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float metallic : hint_range(0.0, 1.0) = 0.4;
 uniform float roughness : hint_range(0.0, 1.0) = 0.5;
-uniform float ink_width = 0.012;
+uniform float ink_width = 0.0055;
 uniform float ink_wobble = 0.0;
 uniform vec3 ink_color : source_color = vec3(0.04, 0.03, 0.07);
+uniform float seam_step = 0.0;
+uniform float panel_var : hint_range(0.0, 0.15) = 0.03;
 instance uniform vec3 half_size = vec3(0.5);
 
 varying vec3 world;
@@ -51,10 +53,24 @@ void fragment() {
 		across = gap.xy; along = local.yx; key = sign(local.xy) + vec2(9.0, 11.0);
 	}
 	vec3 box = floor(world - local) * 3.1;
-	vec2 a = ink_line(across.x, along.x, ink_width, ink_wobble, 0.45, key.x + box.x + box.z);
-	vec2 b = ink_line(across.y, along.y, ink_width, ink_wobble, 0.45, key.y + box.x + box.z);
-	c += vec3(0.05, 0.04, 0.07) * max(a.y, b.y);
+	vec2 a = ink_line(across.x, along.x, ink_width, ink_wobble, 0.22, key.x + box.x + box.z);
+	vec2 b = ink_line(across.y, along.y, ink_width, ink_wobble, 0.22, key.y + box.x + box.z);
 	float k = max(a.x, b.x);
+	float lit = max(a.y, b.y);
+	if (seam_step > 0.0 && half_size.x > seam_step * 0.6 && abs(local_n.x) < 0.5) {
+		float g = local.x / seam_step + 0.5;
+		float ig = floor(g + 0.5);
+		float a_seam = (g - ig) * seam_step;
+		float end_mask = step(0.08, half_size.x - abs(local.x));
+		float seg_h = ink_hash(vec3(floor(g), 11.7, 3.3));
+		c *= 1.0 + (seg_h - 0.5) * 2.0 * panel_var;
+		vec2 sc = ink_line(a_seam, local.y + local.z, ink_width * 0.85, ink_wobble, 0.22, ig * 2.71 + 4.3) * end_mask;
+		float groove = (1.0 - smoothstep(0.0, 0.008, abs(a_seam))) * end_mask;
+		c *= 1.0 - 0.10 * groove;
+		k = max(k, sc.x);
+		lit = max(lit, sc.y);
+	}
+	c += vec3(0.035, 0.03, 0.055) * lit;
 	ALBEDO = mix(c, ink_color, k);
 	METALLIC = metallic * (1.0 - k);
 	ROUGHNESS = mix(roughness, 1.0, k);

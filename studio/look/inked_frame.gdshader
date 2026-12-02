@@ -11,9 +11,11 @@ uniform float metallic : hint_range(0.0, 1.0) = 0.45;
 uniform float roughness : hint_range(0.0, 1.0) = 0.42;
 // Metres per picture along UV (the mesh's UV is in pictures of this size).
 uniform float picture_m = 1.2;
-uniform float ink_width = 0.008;
+uniform float ink_width = 0.0075;
 uniform float ink_wobble = 0.0;
-uniform vec3 ink_color : source_color = vec3(0.02, 0.015, 0.04);
+uniform vec3 ink_color : source_color = vec3(0.04, 0.03, 0.07);
+uniform float seam_step = 1.2;
+uniform float panel_var : hint_range(0.0, 0.15) = 0.035;
 
 void fragment() {
 	vec3 c = texture(picture, UV).rgb * color;
@@ -21,10 +23,23 @@ void fragment() {
 	// Each crease is shared by two bands, so each draws half the stroke; both know the crease by
 	// its place across the profile, so the halves swell and fade together.
 	float v = UV.y * picture_m;
-	vec2 a = ink_line(UV2.x, along, ink_width, ink_wobble, 0.4, floor((v - UV2.x) * 200.0 + 0.5));
-	vec2 b = ink_line(UV2.y, along, ink_width, ink_wobble, 0.4, floor((v + UV2.y) * 200.0 + 0.5));
+	vec2 a = ink_line(UV2.x, along, ink_width, ink_wobble, 0.22, floor((v - UV2.x) * 200.0 + 0.5));
+	vec2 b = ink_line(UV2.y, along, ink_width, ink_wobble, 0.22, floor((v + UV2.y) * 200.0 + 0.5));
 	float k = max(a.x, b.x);
-	c += vec3(0.05, 0.04, 0.07) * max(a.y, b.y);
+	float lit = max(a.y, b.y);
+	if (seam_step > 0.0) {
+		float g = along / seam_step;
+		float ig = floor(g + 0.5);
+		float a_seam = (g - ig) * seam_step;
+		float seg_h = ink_hash(vec3(floor(g), 17.3, 4.1));
+		c *= 1.0 + (seg_h - 0.5) * 2.0 * panel_var;
+		vec2 sc = ink_line(a_seam, v, ink_width * 0.85, ink_wobble, 0.22, ig * 3.17 + 9.4);
+		float groove = 1.0 - smoothstep(0.0, 0.010, abs(a_seam));
+		c *= 1.0 - 0.10 * groove;
+		k = max(k, sc.x);
+		lit = max(lit, sc.y);
+	}
+	c += vec3(0.035, 0.03, 0.055) * lit;
 	ALBEDO = mix(c, ink_color, k);
 	METALLIC = metallic * (1.0 - k);
 	ROUGHNESS = mix(roughness, 1.0, k);

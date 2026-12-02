@@ -113,14 +113,6 @@ lights = 4
 light_drop = 0.12
 glow = 5.0
 
-[node name="PortalLight" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.2, 1)
-light_color = Color(0.753, 0.439, 1, 1)
-light_energy = 1.0
-omni_range = 2.6
-metadata/group = &"portal"
-metadata/power = 1.0
-
 [node name="SpaceFront" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -2.7)
 light_color = Color(0.478, 0.416, 0.816, 1)

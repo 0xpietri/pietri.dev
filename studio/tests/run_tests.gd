@@ -49,13 +49,15 @@ func _room_keeps_the_web_size(room: Room) -> void:
 		"room height and length %s should be the web's %s" % [room.size, s])
 	_check(room.size.x < float(s[0]) and room.size.x > float(s[0]) - 0.5,
 		"a little narrower than the web's room (%.2f m)" % room.size.x)
-	var portal: Dictionary
-	for h in _ship().room.holes:
-		if h.id == "portal":
-			portal = h
-	_check(is_equal_approx(room.portal_along.x, portal.along[0])
-		and is_equal_approx(room.portal_along.y, portal.along[1])
-		and is_equal_approx(room.portal_height, portal.y[1]), "portal where the web has it")
+	_check(room.door_width >= 0.80 and room.door_width <= 0.95,
+		"door width %.2f m is standard single-door size" % room.door_width)
+	_check(room.door_height >= 2.00 and room.door_height <= 2.15,
+		"door height %.2f m is standard single-door size" % room.door_height)
+	var half_outer := room.door_width * 0.5 + room.door_frame_border
+	_check(room.door_z - half_outer > 0.032 and room.door_z + half_outer < 1.30,
+		"door outer frame fits cleanly inside left-wall bay cz=2")
+	_check(room.door_height + room.door_frame_border < 2.40,
+		"door outer frame sits cleanly below wall horizontal seam")
 
 
 ## marcos: "las dos ventanas ... con una inclinacion como la de la foto y ... bien amplia".
@@ -76,7 +78,7 @@ func _windows_are_wide_and_tilted(room: Room) -> void:
 		_check(b.out > 0.3, "%s bay reaches out at the floor" % side)
 
 
-## No hole in the shell but the glass and the portal: every wall edge meets another face.
+## No hole in the shell but the glass: every wall edge meets another face.
 func _window_shell_is_closed(room: Room) -> void:
 	var walls := room.get_node("Walls") as MeshInstance3D
 	var glass := room.get_node("Glass") as MeshInstance3D
@@ -89,8 +91,8 @@ func _window_shell_is_closed(room: Room) -> void:
 	var gv: PackedVector3Array = glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for i in range(0, gv.size(), 3):
 		ga += (gv[i + 1] - gv[i]).cross(gv[i + 2] - gv[i]).length() / 2.0
-	# The two side walls, plus for each window its slanted panel, its low wall and the side
-	# walls' ends under it, minus the glass and the portal.
+	# The two side walls (now completely closed), plus for each window its slanted panel,
+	# its low wall and the side walls' ends under it, minus the glass.
 	var s := room.size
 	var expected := 2.0 * s.z * s.y
 	for side in [&"front", &"back"]:
@@ -99,7 +101,6 @@ func _window_shell_is_closed(room: Room) -> void:
 		expected += b.half_width * 2.0 * b.slope
 		expected += b.half_width * 2.0 * b.sill
 		expected += 2.0 * b.sill * b.out + rise * b.out  # two cheeks
-	expected -= (room.portal_along.y - room.portal_along.x) * room.portal_height
 	expected -= ga
 	_check(absf(area - expected) < 0.01, "walls' area %.3f should be %.3f" % [area, expected])
 	# The frame is real geometry round both windows, not a picture.
@@ -108,17 +109,39 @@ func _window_shell_is_closed(room: Room) -> void:
 	var fm := frame.material_override as ShaderMaterial
 	_check(fm != null and fm.shader.resource_path.ends_with("inked_frame.gdshader")
 		and not fm.shader.code.contains("ALPHA"), "the frames are solid, with no cut-out edges")
+	var ftex := fm.get_shader_parameter(&"picture") as Texture2D
+	_check(ftex != null and ftex.resource_path.ends_with("metal_paint.webp"),
+		"the frames wear metal_paint.webp")
 	# marcos: the frame's outlines drawn like the rest. Every crease of the profile is inked.
 	_check(float(fm.get_shader_parameter(&"ink_width")) > 0.0, "the frames' creases are inked")
+	_check(float(fm.get_shader_parameter(&"seam_step")) > 0.0, "the frames have clean panel cuts")
 	var uv2: PackedVector2Array = frame.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
 	_check(uv2.size() == frame.mesh.surface_get_array_len(0), "the frames know where their creases are")
-	# The portal's frame too.
-	for i in 3:
-		var bar := room.get_node("PortalFrame%d" % i) as MeshInstance3D
-		var pm := bar.material_override as ShaderMaterial
-		_check(pm != null and pm.shader.resource_path.ends_with("inked_box.gdshader")
-			and (bar.get_instance_shader_parameter(&"half_size") as Vector3).is_equal_approx((bar.mesh as BoxMesh).size / 2.0),
-			"portal bar %d has inked edges" % i)
+	# Portal is removed and replaced by the standard metallic cabin door.
+	_check(room.get_node_or_null("PortalSwirl") == null
+		and room.get_node_or_null("PortalFrame0") == null, "portal nodes are removed")
+	for node_name in ["DoorFrame", "DoorLeaf", "DoorGap", "DoorHandle", "DoorThreshold"]:
+		_check(room.get_node_or_null(node_name) != null, "%s exists" % node_name)
+	var dframe := room.get_node("DoorFrame") as MeshInstance3D
+	var dfm := dframe.material_override as ShaderMaterial
+	_check(dfm != null and dfm.shader.resource_path.ends_with("inked_frame.gdshader")
+		and (dfm.get_shader_parameter(&"picture") as Texture2D).resource_path.ends_with("metal_paint.webp"),
+		"DoorFrame matches WindowFrames style and metal_paint.webp")
+	var duv2: PackedVector2Array = dframe.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	_check(duv2.size() == dframe.mesh.surface_get_array_len(0), "DoorFrame carries UV2 creases")
+	var dleaf := room.get_node("DoorLeaf") as MeshInstance3D
+	var dlm := dleaf.material_override as ShaderMaterial
+	_check(dlm != null and dlm.shader.resource_path.ends_with("inked_frame.gdshader")
+		and (dlm.get_shader_parameter(&"picture") as Texture2D).resource_path.ends_with("metal_paint.webp"),
+		"DoorLeaf uses inked_frame and metal_paint.webp")
+	var df_verts: PackedVector3Array = dframe.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var dbox := AABB(df_verts[0], Vector3.ZERO)
+	for p in df_verts:
+		dbox = dbox.expand(p)
+	var hw := room.size.x * 0.5
+	_check(absf(dbox.position.x - (-hw)) < 0.01, "DoorFrame sits flush on left wall")
+	_check(absf(dbox.position.y) < 0.01, "DoorFrame reaches the floor")
+	_check(dbox.size.x <= 0.10, "DoorFrame depth (%.3f m) is sleek" % dbox.size.x)
 	_check(ga > 10.0, "the two windows' glass is big (%.2f m²)" % ga)
 	# The bays give the floor more room under the windows.
 	var fv: PackedVector3Array = (room.get_node("Floor") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -156,7 +179,7 @@ func _only_ceiling_and_wall_bars_and_room_lights(rig: LightRig) -> void:
 		var top := flange.global_position.y + (flange.mesh as BoxMesh).size.y / 2.0
 		_check(absf(top - 3.2) < 0.005, "%s's casing touches the ceiling (%.3f)" % [name, top])
 	others.sort()
-	_check(others == [&"portal", &"space", &"space"], "besides the tubes only the portal and space")
+	_check(others == [&"space", &"space"], "besides the tubes only space light")
 	# marcos: "que entre muy poca luz por ambas ventanas por igual", and no sun for now.
 	var front := rig.get_node("SpaceFront") as OmniLight3D
 	var back := rig.get_node("SpaceBack") as OmniLight3D
@@ -179,14 +202,14 @@ func _sliders_scale_the_lights(rig: LightRig) -> void:
 	rig.master = 2.0
 	var double: float = bar.energies().reduce(func(a, b): return a + b, 0.0)
 	_check(is_equal_approx(double, bar.power), "master times group")
-	var portal := rig.get_node("PortalLight") as OmniLight3D
-	_check(is_equal_approx(portal.light_energy, 2.0), "master drives plain lights too")
+	var space_front := rig.get_node("SpaceFront") as OmniLight3D
+	_check(is_equal_approx(space_front.light_energy, 0.2), "master drives plain lights too")
 	rig.master = 0.0
 	_check(bar.energies().all(func(e): return e == 0.0), "master 0 turns everything off")
-	_check(is_zero_approx(portal.light_energy), "master 0 turns the portal off")
+	_check(is_zero_approx(space_front.light_energy), "master 0 turns space light off")
 	rig.master = 1.0
 	rig.ceiling = 1.0
-	_check(is_equal_approx(portal.light_energy, 1.0), "back to the saved power")
+	_check(is_equal_approx(space_front.light_energy, 0.1), "back to the saved power")
 
 
 func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
@@ -291,6 +314,10 @@ func _joints_are_drawn_in_ink(room: Room, rig: LightRig) -> void:
 			_check(half.is_equal_approx((mi.mesh as BoxMesh).size / 2.0), "%s/%s knows its edges" % [name, b.name])
 			var ink := (mi.material_override as ShaderMaterial)
 			_check(ink and is_zero_approx(float(ink.get_shader_parameter(&"ink_wobble"))), "%s/%s inked straight" % [name, b.name])
+			_check(ink and float(ink.get_shader_parameter(&"ink_width")) > 0.0, "%s/%s has ink width" % [name, b.name])
+			_check(ink and float(ink.get_shader_parameter(&"seam_step")) > 0.0, "%s/%s has clean panel cuts" % [name, b.name])
+			var htex := ink.get_shader_parameter(&"picture") as Texture2D
+			_check(htex != null and htex.resource_path.ends_with("metal_paint.webp"), "%s/%s wears metal_paint.webp" % [name, b.name])
 
 
 ## marcos (2026-12-02): first furniture asset — the desk under the front window bay,

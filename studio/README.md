@@ -5,11 +5,12 @@ he can dim, a camera he can put anywhere, and 4K recording. The web cabin (three
 is going to be distilled from it later (exported `.glb` with baked light); for now the two live
 side by side and this one does not change the site.
 
-What is here (step 1, 2026-12-01): the room only. Walls, floor, ceiling, the portal, and the
-two windows rebuilt wide and leaning in at the top like the reference picture, all wearing the web's own
-pictures (`textures/`, copies of `public/ship/`). Lights: the two ceiling tubes and the two
-bars under the windows, as real lights, plus the portal's glow and a faint light from space.
-No furniture yet, so no bedside lamp and no kitchen.
+What is here (step 1, 2026-12-01, updated 2026-12-02): the room shell, desk, and cabin door.
+Walls, floor, ceiling, a standard-sized metallic cabin door on the left wall, and the two windows
+rebuilt wide and leaning in at the top like the reference picture, wearing local FLUX.1 Kontext
+textures (`textures/cabin_paint.webp`, `textures/metal_paint.webp`, `assets/desk/desk_paint.webp`).
+Lights: the two ceiling tubes and the two bars under the windows, as real lights, plus a faint
+light from space. Only the desk is placed so far; no bedside lamp and no kitchen yet.
 
 ## Open it
 
@@ -36,7 +37,7 @@ pictures, which takes a few seconds.
 | 1..9 | go back to a saved shot |
 | Tab | show / hide the lights' panel |
 
-The panel has a slider per group (General, Techo, Barras de pared, Portal, Luz del espacio)
+The panel has a slider per group (General, Techo, Barras de pared, Luz del espacio)
 and one for the lo-fi finish (0 is a clean picture). The same sliders are on the `Lights`
 node in the editor's inspector. Each tube's own power, colour, reach and number of lights are
 on its node (`Lights/CeilingFront`, ...).
@@ -83,7 +84,7 @@ Workstation setup for building and previewing studio assets locally (no cloud ge
   - GPU preview captures: `godot --path studio --script res://tools/capture.gd -- /tmp/shots 1280 720`
 - **Blender 5.3.0** (`/home/marcos/.local/bin/blender`): headless hard-surface modeling, bevel vertex colours, Cycles AO baking, and `.glb` export (for example `scripts/studio/build_desk.py`).
 - **Local AI tools** (code and venvs under `/home/marcos/lab/`, weights and outputs under `/mnt/ai-models/`):
-  - **2D textures & style transfer (ComfyUI + FLUX.1 Kontext [dev])**: `/home/marcos/lab/comfyui/.venv/bin/python /home/marcos/lab/comfyui/run_kontext.py` (manages local ComfyUI automatically; pass `--lowvram` on 16 GiB VRAM with FP8 + T5-XXL). Weights in `/mnt/ai-models/models/comfyui/` (`flux1-dev-kontext_fp8_scaled.safetensors`, `clip_l.safetensors`, `t5xxl_fp8_e4m3fn_scaled.safetensors`, `ae.safetensors`). Seamless WebP post-processing helper: `scripts/studio/make_cabin_texture.py` (uses ComfyUI's venv with Pillow + NumPy).
+  - **2D textures & style transfer (ComfyUI + FLUX.1 Kontext [dev])**: `/home/marcos/lab/comfyui/.venv/bin/python /home/marcos/lab/comfyui/run_kontext.py` (manages local ComfyUI automatically; pass `--lowvram` on 16 GiB VRAM with FP8 + T5-XXL). Weights in `/mnt/ai-models/models/comfyui/` (`flux1-dev-kontext_fp8_scaled.safetensors`, `clip_l.safetensors`, `t5xxl_fp8_e4m3fn_scaled.safetensors`, `ae.safetensors`). Seamless WebP post-processing helpers: `scripts/studio/make_cabin_texture.py` (walls/ceiling) and `scripts/studio/make_metal_texture.py` (frames, light casings, and cabin door), using ComfyUI's venv with Pillow + NumPy.
   - **Image-to-3D (organic props / references)**:
     - **TRELLIS.2-4B** & **TRELLIS-image-large**: `/home/marcos/lab/trellis2/run_trellis2.py` (weights in `/mnt/ai-models/models/trellis2/`).
     - **TripoSG** + **BiRefNet** background removal: `/home/marcos/lab/triposg/run_triposg.py` and `/home/marcos/lab/triposg/prep_input.py` (weights in `/mnt/ai-models/models/triposg/`).
