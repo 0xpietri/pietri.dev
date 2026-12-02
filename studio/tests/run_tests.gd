@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_wall_bars_sit_under_the_windows(room, rig)
 	_surfaces_are_dark_and_alike(room)
 	_joints_are_drawn_in_ink(room, rig)
+	_desk_stands_under_front_window(room, studio)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -274,3 +275,59 @@ func _joints_are_drawn_in_ink(room: Room, rig: LightRig) -> void:
 			_check(half.is_equal_approx((mi.mesh as BoxMesh).size / 2.0), "%s/%s knows its edges" % [name, b.name])
 			var ink := (mi.material_override as ShaderMaterial)
 			_check(ink and is_zero_approx(float(ink.get_shader_parameter(&"ink_wobble"))), "%s/%s inked straight" % [name, b.name])
+
+
+## marcos (2026-12-02): first furniture asset — the desk under the front window bay,
+## 3 drawers on the left, discreet dark handles, hand-painted texture + inked creases.
+func _desk_stands_under_front_window(room: Room, studio: Node) -> void:
+	var desk := studio.get_node_or_null("Furniture/Desk") as Node3D
+	_check(desk != null, "desk exists under Furniture/Desk")
+	if desk == null:
+		return
+	var meshes := desk.find_children("*", "MeshInstance3D", true, false)
+	_check(meshes.size() >= 1, "desk has modelled mesh geometry")
+	if meshes.is_empty():
+		return
+	var mi := meshes[0] as MeshInstance3D
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	_check(verts.size() > 500, "desk is detailed modelled geometry (%d verts)" % verts.size())
+	_check(colors.size() == verts.size(), "desk carries vertex colours for creases and zones")
+	_check(uvs.size() == verts.size(), "desk carries UVs for AO")
+
+	var mat := mi.material_override as ShaderMaterial
+	_check(mat != null and mat.shader.resource_path.ends_with("inked_furniture.gdshader"),
+		"desk uses inked_furniture shader")
+	if mat != null:
+		_check(float(mat.get_shader_parameter(&"ink_width")) > 0.0, "desk creases are inked")
+		var paint := mat.get_shader_parameter(&"paint_tex") as Texture2D
+		var ao := mat.get_shader_parameter(&"ao_tex") as Texture2D
+		_check(paint != null and paint.resource_path.ends_with("desk_paint.webp"), "desk wears painted texture")
+		_check(ao != null and ao.resource_path.ends_with("desk_ao.webp"), "desk uses baked AO")
+
+	var xform := mi.global_transform
+	var to_desk := desk.global_transform.affine_inverse() * xform
+	var box := AABB(xform * verts[0], Vector3.ZERO)
+	var left_verts := 0
+	var right_verts := 0
+	for p in verts:
+		box = box.expand(xform * p)
+		var lp := to_desk * p
+		if lp.y < 0.70:
+			if lp.x < -0.1:
+				left_verts += 1
+			elif lp.x > 0.1:
+				right_verts += 1
+
+	_check(absf(box.position.y) < 0.01, "desk rests flush on the floor (y=%.3f)" % box.position.y)
+	_check(box.end.y >= 0.72 and box.end.y <= 0.80 and box.end.y < room.front_sill,
+		"desk height %.3f m fits under front sill %.2f m" % [box.end.y, room.front_sill])
+	_check(box.size.x >= 1.75 and box.size.x <= 1.95, "desk width %.3f m" % box.size.x)
+	_check(box.size.z >= 0.70 and box.size.z <= 0.85, "desk depth %.3f m" % box.size.z)
+	var hw := room.size.x / 2.0
+	var front_wall_z: float = -room.size.z / 2.0 - room.bay(&"front").out
+	_check(box.position.x > -hw and box.end.x < hw, "desk fits within room width")
+	_check(box.position.z > front_wall_z + 0.02, "desk clears the front low wall and neon bar")
+	_check(left_verts > right_verts * 2, "drawer pedestal is on the left (%d vs %d)" % [left_verts, right_verts])

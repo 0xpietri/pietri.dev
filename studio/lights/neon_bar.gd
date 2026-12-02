@@ -46,6 +46,11 @@ extends Node3D
 	set(v):
 		light_drop = v
 		_queue_build()
+## Override the soft-shadow radius per omni light, metres (0 uses an automatic slice of the tube).
+@export_range(0.0, 0.6, 0.01) var light_size := 0.0:
+	set(v):
+		light_size = v
+		_queue_build()
 ## How bright the tube's own surface glows at intensity 1.
 @export_range(0.0, 16.0, 0.1) var glow := 4.0:
 	set(v):
@@ -142,8 +147,8 @@ func build() -> void:
 		var below := -size.y / 2.0 - light_drop - (housing_lip if housing else 0.0)
 		l.position = Vector3(t * size.x * 0.9, below, 0)
 		l.light_color = color.lerp(LILAC, whiten)
-		# Soft shadows from a lamp as wide as the tube's slice.
-		l.light_size = minf(size.x / lights, 0.6)
+		# Soft shadows from a lamp as wide as the tube's slice (or explicit `light_size`).
+		l.light_size = light_size if light_size > 0.0 else minf(size.x / lights, 0.6)
 		l.omni_attenuation = 1.2
 		l.light_cull_mask = ~TUBE_LAYER & 0xFFFFF
 		_own(l)

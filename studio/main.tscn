@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://room/room.gd" id="1_room"]
 [ext_resource type="Script" path="res://lights/light_rig.gd" id="2_rig"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://ui/light_panel.gd" id="5_panel"]
 [ext_resource type="Shader" path="res://look/space_sky.gdshader" id="6_sky"]
 [ext_resource type="Shader" path="res://look/lofi.gdshader" id="7_lofi"]
+[ext_resource type="PackedScene" path="res://furniture/desk.tscn" id="8_desk"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("6_sky")
@@ -53,6 +54,11 @@ environment = SubResource("Env")
 [node name="Room" type="Node3D" parent="."]
 script = ExtResource("1_room")
 
+[node name="Furniture" type="Node3D" parent="."]
+
+[node name="Desk" parent="Furniture" instance=ExtResource("8_desk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, -2.93)
+
 [node name="Lights" type="Node3D" parent="."]
 script = ExtResource("2_rig")
 
@@ -89,7 +95,8 @@ size = Vector3(4.2, 0.04, 0.03)
 power = 0.8
 reach = 3.0
 lights = 4
-light_drop = 0.12
+light_drop = 0.04
+light_size = 0.06
 glow = 5.0
 
 [node name="WallBarBack" type="Node3D" parent="Lights"]
