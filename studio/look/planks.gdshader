@@ -20,10 +20,10 @@ uniform float seed = 0.0;
 uniform float boards = 2.0;
 // The floor's corner (x, z) and size, metres: planks are laid from the walls, not from the
 // origin.
-uniform vec2 floor_from = vec2(-2.45, -3.4);
-uniform vec2 floor_size = vec2(4.9, 6.8);
+uniform vec2 floor_from = vec2(-3.0, -3.455);
+uniform vec2 floor_size = vec2(6.0, 6.783);
 // Planks across the room, and their length, metres. They run along z.
-uniform float columns = 25.0;
+uniform float columns = 30.0;
 uniform float plank_length = 1.2;
 // No piece shorter than this against a wall.
 uniform float min_piece = 0.3;

@@ -15,7 +15,7 @@ extends Node3D
 ## Inside size, metres: width x, height y, and length z where the two windows' glass meets the
 ## ceiling (the floor is longer, as the windows lean). A plain rectangle (marcos, 2026-12-01:
 ## "el recinto rectangular completamente", so furniture fits): the windows span the whole width.
-@export var size := Vector3(4.9, 3.2, 5.2):
+@export var size := Vector3(6.0, 3.2, 5.2):
 	set(v):
 		size = v
 		_queue_build()
@@ -87,7 +87,7 @@ extends Node3D
 		ceiling_tile = v
 		_queue_build()
 ## Exact primary hull-panel subdivisions across room width (x) and ceiling length (y).
-@export var panel_counts := Vector2i(4, 4):
+@export var panel_counts := Vector2i(5, 4):
 	set(v):
 		panel_counts = v
 		_queue_build()
@@ -876,7 +876,7 @@ func _surface(file: String, tint: Color, rough: float, seed: float, tile: float,
 		var reach_b: float = size.z / 2.0 + bay(&"back").out
 		m.set_shader_parameter(&"floor_from", Vector2(-size.x / 2.0, -reach_f))
 		m.set_shader_parameter(&"floor_size", Vector2(size.x, reach_f + reach_b))
-		m.set_shader_parameter(&"columns", 25.0)
+		m.set_shader_parameter(&"columns", maxf(1.0, round(size.x / 0.20)))
 		m.set_shader_parameter(&"plank_length", 1.2)
 		m.set_shader_parameter(&"min_piece", 0.3)
 		m.set_shader_parameter(&"gap_width", 0.0085)

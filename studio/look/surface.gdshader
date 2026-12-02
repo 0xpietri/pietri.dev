@@ -20,8 +20,8 @@ uniform float seed = 0.0;
 // Tile size of the paint texture in world metres.
 uniform float tile_m = 1.6;
 // Room inside size and primary panel counts (for exact corner-aligned joints with no slivers).
-uniform vec3 room_size = vec3(4.9, 3.2, 5.2);
-uniform vec2 panel_counts = vec2(4.0, 4.0);
+uniform vec3 room_size = vec3(6.0, 3.2, 5.2);
+uniform vec2 panel_counts = vec2(5.0, 4.0);
 uniform float row_height = 1.2;
 // Subtle tonal variation per hull plate and strength of architectural sub-panel details.
 uniform float panel_var : hint_range(0.0, 0.2) = 0.045;
@@ -164,7 +164,7 @@ void fragment() {
 					detail_dark *= 0.955;
 				}
 				// Clean inset plates only in the 4 outer corner bays (clear of ceiling lights).
-				if (abs(world.x) > dx && abs(world.z) > dz) {
+				if (abs(world.x) > hw - dx && abs(world.z) > hl - dz) {
 					vec2 bmin = vec2(cell_id.x * dx - hw, cell_id.y * dz - hl);
 					vec2 bmax = bmin + vec2(dx, dz);
 					float pkey = 40.0 + cell_id.x * 3.1 + cell_id.y * 7.3;
@@ -282,7 +282,7 @@ void fragment() {
 				if (world.y < 0.22) {
 					detail_dark *= 0.955;
 				}
-				if (abs(world.x) > dx) {
+				if (abs(world.x) > hw - dx) {
 					float top_y = (world.z < 0.0) ? 0.58 : 0.90;
 					float cx = floor(gx);
 					vec2 bmin = vec2(cx * dx - hw, 0.22);

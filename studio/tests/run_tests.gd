@@ -43,13 +43,14 @@ func _ship() -> Dictionary:
 
 
 ## marcos: "quiero dejarlo con las dimensiones que tiene", then (2026-12-01) "el recinto
-## rectangular completamente": the web's height and length, the width of the big window.
+## rectangular completamente": the web's height and length, then (2026-12-02, Option C)
+## widened to 6.0 m so the rotated bed + 2 nightstands fit symmetrically beside desk and ficus.
 func _room_keeps_the_web_size(room: Room) -> void:
 	var s: Array = _ship().room.size_m
 	_check(is_equal_approx(room.size.y, s[1]) and is_equal_approx(room.size.z, s[2]),
 		"room height and length %s should be the web's %s" % [room.size, s])
-	_check(room.size.x < float(s[0]) and room.size.x > float(s[0]) - 0.5,
-		"a little narrower than the web's room (%.2f m)" % room.size.x)
+	_check(is_equal_approx(room.size.x, 6.0),
+		"room widened to 6.0 m for Option C (%.2f m)" % room.size.x)
 	_check(room.door_width >= 0.80 and room.door_width <= 0.95,
 		"door width %.2f m is standard single-door size" % room.door_width)
 	_check(room.door_height >= 2.00 and room.door_height <= 2.15,
@@ -179,6 +180,16 @@ func _only_ceiling_and_wall_bars_and_room_lights(rig: LightRig) -> void:
 		var flange := tube.find_children("Housing4", "", false, false)[0] as MeshInstance3D
 		var top := flange.global_position.y + (flange.mesh as BoxMesh).size.y / 2.0
 		_check(absf(top - 3.2) < 0.005, "%s's casing touches the ceiling (%.3f)" % [name, top])
+	var c_front := rig.get_node("CeilingFront") as NeonBar
+	var c_back := rig.get_node("CeilingBack") as NeonBar
+	_check(is_zero_approx(c_front.position.x) and is_zero_approx(c_back.position.x),
+		"ceiling tubes are centered along room width")
+	_check(is_equal_approx(c_front.position.z, -c_back.position.z),
+		"ceiling tubes are symmetric front/back (%.2f vs %.2f)" % [c_front.position.z, c_back.position.z])
+	_check(is_equal_approx(c_front.size.x, c_back.size.x) and c_front.size.x >= 3.8,
+		"ceiling tubes are equal length and lengthened for 6.0 m room (%.2f m)" % c_front.size.x)
+	_check(is_equal_approx(c_front.power, c_back.power),
+		"ceiling tubes have equal power (%.2f vs %.2f)" % [c_front.power, c_back.power])
 	others.sort()
 	_check(others == [&"space", &"space"], "besides the tubes only space light")
 	# marcos: "que entre muy poca luz por ambas ventanas por igual", and no sun for now.
@@ -220,6 +231,8 @@ func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
 		var y := bar.global_position.y
 		_check(y < b.sill and y > b.sill - 0.25, "%s bar just under its sill" % pair[0])
 		_check(bar.size.x <= b.half_width * 2.0, "%s bar no wider than its window" % pair[0])
+		_check(is_zero_approx(bar.global_position.x), "%s bar is centered" % pair[0])
+		_check(bar.size.x >= 5.0, "%s bar is lengthened for 6.0 m window (%.2f m)" % [pair[0], bar.size.x])
 		# On the low wall outside the room's line, where the bay gives the floor more room.
 		var wall_z: float = room.size.z / 2.0 + b.out
 		_check(absf(absf(bar.global_position.z) - wall_z) < 0.05, "%s bar on the bay's low wall" % pair[0])
@@ -413,6 +426,12 @@ func _desk_stands_under_front_window(room: Room, studio: Node) -> void:
 	_check(box.position.x > -hw and box.end.x < hw, "desk fits within room width")
 	_check(box.position.z > front_wall_z + 0.02, "desk clears the front low wall and neon bar")
 	_check(left_verts > right_verts * 2, "drawer pedestal is on the left (%d vs %d)" % [left_verts, right_verts])
+	_check(desk.position.is_equal_approx(Vector3(0.85, 0, -2.93)),
+		"desk shifted right to leave ficus corner and bed space")
+	_check(hw - box.end.x >= 1.15 and hw - box.end.x <= 1.30,
+		"right corner leaves ~1.22 m for the big ficus (%.3f m)" % (hw - box.end.x))
+	_check(box.position.x - (-hw) >= 2.85,
+		"left side leaves >= 2.85 m for rotated bed and walkway (%.3f m)" % (box.position.x - (-hw)))
 
 
 func _mesh_world_aabb(mi: MeshInstance3D) -> AABB:
@@ -429,10 +448,14 @@ func _mesh_world_aabb(mi: MeshInstance3D) -> AABB:
 ## over the desk knee space, larger ~35" frameless curved 16:9 Pop!_OS display, 1 left 9:16
 ## planetary hologram, and 3 stacked right modular holograms with 3D volumetric objects.
 func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> void:
+	var desk := studio.get_node_or_null("Furniture/Desk") as Node3D
 	var monitors := studio.get_node_or_null("Furniture/Monitors") as Monitors
-	_check(monitors != null, "monitors rig exists under Furniture/Monitors")
-	if monitors == null:
+	_check(desk != null and monitors != null, "desk and monitors rig exist under Furniture")
+	if desk == null or monitors == null:
 		return
+	var knee_x := desk.position.x + 0.21
+	var desk_min_x := desk.position.x - 0.925
+	var desk_max_x := desk.position.x + 0.925
 
 	var by_name := {}
 	for node in monitors.find_children("*", "MeshInstance3D", true, false):
@@ -485,7 +508,7 @@ func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> vo
 		"console projector bar is compact (width=%.3f m)" % hw_box.size.x)
 	_check(hw_box.position.z < -3.08,
 		"console sits further back on desk (z_min=%.3f)" % hw_box.position.z)
-	_check(absf((hw_box.position.x + hw_box.end.x) * 0.5 - 0.51) < 0.02,
+	_check(absf((hw_box.position.x + hw_box.end.x) * 0.5 - knee_x) < 0.02,
 		"console is centered over desk knee space")
 
 	var badge := by_name["BrandBadge"] as MeshInstance3D
@@ -548,7 +571,7 @@ func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> vo
 		"ScreenCenter is ~16:9 (aspect=%.3f)" % scr_aspect)
 	_check(curve_depth >= 0.020 and curve_depth <= 0.050,
 		"ScreenCenter has subtle curvature (depth=%.3f m)" % curve_depth)
-	_check(absf((scr_box.position.x + scr_box.end.x) * 0.5 - 0.51) < 0.01,
+	_check(absf((scr_box.position.x + scr_box.end.x) * 0.5 - knee_x) < 0.01,
 		"ScreenCenter X aligns with knee space center")
 
 	# Left 9:16 hologram + 3 stacked right modular holograms with air gaps.
@@ -593,7 +616,7 @@ func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> vo
 
 	var hl_cx := (hl_box.position.x + hl_box.end.x) * 0.5
 	var hr_cx := (hrt_box.position.x + hrt_box.end.x) * 0.5
-	_check(absf((hl_cx + hr_cx) * 0.5 - 0.51) < 0.01,
+	_check(absf((hl_cx + hr_cx) * 0.5 - knee_x) < 0.01,
 		"left and right wings are symmetric around knee space center (%.3f, %.3f)" % [hl_cx, hr_cx])
 
 	# Verify swappable hologram texture API.
@@ -618,7 +641,7 @@ func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> vo
 		_check(vbox.size.z >= 0.008, "%s has real 3D depth (%.3f m)" % [vname, vbox.size.z])
 
 	# Rig fits within desk width and clears slanted front window.
-	_check(hl_box.position.x > -0.625 and hrt_box.end.x < 1.225,
+	_check(hl_box.position.x > desk_min_x and hrt_box.end.x < desk_max_x,
 		"entire monitor rig fits inside desk X bounds [%.3f, %.3f]" % [hl_box.position.x, hrt_box.end.x])
 
 	var fb := room.bay(&"front")

@@ -13,9 +13,9 @@ const SHOTS := {
 	"floor": [Vector3(1.2, 1.5, -1.6), Vector3(-50, 35, 0), 60.0],
 	"door": [Vector3(-0.35, 1.25, 0.65), Vector3(-2, 90, 0), 54.0],
 	"corner-detail": [Vector3(-0.3, 2.05, -0.5), Vector3(24, 38, 0), 52.0],
-	"desk-monitors": [Vector3(1.45, 1.35, -1.85), Vector3(-14, 40, 0), 62.0],
-	"monitors-front": [Vector3(0.51, 1.12, -1.68), Vector3(-2.5, 0, 0), 56.0],
-	"monitors-close": [Vector3(0.68, 0.94, -2.35), Vector3(-7.5, 11.0, 0), 48.0],
+	"desk-monitors": [Vector3(2.00, 1.35, -1.85), Vector3(-14, 40, 0), 62.0],
+	"monitors-front": [Vector3(1.06, 1.12, -1.68), Vector3(-2.5, 0, 0), 56.0],
+	"monitors-close": [Vector3(1.23, 0.94, -2.35), Vector3(-7.5, 11.0, 0), 48.0],
 }
 
 
