@@ -72,6 +72,26 @@ Preview pictures (what the PR shows):
 godot --path studio --script res://tools/capture.gd -- /tmp/shots 1920 1080
 ```
 
+## Local hardware & asset pipeline
+
+Workstation setup for building and previewing studio assets locally (no cloud generation needed):
+
+- **Hardware**: AMD Ryzen 9 5900HX (16 threads), 31 GiB RAM, NVIDIA GeForce RTX 3080 Laptop GPU (16 GiB VRAM, Vulkan 1.4 / CUDA).
+- **Godot 4.5.1** (`/home/marcos/.local/bin/godot`):
+  - Headless tests: `godot --headless --path studio --script res://tests/run_tests.gd`
+  - Import new textures/meshes: `godot --headless --path studio --import`
+  - GPU preview captures: `godot --path studio --script res://tools/capture.gd -- /tmp/shots 1280 720`
+- **Blender 5.3.0** (`/home/marcos/.local/bin/blender`): headless hard-surface modeling, bevel vertex colours, Cycles AO baking, and `.glb` export (for example `scripts/studio/build_desk.py`).
+- **Local AI tools** (code and venvs under `/home/marcos/lab/`, weights and outputs under `/mnt/ai-models/`):
+  - **2D textures & style transfer (ComfyUI + FLUX.1 Kontext [dev])**: `/home/marcos/lab/comfyui/.venv/bin/python /home/marcos/lab/comfyui/run_kontext.py` (manages local ComfyUI automatically; pass `--lowvram` on 16 GiB VRAM with FP8 + T5-XXL). Weights in `/mnt/ai-models/models/comfyui/` (`flux1-dev-kontext_fp8_scaled.safetensors`, `clip_l.safetensors`, `t5xxl_fp8_e4m3fn_scaled.safetensors`, `ae.safetensors`). Seamless WebP post-processing helper: `scripts/studio/make_cabin_texture.py` (uses ComfyUI's venv with Pillow + NumPy).
+  - **Image-to-3D (organic props / references)**:
+    - **TRELLIS.2-4B** & **TRELLIS-image-large**: `/home/marcos/lab/trellis2/run_trellis2.py` (weights in `/mnt/ai-models/models/trellis2/`).
+    - **TripoSG** + **BiRefNet** background removal: `/home/marcos/lab/triposg/run_triposg.py` and `/home/marcos/lab/triposg/prep_input.py` (weights in `/mnt/ai-models/models/triposg/`).
+- **Shared reference & output directories**:
+  - Reference illustration: `/mnt/ai-models/outputs/inputs/room_reference.jpg`
+  - Raw AI outputs: `/mnt/ai-models/outputs/raw/`
+  - Cleaned `.blend` / `.glb` intermediate files: `/mnt/ai-models/outputs/clean/`
+
 ## Not yet
 
 - The real sky: the stars through the windows are a stand-in shader. origen's sky
