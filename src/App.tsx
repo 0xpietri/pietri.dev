@@ -57,7 +57,9 @@ export function App() {
       {webgl && <ShipHint />}
       <Warp />
       <div className="brand">
-        <h1>pietri.dev</h1>
+        <h1>
+          <img src="/brand/pietri-logo.webp" alt="pietri.dev" className="brand-logo" />
+        </h1>
         <p>{m.brand.tagline}</p>
       </div>
       <BodyCard data={shipSite} />

@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://furniture/monitors.gd" id="1_monitors"]
+[ext_resource type="PackedScene" path="res://assets/monitors/monitors.glb" id="2_glb"]
+
+[node name="Monitors" type="Node3D"]
+script = ExtResource("1_monitors")
+
+[node name="Model" parent="." instance=ExtResource("2_glb")]

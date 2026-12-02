@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://room/room.gd" id="1_room"]
 [ext_resource type="Script" path="res://lights/light_rig.gd" id="2_rig"]
@@ -8,6 +8,7 @@
 [ext_resource type="Shader" path="res://look/space_sky.gdshader" id="6_sky"]
 [ext_resource type="Shader" path="res://look/lofi.gdshader" id="7_lofi"]
 [ext_resource type="PackedScene" path="res://furniture/desk.tscn" id="8_desk"]
+[ext_resource type="PackedScene" path="res://furniture/monitors.tscn" id="9_monitors"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("6_sky")
@@ -58,6 +59,9 @@ script = ExtResource("1_room")
 
 [node name="Desk" parent="Furniture" instance=ExtResource("8_desk")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, -2.93)
+
+[node name="Monitors" parent="Furniture" instance=ExtResource("9_monitors")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.51, 0.76, -3.05)
 
 [node name="Lights" type="Node3D" parent="."]
 script = ExtResource("2_rig")

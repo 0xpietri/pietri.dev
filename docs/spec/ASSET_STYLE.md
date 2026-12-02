@@ -31,6 +31,8 @@ hand-painted lo-fi illustration language without inspecting individual shaders o
 | **Light Casings & Door Hardware** | `studio/textures/metal_paint.webp` (`picture_m = 1.2`) | `[0.532, 0.477, 0.631]` / `0.022` | `color = #3a3352` | `0.50` / `0.40` (door hardware `0.45` / `0.45`) | `inked_box.gdshader` |
 | **Door Shadow Gap** | — | — | `albedo = Color(0.05, 0.04, 0.08)` | `0.95` / `0.0` | `StandardMaterial3D` |
 | **Furniture (Desk)** | `studio/assets/desk/desk_paint.webp` (1024×1024) | `[0.470, 0.467, 0.656]` / `0.030` | `body = #585c82`, `recess = #46496b`, `dark = #241e36` | `0.78` / `0.08` (`ao_strength = 0.65`) | `inked_furniture.gdshader` |
+| **Monitor Rig Hardware** | `studio/assets/monitors/console_metal_{albedo,roughness,normal}.webp` + `monitors_ao.webp` | `[0.724, 0.744, 0.794]` / `0.029` | `metal = #a4aac0`, `anodized = #030306`, `dark = #12111a` | `0.15–0.33` / `0.93` (`anisotropy = 0.72`, `ink_width = 0.0016`) | `brushed_metal.gdshader` |
+| **Center Screen, Brand & Holograms** | `screen_center.webp` (16:9), `pietri_logo.webp`, `holo_left.webp` (9:16), `holo_right_{top,mid,bot}.webp` | — | `logo = #f6f8ff` (`glow = 0.88`), `holo_tint = #7ff8ff`, `brightness = 0.96` / `1.85` / `1.65` | `0.20` (brand) / `0.22` (center glass) | `brand_light.gdshader`, `monitor_screen.gdshader`, `hologram_screen.gdshader`, `hologram_volume.gdshader`, `hologram_beam.gdshader` |
 
 ### Lighting & Lo-Fi Post-Pass (`studio/main.tscn` & `studio/look/lofi.gdshader`)
 

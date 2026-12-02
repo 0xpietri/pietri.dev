@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_surfaces_are_dark_and_alike(room)
 	_joints_are_drawn_in_ink(room, rig)
 	_desk_stands_under_front_window(room, studio)
+	_monitors_sit_centered_over_desk_knee_space(room, studio)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -412,3 +413,224 @@ func _desk_stands_under_front_window(room: Room, studio: Node) -> void:
 	_check(box.position.x > -hw and box.end.x < hw, "desk fits within room width")
 	_check(box.position.z > front_wall_z + 0.02, "desk clears the front low wall and neon bar")
 	_check(left_verts > right_verts * 2, "drawer pedestal is on the left (%d vs %d)" % [left_verts, right_verts])
+
+
+func _mesh_world_aabb(mi: MeshInstance3D) -> AABB:
+	var arrays := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var xf := mi.global_transform
+	var box := AABB(xf * verts[0], Vector3.ZERO)
+	for p in verts:
+		box = box.expand(xf * p)
+	return box
+
+
+## marcos (2026-12-02): unified holographic workstation — compact metallic MSP console centered
+## over the desk knee space, larger ~35" frameless curved 16:9 Pop!_OS display, 1 left 9:16
+## planetary hologram, and 3 stacked right modular holograms with 3D volumetric objects.
+func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> void:
+	var monitors := studio.get_node_or_null("Furniture/Monitors") as Monitors
+	_check(monitors != null, "monitors rig exists under Furniture/Monitors")
+	if monitors == null:
+		return
+
+	var by_name := {}
+	for node in monitors.find_children("*", "MeshInstance3D", true, false):
+		by_name[node.name] = node as MeshInstance3D
+
+	var required := [
+		"Hardware", "ScreenCenter", "ScreenCenterFrame", "BrandBadge", "EmitterGlow",
+		"HoloLeft", "HoloRightTop", "HoloRightMid", "HoloRightBot",
+		"HoloBeam",
+		"HoloVolLeft", "HoloVolRightTop", "HoloVolRightMid", "HoloVolRightBot",
+	]
+	for req in required:
+		_check(by_name.has(req), "monitors has mesh %s" % req)
+	for must_have in ["Hardware", "ScreenCenter", "ScreenCenterFrame", "BrandBadge",
+			"HoloLeft", "HoloRightTop", "HoloRightMid", "HoloRightBot"]:
+		if not by_name.has(must_have):
+			return
+
+	var hw := by_name["Hardware"] as MeshInstance3D
+	var hw_arrays := hw.mesh.surface_get_arrays(0)
+	var hw_verts: PackedVector3Array = hw_arrays[Mesh.ARRAY_VERTEX]
+	var hw_colors: PackedColorArray = hw_arrays[Mesh.ARRAY_COLOR]
+	var hw_uvs: PackedVector2Array = hw_arrays[Mesh.ARRAY_TEX_UV]
+	_check(hw_verts.size() >= 200, "compact console hardware is beveled geometry (%d verts)" % hw_verts.size())
+	_check(hw_colors.size() == hw_verts.size(), "console hardware carries vertex colours")
+	_check(hw_uvs.size() == hw_verts.size(), "console hardware carries UVs for AO")
+	var hw_mat := hw.material_override as ShaderMaterial
+	_check(hw_mat != null and hw_mat.shader.resource_path.ends_with("brushed_metal.gdshader"),
+		"console hardware uses brushed_metal shader")
+	if hw_mat != null:
+		var alb := hw_mat.get_shader_parameter(&"albedo_tex") as Texture2D
+		var rgh := hw_mat.get_shader_parameter(&"roughness_tex") as Texture2D
+		var nrm := hw_mat.get_shader_parameter(&"normal_tex") as Texture2D
+		var ao := hw_mat.get_shader_parameter(&"ao_tex") as Texture2D
+		_check(alb != null and alb.resource_path.ends_with("console_metal_albedo.webp"),
+			"console hardware wears console_metal_albedo.webp")
+		_check(rgh != null and rgh.resource_path.ends_with("console_metal_roughness.webp"),
+			"console hardware uses console_metal_roughness.webp")
+		_check(nrm != null and nrm.resource_path.ends_with("console_metal_normal.webp"),
+			"console hardware uses console_metal_normal.webp")
+		_check(ao != null and ao.resource_path.ends_with("monitors_ao.webp"),
+			"console hardware uses monitors_ao.webp")
+		_check(float(hw_mat.get_shader_parameter(&"metallic")) >= 0.85,
+			"console hardware has brushed metallic finish")
+
+	var hw_box := _mesh_world_aabb(hw)
+	_check(absf(hw_box.position.y - 0.76) < 0.01,
+		"console rests flush on desk (y=%.3f)" % hw_box.position.y)
+	_check(hw_box.size.x >= 0.22 and hw_box.size.x <= 0.32,
+		"console projector bar is compact (width=%.3f m)" % hw_box.size.x)
+	_check(hw_box.position.z < -3.08,
+		"console sits further back on desk (z_min=%.3f)" % hw_box.position.z)
+	_check(absf((hw_box.position.x + hw_box.end.x) * 0.5 - 0.51) < 0.02,
+		"console is centered over desk knee space")
+
+	var badge := by_name["BrandBadge"] as MeshInstance3D
+	var badge_mat := badge.material_override as ShaderMaterial
+	_check(badge_mat != null and badge_mat.shader.resource_path.ends_with("brand_light.gdshader"),
+		"BrandBadge uses brand_light shader")
+	if badge_mat != null:
+		var ltex := badge_mat.get_shader_parameter(&"logo_tex") as Texture2D
+		_check(ltex != null and ltex.resource_path.ends_with("pietri_logo.webp"),
+			"BrandBadge wears pietri_logo.webp")
+		var ge := float(badge_mat.get_shader_parameter(&"glow_energy"))
+		_check(ge >= 0.7 and ge <= 1.15,
+			"BrandBadge emits crisp soft-white light without bloom washout")
+
+	var logo_light := monitors.get_node_or_null("LogoLight") as OmniLight3D
+	_check(logo_light != null, "Monitors/LogoLight exists")
+	if logo_light != null:
+		_check(logo_light.light_energy > 0.0, "LogoLight casts real light onto console front and desk")
+		_check(logo_light.global_position.z > hw_box.end.z,
+			"LogoLight sits cleanly in front of console front face")
+		_check(absf(logo_light.light_color.r - logo_light.light_color.g) < 0.08
+			and absf(logo_light.light_color.b - logo_light.light_color.r) < 0.08,
+			"LogoLight color is soft neutral white")
+
+	var scr_frame := by_name["ScreenCenterFrame"] as MeshInstance3D
+	var scr_frame_mat := scr_frame.material_override as ShaderMaterial
+	_check(scr_frame_mat != null and scr_frame_mat.shader.resource_path.ends_with("hologram_screen.gdshader")
+		and is_zero_approx(float(scr_frame_mat.get_shader_parameter(&"base_opacity"))),
+		"ScreenCenterFrame draws thin holographic perimeter with transparent center")
+	var scr_frame_box := _mesh_world_aabb(scr_frame)
+
+	# ScreenCenter: larger ~35" frameless 16:9 curved display, swappable texture.
+	var scr := by_name["ScreenCenter"] as MeshInstance3D
+	var scr_mat := scr.material_override as ShaderMaterial
+	_check(scr_mat != null and scr_mat.shader.resource_path.ends_with("monitor_screen.gdshader"),
+		"ScreenCenter uses monitor_screen shader")
+	if scr_mat != null:
+		var stex := scr_mat.get_shader_parameter(&"screen_tex") as Texture2D
+		_check(stex != null and stex.resource_path.ends_with("screen_center.webp"),
+			"ScreenCenter displays screen_center.webp by default")
+		var swap_tex := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
+		monitors.set_center_texture(swap_tex)
+		_check(scr_mat.get_shader_parameter(&"screen_tex") == swap_tex,
+			"set_center_texture swaps ScreenCenter shader texture")
+		monitors.set_center_texture(null)
+
+	var scr_verts: PackedVector3Array = scr.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var scr_xf := scr.global_transform
+	var scr_box := _mesh_world_aabb(scr)
+	var scr_min_z := INF
+	var scr_max_z := -INF
+	for p in scr_verts:
+		var wp := scr_xf * p
+		scr_min_z = minf(scr_min_z, wp.z)
+		scr_max_z = maxf(scr_max_z, wp.z)
+	var scr_aspect := scr_box.size.x / scr_box.size.y
+	var curve_depth := scr_max_z - scr_min_z
+	_check(scr_box.size.x >= 0.74, "ScreenCenter is larger ~35-inch display (width=%.3f m)" % scr_box.size.x)
+	_check(scr_aspect >= 1.70 and scr_aspect <= 1.85,
+		"ScreenCenter is ~16:9 (aspect=%.3f)" % scr_aspect)
+	_check(curve_depth >= 0.020 and curve_depth <= 0.050,
+		"ScreenCenter has subtle curvature (depth=%.3f m)" % curve_depth)
+	_check(absf((scr_box.position.x + scr_box.end.x) * 0.5 - 0.51) < 0.01,
+		"ScreenCenter X aligns with knee space center")
+
+	# Left 9:16 hologram + 3 stacked right modular holograms with air gaps.
+	var hl := by_name["HoloLeft"] as MeshInstance3D
+	var hrt := by_name["HoloRightTop"] as MeshInstance3D
+	var hrm := by_name["HoloRightMid"] as MeshInstance3D
+	var hrb := by_name["HoloRightBot"] as MeshInstance3D
+	var hl_box := _mesh_world_aabb(hl)
+	var hrt_box := _mesh_world_aabb(hrt)
+	var hrm_box := _mesh_world_aabb(hrm)
+	var hrb_box := _mesh_world_aabb(hrb)
+
+	for pair in [["HoloLeft", hl, hl_box], ["HoloRightTop", hrt, hrt_box],
+			["HoloRightMid", hrm, hrm_box], ["HoloRightBot", hrb, hrb_box]]:
+		var hname: String = pair[0]
+		var hmi: MeshInstance3D = pair[1]
+		var hbox: AABB = pair[2]
+		var hmat := hmi.material_override as ShaderMaterial
+		_check(hmat != null and hmat.shader.resource_path.ends_with("hologram_screen.gdshader"),
+			"%s uses hologram_screen shader" % hname)
+		if hmat != null:
+			_check(not hmat.shader.code.contains("max(tex.a, lum)"),
+				"%s shader drives content mask strictly from tex.a" % hname)
+		_check(hbox.position.y >= 0.90,
+			"%s sits cleanly above WallBarFront sightline (y_min=%.3f)" % [hname, hbox.position.y])
+
+	var hl_diag_w := Vector2(hl_box.size.x, hl_box.size.z).length()
+	var hl_aspect := hl_diag_w / hl_box.size.y
+	_check(hl_aspect >= 0.54 and hl_aspect <= 0.59,
+		"HoloLeft has 9:16 vertical aspect (%.3f)" % hl_aspect)
+
+	var gap_top_mid := hrt_box.position.y - hrm_box.end.y
+	var gap_mid_bot := hrm_box.position.y - hrb_box.end.y
+	_check(gap_top_mid > 0.01 and gap_mid_bot > 0.01,
+		"right modules stack with crisp air gaps (%.3f m, %.3f m)" % [gap_top_mid, gap_mid_bot])
+
+	_check(absf(hl_box.position.y - scr_frame_box.position.y) < 0.005
+		and absf(hl_box.end.y - scr_frame_box.end.y) < 0.005
+		and absf(hl_box.position.y - hrb_box.position.y) < 0.005
+		and absf(hl_box.end.y - hrt_box.end.y) < 0.005,
+		"all 3 wings align at exact same bottom and top height")
+
+	var hl_cx := (hl_box.position.x + hl_box.end.x) * 0.5
+	var hr_cx := (hrt_box.position.x + hrt_box.end.x) * 0.5
+	_check(absf((hl_cx + hr_cx) * 0.5 - 0.51) < 0.01,
+		"left and right wings are symmetric around knee space center (%.3f, %.3f)" % [hl_cx, hr_cx])
+
+	# Verify swappable hologram texture API.
+	var holo_swap := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGBA8))
+	monitors.set_holo_texture(&"left", holo_swap)
+	_check((hl.material_override as ShaderMaterial).get_shader_parameter(&"screen_tex") == holo_swap,
+		"set_holo_texture swaps HoloLeft shader texture")
+	monitors.set_holo_texture(&"left", null)
+
+	# Verify all 4 volumetric 3D hologram meshes carry vertex colors, real depth, and volume shader.
+	for vname in ["HoloVolLeft", "HoloVolRightTop", "HoloVolRightMid", "HoloVolRightBot"]:
+		var vmi := by_name[vname] as MeshInstance3D
+		var varr := vmi.mesh.surface_get_arrays(0)
+		var vverts: PackedVector3Array = varr[Mesh.ARRAY_VERTEX]
+		var vcols: PackedColorArray = varr[Mesh.ARRAY_COLOR]
+		_check(vcols.size() == vverts.size() and vverts.size() > 20,
+			"%s carries 3D geometry and vertex colours" % vname)
+		var vmat := vmi.material_override as ShaderMaterial
+		_check(vmat != null and vmat.shader.resource_path.ends_with("hologram_volume.gdshader"),
+			"%s uses hologram_volume shader" % vname)
+		var vbox := _mesh_world_aabb(vmi)
+		_check(vbox.size.z >= 0.008, "%s has real 3D depth (%.3f m)" % [vname, vbox.size.z])
+
+	# Rig fits within desk width and clears slanted front window.
+	_check(hl_box.position.x > -0.625 and hrt_box.end.x < 1.225,
+		"entire monitor rig fits inside desk X bounds [%.3f, %.3f]" % [hl_box.position.x, hrt_box.end.x])
+
+	var fb := room.bay(&"front")
+	var sill_z: float = -room.size.z * 0.5 - fb.out
+	var min_clearance := INF
+	for mname in required:
+		var mi := by_name[mname] as MeshInstance3D
+		var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var xf := mi.global_transform
+		for p in verts:
+			var wp := xf * p
+			var glass_z: float = sill_z + maxf(wp.y - fb.sill, 0.0) * tan(fb.tilt)
+			min_clearance = minf(min_clearance, wp.z - glass_z)
+	_check(min_clearance >= 0.05,
+		"all monitor meshes clear the slanted front window (min clearance=%.3f m)" % min_clearance)
