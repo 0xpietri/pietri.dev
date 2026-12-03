@@ -70,13 +70,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.06, 0.76, -4.05)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.383)
 
 [node name="BarStoolLeft" parent="Furniture" instance=ExtResource("11_stool")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.2, 0, 2.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 0, 3.38)
 
 [node name="BarStoolRight" parent="Furniture" instance=ExtResource("11_stool")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.45, 0, 2.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.62, 0, 3.38)
 
 [node name="Hydroponics" parent="Furniture" instance=ExtResource("12_hydro")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.0, 0, 2.4)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.0, 0, 2.696)
 
 [node name="Lights" type="Node3D" parent="."]
 script = ExtResource("2_rig")

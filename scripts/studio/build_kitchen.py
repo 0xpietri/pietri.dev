@@ -584,8 +584,9 @@ def build_cabinet_body() -> bpy.types.Object:
             recess_axis_face(fr, fz, Vector((0.0, 1.0, 0.0)), 0.022, 0.022, 0.004, recess_zone=0.5)
         parts.append((fr, fz, 0.004))
 
-    # 0. Continuous recessed floating belly across fridge + counter + pecera (18 cm air below).
-    add_box(-2.960, 2.430, 0.045, 0.555, 0.180, 0.215, zone=1.0, bw=0.004)
+    # 0. Continuous recessed floating belly ONLY under fridge + main counter (bx <= 0.395);
+    # the vacated pecera bay (+0.400..+2.376) stays completely open beneath the fold-up desayunador.
+    add_box(-2.960, 0.395, 0.045, 0.555, 0.180, 0.215, zone=1.0, bw=0.004)
 
     # 1. Tall floating fridge on right (-X: bx in [-2.980, -2.350], bz in [0.180, 2.000]).
     # Lower deep carcase up to sill (bz in [0.215, 1.050]).
@@ -628,33 +629,28 @@ def build_cabinet_body() -> bpy.types.Object:
     bmesh.ops.recalc_face_normals(dcav, faces=dcav.faces)
     parts.append((dcav, dcz, 0.0005))
 
-    # 3. Panoramic floating pecera cradle (bx in [+0.400, +2.450], bz in [0.215, 1.044]).
-    add_box(0.400, 2.450, 0.015, 0.640, 0.215, 0.340, zone=0.0)
-    add_front(0.440, 1.425, 0.220, 0.334, y1=0.644)
-    add_front(1.435, 2.442, 0.220, 0.334, y1=0.644)
-    # Lower opaque partition ONLY below counter top (bz <= 0.898) so 0.90..1.05 is clear glass!
-    add_box(0.400, 0.412, 0.015, 0.640, 0.340, 0.898, zone=1.0)
-    # Opaque dark aquarium rear backing wall.
-    add_box(0.412, 2.435, 0.015, 0.048, 0.340, 1.044, zone=1.0)
+    # 3. Slim dark underside stiffening frame + wall-hinge rail beneath the fold-up desayunador.
+    add_box(0.415, 2.365, 0.015, 0.048, 0.955, 0.990, zone=1.0, bw=0.003)
+    for rx in (0.640, 1.380, 2.120):
+        add_box(rx - 0.018, rx + 0.018, 0.048, 0.585, 0.968, 0.990, zone=1.0, bw=0.002)
 
-    # 4. Ceiling-integrated symmetric upper hydroponic bay (bx in [-2.980, +2.980], bz in [2.430, 3.200]).
-    # Front plane at by = 0.875 (world_z = 3.508, clearing Hydroponics z=3.500).
+    # 4. Ceiling-integrated symmetric upper hydroponic bay (bx in [-2.980, +3.000], bz in [2.430, 3.200]).
+    # Front plane at by = 0.875 (world_z = 3.508, open on +X to join Hydroponics L-bay flush at z=3.508).
     uf = 0.875
     ul = 0.830
     # 4a. Top canopy flush against ceiling (bz in [3.015, 3.200]): header, front lip, recessed soffit.
-    add_slanted(-2.980, 2.980, by_wall(3.050) + 0.012, by_wall(3.200) + 0.012, uf, 3.050, 3.200, zone=1.0)
-    add_box(-2.980, 2.980, ul, uf, 3.015, 3.050, zone=1.0)
-    add_slanted(-2.935, 2.935, by_wall(3.015) + 0.012, by_wall(3.050) + 0.012, ul, 3.015, 3.050, zone=0.5)
+    add_slanted(-2.980, 3.000, by_wall(3.050) + 0.012, by_wall(3.200) + 0.012, uf, 3.050, 3.200, zone=1.0)
+    add_box(-2.980, 3.000, ul, uf, 3.015, 3.050, zone=1.0)
+    add_slanted(-2.935, 3.000, by_wall(3.015) + 0.012, by_wall(3.050) + 0.012, ul, 3.015, 3.050, zone=0.5)
     # 4b. Bottom floating shelf — exact symmetric mirror of top canopy (bz in [2.430, 2.615], ZERO brackets below!).
-    add_slanted(-2.980, 2.980, by_wall(2.430) + 0.012, by_wall(2.580) + 0.012, uf, 2.430, 2.580, zone=1.0)
-    add_box(-2.980, 2.980, ul, uf, 2.580, 2.615, zone=1.0)
-    add_slanted(-2.935, 2.935, by_wall(2.580) + 0.012, by_wall(2.615) + 0.012, ul, 2.580, 2.615, zone=0.5)
-    # 4c. Outer side framing pillars connecting top canopy & bottom floating shelf at both walls.
-    for x0, x1 in ((-2.980, -2.935), (2.935, 2.980)):
-        add_slanted(x0, x1, by_wall(2.580) + 0.012, by_wall(3.050) + 0.012, uf, 2.580, 3.050, zone=1.0)
+    add_slanted(-2.980, 3.000, by_wall(2.430) + 0.012, by_wall(2.580) + 0.012, uf, 2.430, 2.580, zone=1.0)
+    add_box(-2.980, 3.000, ul, uf, 2.580, 2.615, zone=1.0)
+    add_slanted(-2.935, 3.000, by_wall(2.580) + 0.012, by_wall(2.615) + 0.012, ul, 2.580, 2.615, zone=0.5)
+    # 4c. Outer side framing pillar ONLY on -X wall (the +X end opens into Hydroponics L-extension).
+    add_slanted(-2.980, -2.935, by_wall(2.580) + 0.012, by_wall(3.050) + 0.012, uf, 2.580, 3.050, zone=1.0)
     # 4d. Recessed dark backing panel behind the upper bay (bz in [2.615, 3.015]).
     add_slanted(
-        -2.935, 2.935,
+        -2.935, 3.000,
         by_wall(2.615) + 0.012, by_wall(3.015) + 0.012,
         by_wall(2.615) + 0.028,
         2.615, 3.015,
@@ -680,28 +676,19 @@ def build_countertop() -> bpy.types.Object:
     )
     parts.append((main_top, mtz, BEVEL_WIDTH))
 
-    # 2. Stretched cantilevered desayunador wing (bx in [+0.400, +1.250], by in [0.660, 2.499], bz in [0.990, 1.050]).
-    # Meets the pecera flush at by = 0.660 and aligns world_z = 1.884 m (midpoint with hydroponics).
-    wing, wz = make_rounded_wing_bm(
-        x0=0.400,
-        x1=1.250,
-        y0=0.660,
-        y1=2.499,
-        radius=0.140,
-        z0=0.990,
-        z1=1.050,
-        arc_segs=12,
-        zone=0.0,
-    )
-    parts.append((wing, wz, BEVEL_WIDTH))
+    # 2. Relocated fold-up desayunador bar (bx in [+0.400, +2.376], by in [0.015, 0.660], bz in [0.990, 1.050]).
+    # Occupies the vacated pecera bay at stepped bar height and counter depth, open underneath for stools & corner drawers.
+    bar_top, btz = make_box_bm(0.400, 2.376, 0.015, 0.660, 0.990, 1.050, zone=0.0)
+    parts.append((bar_top, btz, BEVEL_WIDTH))
 
     # 3. Empty satin hydroponic NFT trough inside the upper bay's lower recessed deck (bz in [2.615, 2.690]).
-    trough_body, tbz = make_box_bm(-2.840, 2.840, 0.608, 0.822, 2.615, 2.685, zone=0.0)
+    # Extends to bx = +2.905 to miter cleanly with Hydroponics' top L-bay trough at wz = 3.561.
+    trough_body, tbz = make_box_bm(-2.840, 2.905, 0.608, 0.822, 2.615, 2.685, zone=0.0)
     parts.append((trough_body, tbz, 0.004))
-    trough_deck, tdz = make_box_bm(-2.815, 2.815, 0.610, 0.808, 2.678, 2.690, zone=1.0)
+    trough_deck, tdz = make_box_bm(-2.815, 2.890, 0.610, 0.808, 2.678, 2.690, zone=1.0)
     parts.append((trough_deck, tdz, 0.003))
     for i in range(28):
-        cx = -2.64 + i * (5.28 / 27.0)
+        cx = -2.64 + i * (5.36 / 27.0)
         pot_ring, prz = make_ring_bm(cx, 0.710, 2.688, 2.696, 0.025, 0.037, segs=18, zone=1.0)
         parts.append((pot_ring, prz, 0.0015))
 
@@ -716,28 +703,12 @@ def build_brushed_metal() -> bpy.types.Object:
         bm, zl = make_box_bm(x0, x1, y0, y1, z0, z1, zone=zone)
         parts.append((bm, zl, bw))
 
-    # 1. Two tapered cantilever keel ribs + cross-beam under stretched desayunador wing.
-    add_box(0.400, 1.250, 0.610, 0.660, 0.940, 0.990, zone=0.8)
-    for rx in (0.560, 1.090):
-        bm = bmesh.new()
-        zl = bm.faces.layers.float.new("zone")
-        x0, x1 = rx - 0.018, rx + 0.018
-        y0, y1 = 0.645, 2.315
-        z_top, z_b0, z_b1 = 0.990, 0.905, 0.968
-        verts = [
-            bm.verts.new((x0, y0, z_b0)), bm.verts.new((x1, y0, z_b0)),
-            bm.verts.new((x1, y1, z_b1)), bm.verts.new((x0, y1, z_b1)),
-            bm.verts.new((x0, y0, z_top)), bm.verts.new((x1, y0, z_top)),
-            bm.verts.new((x1, y1, z_top)), bm.verts.new((x0, y1, z_top)),
-        ]
-        for idxs in [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (0, 4, 7, 3), (1, 2, 6, 5)]:
-            f = bm.faces.new([verts[i] for i in idxs])
-            f[zl] = 0.0
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        parts.append((bm, zl, SMALL_BEVEL_WIDTH))
+    # 1. Brushed-titanium stepped riser bracket + rear pivot rail under fold-up desayunador.
+    add_box(0.400, 0.418, 0.018, 0.140, 0.900, 0.990, zone=0.8)
+    add_box(0.400, 2.374, 0.015, 0.042, 0.946, 0.960, zone=0.8)
 
-    # 2. Rear wall-anchor brackets under floating belly.
-    for bx in (-2.65, -1.75, -0.35, 0.85, 1.95):
+    # 2. Rear wall-anchor brackets under floating main counter & fridge belly.
+    for bx in (-2.65, -1.75, -0.35):
         add_box(bx - 0.032, bx + 0.032, 0.015, 0.210, 0.175, 0.215, zone=0.8)
 
     # 3. Fridge horizontal gola channels & vertical edge handle.
@@ -823,25 +794,16 @@ def build_brushed_metal() -> bpy.types.Object:
     for sx in (-1.890, -1.610):
         add_box(sx - 0.008, sx + 0.008, 0.633, 0.644, 0.731, 0.741, zone=0.8, bw=0.001)
 
-    # 8. Panoramic Pecera brushed-titanium perimeter frame + glass-seating gasket at bx = 0.405 + flush lid bezel.
-    add_box(0.400, 2.450, 0.630, 0.660, 0.334, 0.352, zone=0.8, bw=0.0015)
-    add_box(0.398, 0.414, 0.040, 0.648, 0.896, 0.906, zone=0.8, bw=0.0015)
-    add_box(2.415, 2.450, 0.015, 0.660, 0.340, 1.044, zone=0.8, bw=0.0015)
-    lid_rim, lrz = make_slab_with_hole_bm(
-        (0.400, 0.426, 2.424, 2.450),
-        (0.015, 0.041, 0.634, 0.660),
-        1.042,
-        1.050,
-        zone=0.0,
-    )
-    parts.append((lid_rim, lrz, 0.0015))
-    for cz in (0.48, 0.88):
-        add_box(2.450, 2.468, 0.18, 0.24, cz - 0.018, cz + 0.018, zone=0.8, bw=0.0012)
+    # 8. Small brushed-titanium flip-up hinges along rear wall seam of fold-up desayunador (visagras chiquitas).
+    for hx in (0.640, 1.380, 2.120):
+        # Wall-side hinge plate + raised barrel knuckle + top bar strap leaf.
+        add_box(hx - 0.044, hx + 0.044, 0.018, 0.032, 0.962, 1.054, zone=0.8, bw=0.0012)
+        add_box(hx - 0.042, hx + 0.042, 0.032, 0.088, 1.049, 1.057, zone=0.0, bw=0.0012)
+        add_box(hx - 0.046, hx + 0.046, 0.020, 0.038, 1.046, 1.063, zone=0.8, bw=0.0024)
 
-    # 9. Recessed grow-light bar housing inside the upper bay's top canopy soffit (matches Hydroponics canopy).
-    add_box(-2.820, 2.820, 0.742, 0.808, 2.998, 3.015, zone=0.8, bw=0.0015)
-    for ex0, ex1 in ((-2.845, -2.815), (2.815, 2.845)):
-        add_box(ex0, ex1, 0.736, 0.814, 2.988, 3.015, zone=0.8, bw=0.0015)
+    # 9. Recessed grow-light bar housing inside the upper bay's top canopy soffit (miters flush with Hydroponics at wz=3.575).
+    add_box(-2.820, 2.798, 0.742, 0.808, 2.998, 3.015, zone=0.8, bw=0.0015)
+    add_box(-2.845, -2.815, 0.736, 0.814, 2.988, 3.015, zone=0.8, bw=0.0015)
 
     return assemble_parts("BrushedMetal", parts)
 
@@ -863,10 +825,11 @@ def build_glass_appliances() -> bpy.types.Object:
 
 
 def build_glow_cyan() -> bpy.types.Object:
-    """Under-belly float LED, curved desayunador wing LED, appliance hairlines, fridge chill bar."""
+    """Under-belly float LED, fold-up desayunador underside LED hairline, appliance hairlines, fridge chill bar."""
     bm = bmesh.new()
     strips = [
-        (-2.940, 2.410, 0.538, 0.556, 0.178, 0.183),
+        (-2.940, 0.380, 0.538, 0.556, 0.178, 0.183),
+        (0.430, 2.345, 0.632, 0.648, 0.985, 0.990),
         (-2.940, -2.380, 0.620, 0.628, 1.052, 1.058),
         (-0.010, 0.360, 0.620, 0.628, 0.843, 0.848),
         (-1.820, -1.680, 0.634, 0.638, 0.805, 0.812),
@@ -876,18 +839,6 @@ def build_glow_cyan() -> bpy.types.Object:
         append_bmesh(bm, sub, with_col=False)
         sub.free()
 
-    add_u_strip_rounded(
-        bm,
-        x0=0.428,
-        x1=1.222,
-        y_start=0.665,
-        y_end=2.471,
-        radius=0.112,
-        width=0.014,
-        z0=0.986,
-        z1=0.991,
-        arc_segs=12,
-    )
     add_flat_ring(bm, -0.350, 0.148, 0.901, 0.020, 0.025, segs=32, thickness=0.0025)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return create_mesh_object("GlowCyan", bm, ensure_col=False)
@@ -905,259 +856,14 @@ def build_glow_pink() -> bpy.types.Object:
     return create_mesh_object("GlowPink", bm, ensure_col=False)
 
 
-# --- Panoramic Pecera: Glass (Front, Top Lid, Counter Divider), Water, Lighting & Aquascape ---
-
-
-def build_tank_glass() -> bpy.types.Object:
-    """Low-iron front pane + clear -X counter-to-pecera divider pane + flush glass top lid."""
-    bm = bmesh.new()
-    for box in [
-        # Front viewing pane (bx in [0.405, 2.415], bz in [0.352, 1.042]).
-        (0.405, 2.415, 0.643, 0.649, 0.352, 1.042),
-        # Clear -X divider pane between sink countertop and pecera (bx = 0.405, bz in [0.902, 1.042]).
-        (0.402, 0.408, 0.048, 0.646, 0.902, 1.042),
-        # Flush glass top lid inside titanium bezel at bz = 1.050.
-        (0.426, 2.424, 0.041, 0.634, 1.045, 1.049),
-    ]:
-        sub, _ = make_box_bm(*box)
-        append_bmesh(bm, sub, with_col=False)
-        sub.free()
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return create_mesh_object("TankGlass", bm, ensure_col=False)
-
-
-def build_tank_water() -> bpy.types.Object:
-    """Subdivided horizontal animated water surface inside the panoramic pecera."""
-    bm = bmesh.new()
-    nx, ny = 36, 10
-    x0, x1 = 0.415, 2.413
-    y0, y1 = 0.050, 0.640
-    z = 0.985
-    grid = [
-        [bm.verts.new((x0 + (x1 - x0) * (i / nx), y0 + (y1 - y0) * (j / ny), z)) for i in range(nx + 1)]
-        for j in range(ny + 1)
-    ]
-    for j in range(ny):
-        for i in range(nx):
-            bm.faces.new([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return create_mesh_object("TankWater", bm, ensure_col=False)
-
-
-def build_glow_bars() -> tuple[bpy.types.Object, bpy.types.Object]:
-    """Aquarium internal top LED bar + recessed canopy grow-light bar."""
-    t_bm = bmesh.new()
-    sub, _ = make_box_bm(0.46, 2.38, 0.055, 0.080, 1.018, 1.028)
-    append_bmesh(t_bm, sub, with_col=False)
-    sub.free()
-    bmesh.ops.recalc_face_normals(t_bm, faces=t_bm.faces)
-    tank_light = create_mesh_object("TankLight", t_bm, ensure_col=False)
-
+def build_upper_grow_light() -> bpy.types.Object:
+    """Recessed canopy grow-light bar inside the upper hydroponic shelf."""
     u_bm = bmesh.new()
-    sub2, _ = make_box_bm(-2.800, 2.800, 0.752, 0.798, 2.990, 2.998)
+    sub2, _ = make_box_bm(-2.800, 2.788, 0.752, 0.798, 2.990, 2.998)
     append_bmesh(u_bm, sub2, with_col=False)
     sub2.free()
     bmesh.ops.recalc_face_normals(u_bm, faces=u_bm.faces)
-    upper_light = create_mesh_object("UpperGrowLight", u_bm, ensure_col=False)
-    return tank_light, upper_light
-
-
-def build_aquascape() -> bpy.types.Object:
-    """River-pebble gravel bed and 9 mossy river boulders inside the panoramic pecera."""
-    rng = random.Random(101)
-    bm = bmesh.new()
-    col = bm.loops.layers.float_color.new("Col")
-
-    nx, ny = 44, 14
-    x0, x1 = 0.415, 2.410
-    y0, y1 = 0.052, 0.635
-    sand_lo = hex_lin("#7d857e")
-    sand_hi = hex_lin("#b2b7ac")
-    sand_moss = hex_lin("#6c7d5c")
-
-    grid = []
-    v_cols: dict[bmesh.types.BMVert, tuple[float, float, float, float]] = {}
-    for j in range(ny + 1):
-        ty = j / ny
-        by = y0 + (y1 - y0) * ty
-        row = []
-        for i in range(nx + 1):
-            bx = x0 + (x1 - x0) * (i / nx)
-            dune = 0.012 * math.sin(bx * 4.5 + 0.8) + 0.006 * math.cos(bx * 11.0 - ty * 3.0)
-            bz = 0.354 + (1.0 - ty) * 0.034 + dune + rng.uniform(-0.0025, 0.0025)
-            v = bm.verts.new((bx, by, bz))
-            row.append(v)
-            c = lerp_rgb(sand_lo, sand_hi, rng.uniform(0.15, 0.90))
-            if ty < 0.35 and rng.random() < 0.35:
-                c = lerp_rgb(c, sand_moss, 0.35)
-            v_cols[v] = (c[0], c[1], c[2], 1.0)
-        grid.append(row)
-
-    for j in range(ny):
-        for i in range(nx):
-            f = bm.faces.new([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]])
-            for l in f.loops:
-                l[col] = v_cols[l.vert]
-
-    stone_dark = hex_lin("#3a433d")
-    stone_mid = hex_lin("#56615a")
-    stone_moss = hex_lin("#4f7640")
-    rocks = [
-        (0.66, 0.18, 0.382, (0.14, 0.095, 0.115), 0.3),
-        (0.84, 0.25, 0.374, (0.09, 0.070, 0.075), -0.5),
-        (1.16, 0.16, 0.384, (0.12, 0.075, 0.088), 0.2),
-        (1.48, 0.17, 0.384, (0.11, 0.070, 0.078), -0.25),
-        (1.86, 0.18, 0.384, (0.16, 0.095, 0.125), 0.4),
-        (2.06, 0.24, 0.374, (0.10, 0.070, 0.078), -0.6),
-        (2.26, 0.20, 0.378, (0.08, 0.060, 0.065), 0.7),
-        (1.68, 0.22, 0.376, (0.075, 0.055, 0.058), 0.8),
-        (0.98, 0.14, 0.386, (0.10, 0.068, 0.075), -0.3),
-    ]
-    for rx, ry, rz, radii, yaw in rocks:
-        ret = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
-        rverts = ret["verts"]
-        cy, sy = math.cos(yaw), math.sin(yaw)
-        for v in rverts:
-            p = v.co
-            n_val = 0.84 + 0.22 * math.sin(p.x * 3.1 + rx * 7.0) * math.cos(p.z * 2.7 + ry * 5.0)
-            lx = p.x * radii[0] * n_val
-            ly = p.y * radii[1] * n_val
-            lz = max(-0.25, p.z) * radii[2] * n_val
-            wx = rx + lx * cy - ly * sy
-            wy = ry + lx * sy + ly * cy
-            wz = rz + lz * 0.85
-            v.co = (wx, wy, wz)
-            t_top = max(0.0, min(1.0, (wz - rz) / max(radii[2], 0.01)))
-            rc = lerp_rgb(stone_dark, stone_mid, t_top * 0.8 + rng.uniform(0.0, 0.2))
-            if t_top > 0.45:
-                rc = lerp_rgb(rc, stone_moss, (t_top - 0.45) * 1.15)
-            v_cols[v] = (rc[0], rc[1], rc[2], 1.0)
-        for v in rverts:
-            for f in v.link_faces:
-                for l in f.loops:
-                    if l.vert in v_cols:
-                        l[col] = v_cols[l.vert]
-
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return create_mesh_object("Aquascape", bm, ensure_col=True)
-
-
-def build_fish_mesh(
-    name: str,
-    length: float,
-    height: float,
-    width: float,
-    primary_hex: str,
-    belly_hex: str,
-    accent_hex: str,
-    calico: bool = False,
-) -> bpy.types.Object:
-    """Sculpt a streamlined swimming fish centered at (0,0,0), nose at Godot +Z, tail at Godot -Z."""
-    bm = bmesh.new()
-    col = bm.loops.layers.float_color.new("Col")
-
-    c_pri = hex_lin(primary_hex)
-    c_bel = hex_lin(belly_hex)
-    c_acc = hex_lin(accent_hex)
-    c_eye = hex_lin("#100c18")
-
-    z_nose = length * 0.50
-    z_ped = -length * 0.30
-    n_len, n_rad = 12, 12
-    rings, ring_colors = [], []
-
-    for i in range(n_len + 1):
-        t = i / n_len
-        lz = z_nose + (z_ped - z_nose) * t
-        if t < 0.30:
-            env = math.sin((t / 0.30) * math.pi * 0.5) ** 0.72
-        else:
-            u = (t - 0.30) / 0.70
-            env = (math.cos(u * math.pi * 0.42) ** 1.15) * 0.90 + 0.12
-        rx = width * 0.5 * max(0.06, env)
-        ry = height * 0.5 * max(0.10, env)
-        ring, rcols = [], []
-        for s in range(n_rad):
-            a = 2.0 * math.pi * s / n_rad
-            ring.append(bm.verts.new(g2b(math.cos(a) * rx, math.sin(a) * ry, lz)))
-            vy_norm = math.sin(a)
-            base_c = lerp_rgb(c_bel, c_pri, max(0.0, min(1.0, vy_norm * 0.55 + 0.52)))
-            if calico and (0.28 < t < 0.48 or 0.68 < t < 0.84) and vy_norm > -0.15:
-                base_c = lerp_rgb(base_c, c_acc, 0.85)
-            elif not calico and t > 0.62:
-                base_c = lerp_rgb(base_c, c_acc, (t - 0.62) * 1.8)
-            rcols.append((base_c[0], base_c[1], base_c[2], 1.0))
-        rings.append(ring)
-        ring_colors.append(rcols)
-
-    nose_v = bm.verts.new(g2b(0.0, 0.0, z_nose + length * 0.015))
-    tail_v = bm.verts.new(g2b(0.0, 0.0, z_ped - 0.002))
-    for s in range(n_rad):
-        s1 = (s + 1) % n_rad
-        f = bm.faces.new([nose_v, rings[0][s1], rings[0][s]])
-        for l in f.loops:
-            l[col] = ring_colors[0][s]
-    for i in range(n_len):
-        for s in range(n_rad):
-            s1 = (s + 1) % n_rad
-            f = bm.faces.new([rings[i][s], rings[i][s1], rings[i + 1][s1], rings[i + 1][s]])
-            f.loops[0][col] = ring_colors[i][s]
-            f.loops[1][col] = ring_colors[i][s1]
-            f.loops[2][col] = ring_colors[i + 1][s1]
-            f.loops[3][col] = ring_colors[i + 1][s]
-    for s in range(n_rad):
-        s1 = (s + 1) % n_rad
-        f = bm.faces.new([rings[-1][s], rings[-1][s1], tail_v])
-        for l in f.loops:
-            l[col] = ring_colors[-1][s]
-
-    fin_c = (c_acc[0], c_acc[1], c_acc[2], 1.0)
-    tail_pts = [
-        (0.0, height * 0.10, z_ped),
-        (0.0, height * 0.52, -length * 0.56),
-        (0.0, 0.0, -length * 0.45),
-        (0.0, -height * 0.50, -length * 0.56),
-        (0.0, -height * 0.10, z_ped),
-    ]
-    tv = [bm.verts.new(g2b(*p)) for p in tail_pts]
-    for tri in ((0, 1, 2), (0, 2, 4), (4, 2, 3)):
-        f = bm.faces.new([tv[tri[0]], tv[tri[1]], tv[tri[2]]])
-        for l in f.loops:
-            l[col] = fin_c
-
-    dv = [
-        bm.verts.new(g2b(0.0, height * 0.40, length * 0.14)),
-        bm.verts.new(g2b(0.0, height * 0.82, length * 0.02)),
-        bm.verts.new(g2b(0.0, height * 0.68, -length * 0.14)),
-        bm.verts.new(g2b(0.0, height * 0.28, -length * 0.12)),
-    ]
-    f = bm.faces.new(dv)
-    for l in f.loops:
-        l[col] = fin_c
-
-    for sx in (-1.0, 1.0):
-        pv = [
-            bm.verts.new(g2b(sx * width * 0.42, -height * 0.12, length * 0.22)),
-            bm.verts.new(g2b(sx * width * 1.15, -height * 0.26, length * 0.06)),
-            bm.verts.new(g2b(sx * width * 0.85, -height * 0.24, -length * 0.02)),
-            bm.verts.new(g2b(sx * width * 0.42, -height * 0.18, length * 0.10)),
-        ]
-        f = bm.faces.new(pv)
-        for l in f.loops:
-            l[col] = fin_c
-
-    eye_r = height * 0.09
-    for sx in (-1.0, 1.0):
-        ret = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=eye_r)
-        for v in ret["verts"]:
-            v.co = g2b(sx * width * 0.34 + v.co.x, height * 0.10 + v.co.y, length * 0.36 + v.co.z)
-        for v in ret["verts"]:
-            for ef in v.link_faces:
-                for l in ef.loops:
-                    l[col] = (c_eye[0], c_eye[1], c_eye[2], 1.0)
-
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return create_mesh_object(name, bm, ensure_col=True)
+    return create_mesh_object("UpperGrowLight", u_bm, ensure_col=False)
 
 
 # --- UV Atlas, Cycles AO Bake & Export --------------------------------------------------------
@@ -1281,18 +987,13 @@ def main() -> None:
     cyan = build_glow_cyan()
     pink = build_glow_pink()
 
-    tank_glass = build_tank_glass()
-    tank_water = build_tank_water()
-    tank_light, upper_light = build_glow_bars()
-    aquascape = build_aquascape()
-    fish_koi = build_fish_mesh("FishKoi", 0.120, 0.036, 0.022, "#ff681c", "#fff0dc", "#ffffff", calico=True)
-    fish_small = build_fish_mesh("FishSmall", 0.075, 0.024, 0.015, "#ff8b26", "#ffe8c6", "#ffbe55", calico=False)
+    upper_light = build_upper_grow_light()
 
     smart_uv_and_remap(body, 0.005, 0.495, 0.005, 0.995)
     smart_uv_and_remap(top, 0.505, 0.995, 0.005, 0.495)
     smart_uv_and_remap(metal, 0.505, 0.995, 0.505, 0.995)
 
-    non_ao = [cyan, pink, tank_glass, tank_water, tank_light, upper_light, aquascape, fish_koi, fish_small]
+    non_ao = [cyan, pink, upper_light]
     for obj in non_ao:
         obj.hide_render = True
     bake_shared_ao([body, top, metal])
@@ -1300,7 +1001,7 @@ def main() -> None:
         obj.hide_render = False
 
     convert_ao_to_webp()
-    all_objs = [body, top, metal, glass, cyan, pink, tank_glass, tank_water, tank_light, upper_light, aquascape, fish_koi, fish_small]
+    all_objs = [body, top, metal, glass, cyan, pink, upper_light]
     verify_and_log(all_objs, {"CabinetBody", "Countertop", "BrushedMetal"})
 
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_PATH))

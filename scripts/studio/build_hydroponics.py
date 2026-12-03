@@ -1,5 +1,10 @@
-"""Build the floor-standing aquaponic / hydroponic wall module in Blender 5.3,
+"""Build the integrated floating hydroponic + technical L-module in Blender 5.3,
 bake shared Cycles AO for architectural surfaces, and export hydroponics.glb.
+
+Origin in main.tscn is (3.0, 0.0, 2.696) rotated -90 deg around Y so:
+    Godot local +X = world +Z (lx=-0.812 -> world_z=1.884, lx=+0.812 -> world_z=3.508)
+    Godot local +Y = world +Y (height)
+    Godot local +Z = world -X (depth into room from +X wall at wx=3.0)
 
 Run headless:
     /home/marcos/.local/bin/blender --background --python scripts/studio/build_hydroponics.py
@@ -18,7 +23,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -32,6 +37,36 @@ BEVEL_WIDTH = 0.005
 SMALL_BEVEL_WIDTH = 0.0022
 AO_SIZE = 2048
 AO_SAMPLES = 48
+
+BACK_TILT_TAN = math.tan(math.radians(20.0))
+BACK_SILL = 1.050
+BACK_WALL_WZ = 4.383
+HYDRO_ORIGIN_WZ = 2.696
+
+# Exact world-aligned span constants (origin at wx=3.0, wz=2.696):
+LX_FRONT = -0.812       # world_z = 1.884 m (front line of mesa voladora)
+LX_UPPER_BACK = 0.812   # world_z = 3.508 m (front plane of Kitchen upper bay)
+LX_LOWER_BACK = 1.027   # world_z = 3.723 m (front plane of prolonged pecera)
+LZ_WINDOW_STOP = 0.650  # world_x = 2.350 m (4 cm clear of back window frame at 2.310 m)
+
+CONSOLE_Y0 = 1.050
+CONSOLE_Y1 = 1.390
+CONSOLE_Z0 = 0.620
+CONSOLE_Z1 = 0.300
+SLOPE_DY = CONSOLE_Y1 - CONSOLE_Y0
+SLOPE_DZ = CONSOLE_Z0 - CONSOLE_Z1
+SLOPE_LEN = math.hypot(SLOPE_DY, SLOPE_DZ)
+
+SHELF_Y_BOTS = (1.395, 1.740, 2.085)
+# Centered symmetrically on [-0.812, +1.027] (midpoint = +0.1075)
+HOLO_XS = (-0.508, -0.098, 0.312, 0.722)
+HOLO_WIDTH = 0.366
+
+
+def lx_wall(y: float) -> float:
+    """Local +X coordinate of the room's 20-deg slanted back wall at height y."""
+    wz = BACK_WALL_WZ - max(0.0, y - BACK_SILL) * BACK_TILT_TAN
+    return wz - HYDRO_ORIGIN_WZ
 
 
 def reset_scene() -> None:
@@ -47,16 +82,12 @@ def srgb_chan(c: float) -> float:
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def hex_lin(hex_str: str) -> tuple[float, float, float]:
-    h = hex_str.lstrip("#")
-    r = srgb_chan(int(h[0:2], 16) / 255.0)
-    g = srgb_chan(int(h[2:4], 16) / 255.0)
-    b = srgb_chan(int(h[4:6], 16) / 255.0)
-    return (r, g, b)
+def hex_lin(h: str) -> tuple[float, float, float]:
+    h = h.lstrip("#")
+    return (srgb_chan(int(h[0:2], 16) / 255.0), srgb_chan(int(h[2:4], 16) / 255.0), srgb_chan(int(h[4:6], 16) / 255.0))
 
 
 def lerp_rgb(a: tuple[float, float, float], b: tuple[float, float, float], t: float) -> tuple[float, float, float]:
-    t = max(0.0, min(1.0, t))
     return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
 
 
@@ -85,19 +116,180 @@ def make_box_godot(
         bm.verts.new((bx1, by1, bz1)),
         bm.verts.new((bx0, by1, bz1)),
     ]
-    faces_idx = [
-        (0, 3, 2, 1),
-        (4, 5, 6, 7),
-        (0, 1, 5, 4),
-        (2, 3, 7, 6),
-        (0, 4, 7, 3),
-        (1, 2, 6, 5),
-    ]
-    for idxs in faces_idx:
+    for idxs in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (0, 4, 7, 3), (1, 2, 6, 5)):
         f = bm.faces.new([verts[i] for i in idxs])
         f[zone_layer] = zone
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm, zone_layer
+
+
+def make_slanted_x_box_godot(
+    x0: float,
+    x1_bot: float,
+    x1_top: float,
+    y0: float,
+    y1: float,
+    z0: float,
+    z1: float,
+    zone: float = 0.0,
+) -> tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem]:
+    """Create a box whose +X end slopes from x1_bot (at y0) to x1_top (at y1)."""
+    bm = bmesh.new()
+    zone_layer = bm.faces.layers.float.new("zone")
+    verts = [
+        bm.verts.new(g2b(x0, y0, z0)),
+        bm.verts.new(g2b(x1_bot, y0, z0)),
+        bm.verts.new(g2b(x1_bot, y0, z1)),
+        bm.verts.new(g2b(x0, y0, z1)),
+        bm.verts.new(g2b(x0, y1, z0)),
+        bm.verts.new(g2b(x1_top, y1, z0)),
+        bm.verts.new(g2b(x1_top, y1, z1)),
+        bm.verts.new(g2b(x0, y1, z1)),
+    ]
+    for idxs in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (0, 4, 7, 3), (1, 2, 6, 5)):
+        f = bm.faces.new([verts[i] for i in idxs])
+        f[zone_layer] = zone
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm, zone_layer
+
+
+def make_l_prism_godot(
+    x_front: float,
+    x_inner: float,
+    x_back: float,
+    z_wall: float,
+    z_inner: float,
+    z_end: float,
+    y0: float,
+    y1: float,
+    zone: float = 0.0,
+) -> tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem]:
+    """Create a single seamless monolithic L-prism in Godot XZ extruded over [y0, y1].
+
+    Arm 1 runs along +X wall: x in [x_front, x_back], z in [z_wall, z_inner].
+    Arm 2 turns 90 deg along slanted back wall: x in [x_inner, x_back], z in [z_wall, z_end].
+    Top and bottom caps are split cleanly into 3 convex quads so sharp bevels apply ONLY
+    to the true perimeter and inner L-corner with zero seams.
+    """
+    pts_xz = [
+        (x_front, z_wall),  # 0: A
+        (x_inner, z_wall),  # 1: B
+        (x_back, z_wall),   # 2: C
+        (x_back, z_inner),  # 3: D
+        (x_back, z_end),    # 4: E
+        (x_inner, z_end),   # 5: F
+        (x_inner, z_inner), # 6: G (inner L-corner)
+        (x_front, z_inner), # 7: H
+    ]
+    bm = bmesh.new()
+    zone_layer = bm.faces.layers.float.new("zone")
+    bot = [bm.verts.new(g2b(px, y0, pz)) for px, pz in pts_xz]
+    top = [bm.verts.new(g2b(px, y1, pz)) for px, pz in pts_xz]
+
+    for quad in ((0, 1, 6, 7), (1, 2, 3, 6), (6, 3, 4, 5)):
+        ft = bm.faces.new([top[i] for i in quad])
+        ft[zone_layer] = zone
+        fb = bm.faces.new([bot[i] for i in reversed(quad)])
+        fb[zone_layer] = zone
+
+    n = len(pts_xz)
+    for i in range(n):
+        j = (i + 1) % n
+        fs = bm.faces.new([bot[i], bot[j], top[j], top[i]])
+        fs[zone_layer] = zone
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm, zone_layer
+
+
+def make_sloped_console_godot(
+    x0: float,
+    x1: float,
+    y0: float,
+    y1: float,
+    z_back: float,
+    z_front_bot: float,
+    z_front_top: float,
+    zone: float = 0.0,
+) -> tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem]:
+    """Create a prism whose front +Z face slopes from z_front_bot (at y0) to z_front_top (at y1)."""
+    bm = bmesh.new()
+    zone_layer = bm.faces.layers.float.new("zone")
+    verts = [
+        bm.verts.new(g2b(x0, y0, z_back)),
+        bm.verts.new(g2b(x1, y0, z_back)),
+        bm.verts.new(g2b(x1, y0, z_front_bot)),
+        bm.verts.new(g2b(x0, y0, z_front_bot)),
+        bm.verts.new(g2b(x0, y1, z_back)),
+        bm.verts.new(g2b(x1, y1, z_back)),
+        bm.verts.new(g2b(x1, y1, z_front_top)),
+        bm.verts.new(g2b(x0, y1, z_front_top)),
+    ]
+    for idxs in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (0, 4, 7, 3), (1, 2, 6, 5)):
+        f = bm.faces.new([verts[i] for i in idxs])
+        f[zone_layer] = zone
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm, zone_layer
+
+
+def find_face_by_normal(bm: bmesh.types.BMesh, target_n: Vector) -> bmesh.types.BMFace:
+    best_f = None
+    best_dot = -2.0
+    for f in bm.faces:
+        d = f.normal.dot(target_n)
+        if d > best_dot:
+            best_dot = d
+            best_f = f
+    assert best_f is not None
+    return best_f
+
+
+def recess_face_blender(
+    bm: bmesh.types.BMesh,
+    zone_layer: bmesh.types.BMLayerItem,
+    blender_normal: Vector,
+    margin_u: float,
+    margin_v: float,
+    depth: float,
+    recess_zone: float,
+) -> None:
+    """Replace a rectangular face (given its Blender-space normal) with a chamfered recessed pocket."""
+    face = find_face_by_normal(bm, blender_normal.normalized())
+    outer_zone = face[zone_layer]
+    loops = list(face.loops)
+    assert len(loops) == 4
+    outer_verts = [l.vert for l in loops]
+    pts = [v.co.copy() for v in outer_verts]
+    center = sum(pts, Vector((0.0, 0.0, 0.0))) / 4.0
+
+    e0 = (pts[1] - pts[0]).normalized()
+    e1 = face.normal.cross(e0).normalized()
+
+    half_u = max(abs((p - center).dot(e0)) for p in pts)
+    half_v = max(abs((p - center).dot(e1)) for p in pts)
+    in_u = max(half_u - margin_u, 0.01)
+    in_v = max(half_v - margin_v, 0.01)
+
+    inner_verts, rim_verts = [], []
+    for p in pts:
+        rel = p - center
+        su = 1.0 if rel.dot(e0) >= 0.0 else -1.0
+        sv = 1.0 if rel.dot(e1) >= 0.0 else -1.0
+        inner_verts.append(bm.verts.new(center + e0 * (su * in_u) + e1 * (sv * in_v) - face.normal * depth))
+        rim_verts.append(bm.verts.new(center + e0 * (su * in_u) + e1 * (sv * in_v)))
+
+    bm.faces.remove(face)
+
+    for i in range(4):
+        j = (i + 1) % 4
+        f_border = bm.faces.new([outer_verts[i], outer_verts[j], rim_verts[j], rim_verts[i]])
+        f_border[zone_layer] = outer_zone
+        f_reveal = bm.faces.new([rim_verts[i], rim_verts[j], inner_verts[j], inner_verts[i]])
+        f_reveal[zone_layer] = recess_zone
+
+    f_back = bm.faces.new(inner_verts)
+    f_back[zone_layer] = recess_zone
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 
 
 def make_cylinder_godot(
@@ -109,7 +301,6 @@ def make_cylinder_godot(
     segs: int = 16,
     zone: float = 0.0,
 ) -> tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem]:
-    """Create a vertical cylinder along Godot Y from cy0 to cy1."""
     bm = bmesh.new()
     zone_layer = bm.faces.layers.float.new("zone")
     bot, top = [], []
@@ -140,7 +331,6 @@ def make_cylinder_x_godot(
     segs: int = 12,
     zone: float = 0.0,
 ) -> tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem]:
-    """Create a horizontal cylinder along Godot X from x0 to x1."""
     bm = bmesh.new()
     zone_layer = bm.faces.layers.float.new("zone")
     left, right = [], []
@@ -171,7 +361,6 @@ def make_cylinder_z_godot(
     segs: int = 12,
     zone: float = 0.0,
 ) -> tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem]:
-    """Create a horizontal cylinder along Godot Z from z0 to z1."""
     bm = bmesh.new()
     zone_layer = bm.faces.layers.float.new("zone")
     back, front = [], []
@@ -203,7 +392,6 @@ def make_ring_godot(
     segs: int = 20,
     zone: float = 1.0,
 ) -> tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem]:
-    """Create a vertical circular collar/net-pot ring in Godot XZ plane."""
     bm = bmesh.new()
     zone_layer = bm.faces.layers.float.new("zone")
     b_in, b_out, t_in, t_out = [], [], [], []
@@ -277,9 +465,7 @@ def append_bmesh(dst: bmesh.types.BMesh, src: bmesh.types.BMesh, with_col: bool 
         if dst_col is None:
             dst_col = dst.loops.layers.float_color.new("Col")
 
-    vert_map = {}
-    for v in src.verts:
-        vert_map[v] = dst.verts.new(v.co)
+    vert_map = {v: dst.verts.new(v.co) for v in src.verts}
     for f in src.faces:
         nf = dst.faces.new([vert_map[l.vert] for l in f.loops])
         if with_col:
@@ -315,315 +501,493 @@ def create_mesh_object(name: str, bm: bmesh.types.BMesh, ensure_col: bool = Fals
     return obj
 
 
-# --- Architectural structure ------------------------------------------------------------------
+# --- Architectural Structure ------------------------------------------------------------------
 
 
 def build_cabinet_body() -> bpy.types.Object:
-    """Floor-standing base cabinet (y=0.000), aquarium back & lid, side framing, and top canopy."""
+    """Floating pecera cradle & opaque back/corner partition, upper ceiling-integrated L-bay, and front L-pillar."""
     parts: list[tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem, float]] = []
 
-    # 1. Grounded dark plinth/toe-kick touching y = 0.000
-    bm, zl = make_box_godot(-1.095, 1.095, 0.000, 0.045, 0.000, 0.422, zone=1.0)
-    parts.append((bm, zl, BEVEL_WIDTH))
+    def add_box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, zone: float = 0.0, bw: float = BEVEL_WIDTH) -> None:
+        bm, zl = make_box_godot(x0, x1, y0, y1, z0, z1, zone=zone)
+        parts.append((bm, zl, bw))
 
-    # 2. Base cabinet carcase (recessed behind doors for clean 8 mm shadow gaps)
-    bm, zl = make_box_godot(-1.100, 1.100, 0.045, 0.405, 0.000, 0.415, zone=0.5)
-    parts.append((bm, zl, BEVEL_WIDTH))
+    def add_front(x0: float, x1: float, y0: float, y1: float, z1: float = 0.620) -> None:
+        bm, zl = make_box_godot(x0, x1, y0, y1, 0.594, z1, zone=0.0)
+        recess_face_blender(bm, zl, Vector((0.0, -1.0, 0.0)), 0.018, 0.018, 0.004, recess_zone=0.5)
+        parts.append((bm, zl, 0.0035))
 
-    # 3. Three flush wide base cabinet doors (zone 0.0)
-    door_xs = [(-1.062, -0.359), (-0.351, 0.351), (0.359, 1.062)]
-    for x0, x1 in door_xs:
-        bm, zl = make_box_godot(x0, x1, 0.052, 0.398, 0.415, 0.438, zone=0.0)
-        parts.append((bm, zl, BEVEL_WIDTH))
+    # 1. Floating panoramic pecera cradle directly under the diagonal holo console (lx in [-0.812, +1.027], y in [0.180, 1.048])
+    add_box(LX_FRONT + 0.012, LX_LOWER_BACK, 0.180, 0.215, 0.045, 0.560, zone=1.0, bw=0.004)
+    add_box(LX_FRONT, LX_LOWER_BACK, 0.215, 0.340, 0.000, 0.612, zone=0.0)
+    add_front(-0.798, -0.205, 0.222, 0.334)
+    add_front(-0.195, 0.400, 0.222, 0.334)
+    add_front(0.410, 1.002, 0.222, 0.334)
+    # Recessed -X end trim panel under glass corner
+    bm_end, zl_end = make_box_godot(LX_FRONT, LX_FRONT + 0.008, 0.222, 0.334, 0.016, 0.608, zone=0.0)
+    recess_face_blender(bm_end, zl_end, Vector((-1.0, 0.0, 0.0)), 0.018, 0.018, 0.004, recess_zone=0.5)
+    parts.append((bm_end, zl_end, 0.0035))
+    # Opaque dark aquarium interior backing (+X wall side) + right (+X_local) wall abutting corner drawers
+    add_box(LX_FRONT + 0.008, LX_LOWER_BACK, 0.340, 1.046, 0.000, 0.036, zone=1.0)
+    add_box(LX_LOWER_BACK - 0.022, LX_LOWER_BACK, 0.340, 1.046, 0.000, 0.612, zone=1.0)
+    # Slim opaque cap baffle directly above pecera glass / below diagonal console
+    add_box(LX_FRONT, LX_LOWER_BACK, 1.044, 1.050, 0.000, 0.604, zone=1.0, bw=0.0015)
 
-    # 4. Tank bed platform deck (y = 0.405..0.425)
-    bm, zl = make_box_godot(-1.100, 1.100, 0.405, 0.425, 0.000, 0.440, zone=1.0)
-    parts.append((bm, zl, BEVEL_WIDTH))
+    # 2. Top L-bay flush against ceiling (y in [2.430, 3.200], z in [0.000, 0.440], x in [-0.812, +0.812]).
+    # Joins Kitchen's upper bay seamlessly at world_z = 3.508!
+    add_box(LX_FRONT, LX_UPPER_BACK, 3.050, 3.200, 0.000, 0.440, zone=1.0)
+    add_box(LX_FRONT, LX_UPPER_BACK, 3.015, 3.050, 0.395, 0.440, zone=1.0)
+    add_box(LX_FRONT + 0.045, LX_UPPER_BACK, 3.015, 3.050, 0.000, 0.395, zone=0.5)
 
-    # 5. Aquarium opaque dark rear backing wall & manifold lid
-    bm, zl = make_box_godot(-1.055, 1.055, 0.425, 0.960, 0.000, 0.036, zone=1.0)
-    parts.append((bm, zl, BEVEL_WIDTH))
-    bm, zl = make_box_godot(-1.060, 1.060, 0.955, 0.985, 0.000, 0.425, zone=1.0)
-    parts.append((bm, zl, BEVEL_WIDTH))
+    add_box(LX_FRONT, LX_UPPER_BACK, 2.430, 2.580, 0.000, 0.440, zone=1.0)
+    add_box(LX_FRONT, LX_UPPER_BACK, 2.580, 2.615, 0.395, 0.440, zone=1.0)
+    add_box(LX_FRONT + 0.045, LX_UPPER_BACK, 2.580, 2.615, 0.000, 0.395, zone=0.5)
 
-    # 6. Side enclosure pillars framing the hydroponic bay (no side plants!)
-    for x0, x1 in ((-1.100, -1.055), (1.055, 1.100)):
-        bm, zl = make_box_godot(x0, x1, 0.425, 2.680, 0.000, 0.145, zone=1.0)
-        parts.append((bm, zl, BEVEL_WIDTH))
-        bm, zl = make_box_godot(x0, x1, 2.675, 2.710, 0.000, 0.395, zone=1.0)
-        parts.append((bm, zl, BEVEL_WIDTH))
+    add_box(LX_FRONT, LX_FRONT + 0.045, 2.580, 3.050, 0.000, 0.440, zone=1.0)
 
-    # 7. Top architectural canopy / soffit header (top aligned with wall frieze y = 2.860)
-    bm, zl = make_box_godot(-1.100, 1.100, 2.710, 2.860, 0.000, 0.440, zone=1.0)
-    parts.append((bm, zl, BEVEL_WIDTH))
-    bm, zl = make_box_godot(-1.100, 1.100, 2.675, 2.710, 0.395, 0.440, zone=1.0)
-    parts.append((bm, zl, BEVEL_WIDTH))
-    bm, zl = make_box_godot(-1.055, 1.055, 2.675, 2.710, 0.000, 0.395, zone=0.5)
-    parts.append((bm, zl, BEVEL_WIDTH))
+    # 3. Front framing pillar only (no rear corner pillar interrupting the L-shelves!)
+    add_box(LX_FRONT, LX_FRONT + 0.045, 1.390, 2.430, 0.000, 0.145, zone=1.0)
 
     return assemble_beveled_parts("CabinetBody", parts)
 
 
-def build_back_panel() -> bpy.types.Object:
-    """Clean light-reflective modular backing behind the 5 hydroponic shelves."""
+def build_tech_metal() -> bpy.types.Object:
+    """Reduced matte dark metal 43.3-deg diagonal holo console + back-corner drawer service block."""
     parts: list[tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem, float]] = []
 
-    # Recessed seam sheet
-    bm, zl = make_box_godot(-1.055, 1.055, 0.985, 2.675, 0.000, 0.016, zone=0.5)
+    def add_box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, zone: float = 0.0, bw: float = BEVEL_WIDTH) -> None:
+        bm, zl = make_box_godot(x0, x1, y0, y1, z0, z1, zone=zone)
+        parts.append((bm, zl, bw))
+
+    # 1. Back-corner floating technical drawer chassis (y in [0.180, 1.050], lx in [+1.027, +1.669], lz in [0.000, 0.620])
+    # Positioned directly beside the relocated fold-up desayunador so its drawers slide out underneath it (+Z_local / -X_world).
+    x_sill = lx_wall(1.050) - 0.018
+    x_top_c = lx_wall(1.390) - 0.018
+    x_inner_corner = (lx_wall(1.475) - 0.028) - 0.240  # Matches Shelf 0 L-return inner edge (1.264)
+
+    add_box(LX_LOWER_BACK, x_sill - 0.014, 0.180, 0.215, 0.045, 0.560, zone=1.0, bw=0.004)
+    add_box(LX_LOWER_BACK, x_sill, 0.215, 1.050, 0.000, 0.590, zone=0.5)
+
+    # 3 wide industrial drawers on +Z_local face opening directly underneath the fold-up desayunador
+    for dy0, dy1 in ((0.228, 0.490), (0.502, 0.764), (0.776, 1.038)):
+        bm_d, zl_d = make_box_godot(LX_LOWER_BACK + 0.014, x_sill - 0.014, dy0, dy1, 0.588, 0.620, zone=0.0)
+        recess_face_blender(bm_d, zl_d, Vector((0.0, -1.0, 0.0)), 0.026, 0.024, 0.005, recess_zone=0.5)
+        parts.append((bm_d, zl_d, 0.0035))
+
+    # Side trim accent panel on -X_local (wz=3.723) where corner block meets pecera right wall
+    add_box(LX_LOWER_BACK - 0.004, LX_LOWER_BACK + 0.010, 0.220, 1.046, 0.020, 0.610, zone=0.0, bw=0.003)
+
+    # 2. 43.3-deg diagonal holographic console prism over the pecera (lx in [-0.812, +1.264], y in [1.050, 1.390])
+    # Continues cleanly from pecera front all the way to the corner riser block at lx = 1.264.
+    bm_c, zl_c = make_sloped_console_godot(
+        LX_FRONT, x_inner_corner, CONSOLE_Y0, CONSOLE_Y1, 0.000, CONSOLE_Z0, CONSOLE_Z1, zone=0.5
+    )
+    parts.append((bm_c, zl_c, BEVEL_WIDTH))
+
+    for ex0, ex1 in ((LX_FRONT, LX_FRONT + 0.036), (x_inner_corner - 0.036, x_inner_corner)):
+        bm_ck, zl_ck = make_sloped_console_godot(
+            ex0, ex1, CONSOLE_Y0 + 0.002, CONSOLE_Y1, 0.260, CONSOLE_Z0 + 0.008, CONSOLE_Z1 + 0.008, zone=0.0
+        )
+        parts.append((bm_ck, zl_ck, 0.0035))
+
+    add_box(LX_FRONT, x_inner_corner, CONSOLE_Y0 + 0.002, CONSOLE_Y0 + 0.028, CONSOLE_Z0 - 0.025, CONSOLE_Z0 + 0.008, zone=0.0, bw=0.003)
+    add_box(LX_FRONT, x_inner_corner, CONSOLE_Y1 - 0.022, CONSOLE_Y1, 0.000, CONSOLE_Z1 + 0.008, zone=0.0, bw=0.003)
+
+    # 3. Upper corner service tower (y in [1.050, 1.390], lx in [1.264, x_top_c]) right under Shelf 0's back-wall L-return
+    bm_up, zl_up = make_slanted_x_box_godot(x_inner_corner, x_sill, x_top_c, CONSOLE_Y0, CONSOLE_Y1, 0.000, 0.590, zone=0.5)
+    parts.append((bm_up, zl_up, BEVEL_WIDTH))
+
+    # Recessed +Z_local service hatch + louver vents facing above/behind the fold-up desayunador
+    bm_h, zl_h = make_box_godot(x_inner_corner + 0.014, x_top_c - 0.014, 1.060, 1.378, 0.588, 0.620, zone=0.0)
+    recess_face_blender(bm_h, zl_h, Vector((0.0, -1.0, 0.0)), 0.024, 0.024, 0.005, recess_zone=0.5)
+    parts.append((bm_h, zl_h, 0.0035))
+    for ly_rib in (1.135, 1.168, 1.201, 1.234):
+        add_box(x_inner_corner + 0.068, x_top_c - 0.048, ly_rib - 0.007, ly_rib + 0.007, 0.612, 0.620, zone=1.0, bw=0.0012)
+
+    # Recessed -X_local modular inspection panel (lx = 1.264) facing toward the diagonal console
+    add_box(x_inner_corner - 0.012, x_inner_corner + 0.002, 1.060, 1.378, 0.312, 0.586, zone=0.0, bw=0.003)
+
+    return assemble_beveled_parts("TechMetal", parts)
+
+
+def build_back_panel() -> bpy.types.Object:
+    """Modular dark plum backing behind the 3 lower L-shelves (reaching the slanted back wall) & top L-bay."""
+    parts: list[tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem, float]] = []
+
+    # 1. Lower 3-shelf backing extending cleanly to the 20-deg slanted back wall (clearance 1.6 cm)
+    x_bot = lx_wall(1.390) - 0.016
+    x_top = lx_wall(2.430) - 0.016
+    bm, zl = make_slanted_x_box_godot(LX_FRONT + 0.045, x_bot, x_top, 1.390, 2.430, 0.000, 0.016, zone=0.5)
     parts.append((bm, zl, BEVEL_WIDTH))
 
-    # 3 vertical x 2 horizontal modular acoustic/reflective panels
-    col_xs = [(-1.053, -0.354), (-0.348, 0.348), (0.354, 1.053)]
-    row_ys = [(0.988, 1.825), (1.833, 2.672)]
-    for x0, x1 in col_xs:
-        for y0, y1 in row_ys:
-            bm, zl = make_box_godot(x0, x1, y0, y1, 0.016, 0.028, zone=0.0)
-            parts.append((bm, zl, 0.004))
+    for x0, x1 in ((-0.764, -0.145), (-0.139, 0.480), (0.486, 1.120)):
+        bm, zl = make_box_godot(x0, x1, 1.394, 2.426, 0.016, 0.028, zone=0.0)
+        parts.append((bm, zl, 0.004))
+    bm_end, zl_end = make_slanted_x_box_godot(1.126, x_bot - 0.004, x_top - 0.004, 1.394, 2.426, 0.016, 0.028, zone=0.0)
+    parts.append((bm_end, zl_end, 0.004))
+
+    # 2. Top L-bay backing (x in [-0.767, +0.812], y in [2.615, 3.015])
+    bm, zl = make_box_godot(LX_FRONT + 0.045, LX_UPPER_BACK, 2.615, 3.015, 0.000, 0.016, zone=0.5)
+    parts.append((bm, zl, BEVEL_WIDTH))
+    for x0, x1 in ((-0.764, -0.256), (-0.250, 0.250), (0.256, LX_UPPER_BACK - 0.002)):
+        bm, zl = make_box_godot(x0, x1, 2.618, 3.012, 0.016, 0.028, zone=0.0)
+        parts.append((bm, zl, 0.004))
 
     return assemble_beveled_parts("BackPanel", parts)
 
 
-SHELF_Y_BOTS = (1.315, 1.655, 1.995, 2.335)
-
-
 def build_troughs() -> bpy.types.Object:
-    """5 horizontal hydroponic NFT troughs (Row 0 on tank deck + Rows 1-4 elevated)."""
+    """3 monolithic L-shaped lower NFT troughs reaching the window + 1 top L-bay trough meeting Kitchen flush."""
     parts: list[tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem, float]] = []
 
-    # Row 0 (tank deck tray): y = 0.985..1.065, z = 0.050..0.370
-    bm, zl = make_box_godot(-0.990, 0.990, 0.985, 1.065, 0.050, 0.370, zone=0.0)
-    parts.append((bm, zl, 0.004))
-    bm, zl = make_box_godot(-0.975, 0.975, 1.058, 1.072, 0.065, 0.355, zone=1.0)
-    parts.append((bm, zl, 0.003))
-    for i in range(11):
-        cx = -0.85 + i * 0.17
-        bm, zl = make_ring_godot(cx, 1.068, 1.077, 0.21, 0.028, 0.042, segs=18, zone=1.0)
-        parts.append((bm, zl, 0.0015))
-
-    # Rows 1-4 (elevated troughs): y_bot..y_bot+0.080, z = 0.050..0.290
+    # 3 lower L-shaped troughs (y_bot..y_bot+0.080), turning along slanted back wall up to window (lz=0.650)
     for yb in SHELF_Y_BOTS:
         yt = yb + 0.080
-        # Recessed underside return pan
-        bm, zl = make_box_godot(-0.985, 0.985, yb, yb + 0.014, 0.055, 0.250, zone=0.5)
-        parts.append((bm, zl, 0.003))
-        # Main clean satin front channel
-        bm, zl = make_box_godot(-0.990, 0.990, yb + 0.012, yt, 0.050, 0.290, zone=0.0)
-        parts.append((bm, zl, 0.004))
-        # Dark perforated hydro grow deck
-        bm, zl = make_box_godot(-0.975, 0.975, yt - 0.008, yt + 0.004, 0.065, 0.275, zone=1.0)
-        parts.append((bm, zl, 0.003))
-        # 14 dark net-pot collars
-        for i in range(14):
-            cx = -0.88 + i * (1.76 / 13.0)
+        x_back = lx_wall(yt) - 0.028
+        x_inner = x_back - 0.240
+
+        # Nested underside L return pan
+        bm_pan, zl_pan = make_l_prism_godot(
+            -0.750, x_inner + 0.035, x_back - 0.005,
+            0.055, 0.250, LZ_WINDOW_STOP - 0.006,
+            yb, yb + 0.014, zone=0.5,
+        )
+        parts.append((bm_pan, zl_pan, 0.003))
+
+        # Main monolithic L-shaped satin front channel
+        bm_ch, zl_ch = make_l_prism_godot(
+            -0.755, x_inner, x_back,
+            0.050, 0.290, LZ_WINDOW_STOP,
+            yb + 0.012, yt, zone=0.0,
+        )
+        parts.append((bm_ch, zl_ch, 0.004))
+
+        # Dark perforated hydro grow L-deck
+        bm_dk, zl_dk = make_l_prism_godot(
+            -0.740, x_inner + 0.015, x_back - 0.015,
+            0.065, 0.275, LZ_WINDOW_STOP - 0.015,
+            yt - 0.008, yt + 0.004, zone=1.0,
+        )
+        parts.append((bm_dk, zl_dk, 0.003))
+
+        # Net-pot collars along +X wall arm (avoiding corner overlap with return arm)
+        x_pot_end = x_inner + 0.120
+        n_wall_pots = 14
+        for i in range(n_wall_pots):
+            cx = -0.66 + i * ((x_pot_end - (-0.66)) / (n_wall_pots - 1))
             bm, zl = make_ring_godot(cx, yt + 0.002, yt + 0.009, 0.17, 0.025, 0.037, segs=18, zone=1.0)
             parts.append((bm, zl, 0.0015))
+
+        # Net-pot collars along back-wall L-return arm up to window
+        cx_ret = (x_inner + x_back) * 0.5
+        for cz_ret in (0.315, 0.445, 0.575):
+            bm, zl = make_ring_godot(cx_ret, yt + 0.002, yt + 0.009, cz_ret, 0.025, 0.037, segs=18, zone=1.0)
+            parts.append((bm, zl, 0.0015))
+
+    # Top L-bay NFT trough meeting Kitchen's upper trough flush at wz = 3.561 (lx = +0.865, lz in [0.095, 0.309])
+    bm, zl = make_box_godot(-0.755, 0.865, 2.615, 2.685, 0.095, 0.309, zone=0.0)
+    parts.append((bm, zl, 0.004))
+    bm, zl = make_box_godot(-0.740, 0.855, 2.678, 2.690, 0.109, 0.295, zone=1.0)
+    parts.append((bm, zl, 0.003))
+    for i in range(12):
+        cx = -0.65 + i * (1.42 / 11.0)
+        bm, zl = make_ring_godot(cx, 2.688, 2.696, 0.202, 0.025, 0.037, segs=18, zone=1.0)
+        parts.append((bm, zl, 0.0015))
 
     return assemble_beveled_parts("Troughs", parts)
 
 
-GROW_BAR_SPECS = [
-    # (y_housing_center, z_housing_center) — one dedicated bar per planting shelf!
-    (1.300, 0.225),  # Bar 0 under Row 1 (lights Row 0)
-    (1.640, 0.185),  # Bar 1 under Row 2 (lights Row 1)
-    (1.980, 0.185),  # Bar 2 under Row 3 (lights Row 2)
-    (2.320, 0.185),  # Bar 3 under Row 4 (lights Row 3)
-    (2.662, 0.205),  # Bar 4 under Canopy (lights Row 4)
-]
+def _lower_bar_specs() -> list[tuple[float, float]]:
+    """Return (y_center, x_return_center) for the 3 monolithic L-shaped lower grow bars."""
+    return [
+        (1.722, (lx_wall(1.820) - 0.028) - 0.120),
+        (2.067, (lx_wall(2.165) - 0.028) - 0.120),
+        (2.412, 1.040),  # Centered under Kitchen's floating upper shelf (wz=3.736) above Shelf 2
+    ]
 
 
 def build_brushed_metal() -> bpy.types.Object:
-    """Clean vertical water pipes (no side plants), shelf brackets, door trim, aquarium trim, and 6 LED housings."""
+    """Front recirculation pipes, shelf brackets, drawer pulls, emitter bezels, and connected L-light housings."""
     parts: list[tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem, float]] = []
 
-    # 1. Left & right vertical recirculation pipes + wall brackets + collars
-    for side_s in (-1.0, 1.0):
-        px = side_s * 1.025
-        # Primary feed pipe (Ø 34 mm)
-        bm, zl = make_cylinder_godot(px, 0.425, 2.675, 0.170, 0.017, segs=16, zone=0.0)
+    def add_box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, zone: float = 0.0, bw: float = SMALL_BEVEL_WIDTH) -> None:
+        bm, zl = make_box_godot(x0, x1, y0, y1, z0, z1, zone=zone)
+        parts.append((bm, zl, bw))
+
+    # 1. Rear wall-anchor brackets under floating belly (pecera + corner technical module)
+    for bx in (-0.55, 0.15, 0.80, 1.38):
+        add_box(bx - 0.032, bx + 0.032, 0.175, 0.215, 0.015, 0.210, zone=0.8)
+
+    # 2. Front vertical recirculation pipes + brackets (clean unobstructed L-corner on back wall!)
+    px = -0.788
+    bm, zl = make_cylinder_godot(px, 1.385, 2.435, 0.170, 0.016, segs=16, zone=0.0)
+    parts.append((bm, zl, SMALL_BEVEL_WIDTH))
+    bm, zl = make_cylinder_godot(px, 1.385, 2.435, 0.085, 0.009, segs=14, zone=0.0)
+    parts.append((bm, zl, SMALL_BEVEL_WIDTH))
+    for cy in (1.402, 2.420):
+        bm, zl = make_cylinder_godot(px, cy - 0.012, cy + 0.012, 0.170, 0.022, segs=16, zone=0.5)
         parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-        # Secondary slim return riser (Ø 18 mm)
-        bm, zl = make_cylinder_godot(px, 0.425, 2.675, 0.085, 0.009, segs=14, zone=0.0)
-        parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-
-        # Anodized collars at tank deck & canopy
-        for cy in (0.438, 0.945, 2.660):
-            bm, zl = make_cylinder_godot(px, cy - 0.012, cy + 0.012, 0.170, 0.022, segs=16, zone=0.5)
-            parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-            bm, zl = make_cylinder_godot(px, cy - 0.010, cy + 0.010, 0.085, 0.014, segs=14, zone=0.5)
-            parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-
-        # Wall standoffs at mid-height and top
-        for cy in (0.680, 1.520, 2.200):
-            bm, zl = make_cylinder_z_godot(px, cy, 0.030, 0.170, 0.008, segs=10, zone=0.5)
-            parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-
-        # Cantilever shelf support brackets & horizontal feeder stubs at every trough height
-        for ty in (1.025, 1.362, 1.702, 2.042, 2.382):
-            bm, zl = make_cylinder_godot(px, ty - 0.016, ty + 0.016, 0.170, 0.023, segs=16, zone=0.5)
-            parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-            if side_s < 0.0:
-                x_in0, x_in1 = px, -0.985
-            else:
-                x_in0, x_in1 = 0.985, px
-            bm, zl = make_cylinder_x_godot(x_in0, x_in1, ty, 0.170, 0.010, segs=12, zone=0.0)
-            parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-            # Support arm from back panel forward under trough
-            bx0, bx1 = (side_s * 1.005 - 0.012, side_s * 1.005 + 0.012)
-            bm, zl = make_box_godot(bx0, bx1, ty - 0.042, ty - 0.026, 0.026, 0.240, zone=0.5)
-            parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-
-    # Compact manifold gauge/valve block on right feed pipe
-    bm, zl = make_box_godot(1.000, 1.050, 1.130, 1.210, 0.148, 0.195, zone=0.5)
-    parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-    bm, zl = make_cylinder_x_godot(0.996, 1.002, 1.170, 0.172, 0.016, segs=16, zone=0.0)
-    parts.append((bm, zl, 0.001))
-
-    # 2. Thin brushed-titanium pull strips on top of the 3 base cabinet doors
-    for x0, x1 in ((-1.050, -0.371), (-0.339, 0.339), (0.371, 1.050)):
-        bm, zl = make_box_godot(x0, x1, 0.386, 0.396, 0.436, 0.443, zone=0.0)
-        parts.append((bm, zl, 0.0018))
-
-    # 3. Slim anodized aquarium perimeter trim (top, bottom, front corner posts)
-    bm, zl = make_box_godot(-1.048, 1.048, 0.422, 0.435, 0.032, 0.424, zone=0.5)
-    parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-    bm, zl = make_box_godot(-1.048, 1.048, 0.946, 0.960, 0.032, 0.424, zone=0.5)
-    parts.append((bm, zl, SMALL_BEVEL_WIDTH))
-    for cx in (-1.040, 1.040):
-        bm, zl = make_box_godot(cx - 0.008, cx + 0.008, 0.430, 0.950, 0.408, 0.424, zone=0.5)
+    for cy in (1.65, 2.15):
+        bm, zl = make_cylinder_z_godot(px, cy, 0.030, 0.170, 0.008, segs=10, zone=0.5)
         parts.append((bm, zl, SMALL_BEVEL_WIDTH))
 
-    # 4. 5 slim per-shelf LED grow-light fixture housings + 1 aquarium LED housing
-    for yc, zc in GROW_BAR_SPECS + [(0.942, 0.225)]:
-        bm, zl = make_box_godot(-0.970, 0.970, yc - 0.008, yc + 0.009, zc - 0.018, zc + 0.018, zone=0.5)
-        parts.append((bm, zl, 0.0018))
-        # Titanium end caps
-        for ex0, ex1 in ((-0.978, -0.968), (0.968, 0.978)):
-            bm, zl = make_box_godot(ex0, ex1, yc - 0.010, yc + 0.011, zc - 0.020, zc + 0.020, zone=0.0)
-            parts.append((bm, zl, 0.0015))
+    for yb in SHELF_Y_BOTS:
+        ty = yb + 0.045
+        bm, zl = make_cylinder_godot(px, ty - 0.015, ty + 0.015, 0.170, 0.022, segs=16, zone=0.5)
+        parts.append((bm, zl, SMALL_BEVEL_WIDTH))
+        bm, zl = make_cylinder_x_godot(px, -0.750, ty, 0.170, 0.010, segs=12, zone=0.0)
+        parts.append((bm, zl, SMALL_BEVEL_WIDTH))
+        add_box(-0.782, -0.758, ty - 0.040, ty - 0.024, 0.026, 0.240, zone=0.5)
 
-    # 5. Air stone diffuser bar on tank gravel
-    bm, zl = make_box_godot(-0.880, -0.760, 0.460, 0.482, 0.105, 0.135, zone=0.5)
-    parts.append((bm, zl, SMALL_BEVEL_WIDTH))
+        # Cantilevered under-brackets supporting the back-wall L-return (clearing slanted back wall by 2 cm)
+        x_wall_safe = lx_wall(yb) - 0.020
+        x_inner = (lx_wall(yb + 0.080) - 0.028) - 0.240
+        for bzc in (0.40, 0.57):
+            add_box(x_inner + 0.035, x_wall_safe, yb - 0.016, yb, bzc - 0.012, bzc + 0.012, zone=0.5, bw=0.0015)
+
+    # 3. Brushed-titanium pecera perimeter rim + corner drawer pulls & quick-release latches
+    add_box(LX_FRONT, LX_LOWER_BACK - 0.018, 0.334, 0.352, 0.594, 0.620, zone=0.8, bw=0.0015)
+    add_box(LX_FRONT, LX_FRONT + 0.024, 0.334, 0.352, 0.015, 0.620, zone=0.8, bw=0.0015)
+    add_box(LX_FRONT, LX_LOWER_BACK - 0.018, 1.040, 1.050, 0.594, 0.620, zone=0.8, bw=0.0015)
+    add_box(LX_FRONT, LX_FRONT + 0.024, 1.040, 1.050, 0.028, 0.620, zone=0.8, bw=0.0015)
+
+    for dy in (0.435, 0.708, 0.982):
+        add_box(1.220, 1.480, dy, dy + 0.016, 0.620, 0.635, zone=0.0, bw=0.0012)
+    add_box(1.300, 1.440, 1.320, 1.336, 0.620, 0.634, zone=0.0, bw=0.0012)
+    for cz in (1.078, 1.356):
+        add_box(1.280, 1.306, cz - 0.010, cz + 0.010, 0.618, 0.628, zone=0.8, bw=0.001)
+
+    # 4. 4 centered holographic emitter bezel housings along the lower rim of the 43.3-deg sloped console
+    t_up = Vector((0.0, SLOPE_DY / SLOPE_LEN, -SLOPE_DZ / SLOPE_LEN))
+    n_out = Vector((0.0, SLOPE_DZ / SLOPE_LEN, SLOPE_DY / SLOPE_LEN))
+    p_base = Vector((0.0, CONSOLE_Y0, CONSOLE_Z0))
+    for cx in HOLO_XS:
+        hw = HOLO_WIDTH * 0.48
+        s0, s1 = 0.018, 0.048
+        d0, d1 = -0.002, 0.010
+        bm = bmesh.new()
+        zl = bm.faces.layers.float.new("zone")
+        pts = [
+            p_base + t_up * s0 + n_out * d0,
+            p_base + t_up * s1 + n_out * d0,
+            p_base + t_up * s1 + n_out * d1,
+            p_base + t_up * s0 + n_out * d1,
+        ]
+        vl = [bm.verts.new(g2b(cx - hw, p.y, p.z)) for p in pts]
+        vr = [bm.verts.new(g2b(cx + hw, p.y, p.z)) for p in pts]
+        for i in range(4):
+            j = (i + 1) % 4
+            f = bm.faces.new([vl[i], vl[j], vr[j], vr[i]])
+            f[zl] = 0.5
+        fl = bm.faces.new(list(reversed(vl)))
+        fl[zl] = 0.0
+        fr = bm.faces.new(vr)
+        fr[zl] = 0.0
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        parts.append((bm, zl, 0.0012))
+
+    # 5. 3 monolithic L-shaped lower grow-light housings
+    hw_h = 0.018
+    for yc, xc_ret in _lower_bar_specs():
+        bm_lh, zl_lh = make_l_prism_godot(
+            -0.740, xc_ret - hw_h, xc_ret + hw_h,
+            0.170 - hw_h, 0.170 + hw_h, LZ_WINDOW_STOP - 0.018,
+            yc - 0.008, yc + 0.009, zone=0.5,
+        )
+        parts.append((bm_lh, zl_lh, 0.0018))
+        # Front (-X) & window-end (+Z) titanium end caps
+        add_box(-0.748, -0.738, yc - 0.010, yc + 0.011, 0.170 - 0.020, 0.170 + 0.020, zone=0.0, bw=0.0015)
+        add_box(xc_ret - 0.020, xc_ret + 0.020, yc - 0.010, yc + 0.011, LZ_WINDOW_STOP - 0.020, LZ_WINDOW_STOP - 0.010, zone=0.0, bw=0.0015)
+
+    # 6. Top L-bay grow-light housing meeting Kitchen's upper housing flush at wz=3.575 (lx=+0.879, lz=[0.202, 0.268])
+    add_box(-0.740, 0.879, 2.998, 3.015, 0.202, 0.268, zone=0.5, bw=0.0015)
+    add_box(-0.748, -0.738, 2.988, 3.015, 0.196, 0.274, zone=0.0, bw=0.0015)
 
     return assemble_beveled_parts("BrushedMetal", parts)
 
 
-# --- Emissive light diffusers, tank glass & water ---------------------------------------------
+# --- Emissive Bars, Underglow & Holograms -----------------------------------------------------
 
 
-def build_glow_bars() -> tuple[bpy.types.Object, bpy.types.Object]:
-    """5 per-shelf grow-light diffuser strips + 1 aquarium tank-light diffuser strip."""
+def build_glow_bars() -> bpy.types.Object:
+    """3 monolithic L-shaped lower grow-light diffusers + 1 top L-bay diffuser mitering flush with Kitchen."""
     grow_bm = bmesh.new()
-    grow_zone = grow_bm.faces.layers.float.new("zone")
-    for yc, zc in GROW_BAR_SPECS:
-        b, _ = make_box_godot(-0.955, 0.955, yc - 0.011, yc - 0.003, zc - 0.011, zc + 0.011, zone=0.0)
-        append_bmesh(grow_bm, b, with_col=False)
-        b.free()
+
+    hw_d = 0.011
+    for yc, xc_ret in _lower_bar_specs():
+        b_l, _ = make_l_prism_godot(
+            -0.730, xc_ret - hw_d, xc_ret + hw_d,
+            0.170 - hw_d, 0.170 + hw_d, LZ_WINDOW_STOP - 0.025,
+            yc - 0.011, yc - 0.003, zone=0.0,
+        )
+        append_bmesh(grow_bm, b_l, with_col=False)
+        b_l.free()
+
+    # Top L-bay diffuser meeting Kitchen's UpperGrowLight flush at wz = 3.585 (lx = +0.889, lz = [0.212, 0.258])
+    b_top, _ = make_box_godot(-0.730, 0.889, 2.990, 2.998, 0.212, 0.258, zone=0.0)
+    append_bmesh(grow_bm, b_top, with_col=False)
+    b_top.free()
+
     bmesh.ops.recalc_face_normals(grow_bm, faces=grow_bm.faces)
-    grow_obj = create_mesh_object("GrowLights", grow_bm, ensure_col=False)
+    return create_mesh_object("GrowLights", grow_bm, ensure_col=False)
 
-    tank_bm = bmesh.new()
-    b, _ = make_box_godot(-0.955, 0.955, 0.931, 0.939, 0.214, 0.236, zone=0.0)
-    append_bmesh(tank_bm, b, with_col=False)
-    b.free()
-    bmesh.ops.recalc_face_normals(tank_bm, faces=tank_bm.faces)
-    tank_obj = create_mesh_object("TankLight", tank_bm, ensure_col=False)
 
-    return grow_obj, tank_obj
+def build_glow_cyan() -> bpy.types.Object:
+    """Under-belly continuous cyan LED strip, 4 centered holo emitter bars, and corner fluid-level gauge slits."""
+    bm = bmesh.new()
+
+    b_under, _ = make_box_godot(LX_FRONT + 0.020, 1.635, 0.178, 0.183, 0.542, 0.560, zone=0.0)
+    append_bmesh(bm, b_under, with_col=False)
+    b_under.free()
+
+    for gx0, gx1, gy0, gy1 in (
+        (1.062, 1.070, 0.270, 0.995),
+        (1.482, 1.490, 1.100, 1.335),
+    ):
+        b_gauge, _ = make_box_godot(gx0, gx1, gy0, gy1, 0.614, 0.622, zone=0.0)
+        append_bmesh(bm, b_gauge, with_col=False)
+        b_gauge.free()
+
+    t_up = Vector((0.0, SLOPE_DY / SLOPE_LEN, -SLOPE_DZ / SLOPE_LEN))
+    n_out = Vector((0.0, SLOPE_DZ / SLOPE_LEN, SLOPE_DY / SLOPE_LEN))
+    p_base = Vector((0.0, CONSOLE_Y0, CONSOLE_Z0))
+    for cx in HOLO_XS:
+        hw = HOLO_WIDTH * 0.44
+        s0, s1 = 0.025, 0.041
+        d0, d1 = 0.008, 0.012
+        pts = [
+            p_base + t_up * s0 + n_out * d0,
+            p_base + t_up * s1 + n_out * d0,
+            p_base + t_up * s1 + n_out * d1,
+            p_base + t_up * s0 + n_out * d1,
+        ]
+        vl = [bm.verts.new(g2b(cx - hw, p.y, p.z)) for p in pts]
+        vr = [bm.verts.new(g2b(cx + hw, p.y, p.z)) for p in pts]
+        for i in range(4):
+            j = (i + 1) % 4
+            bm.faces.new([vl[i], vl[j], vr[j], vr[i]])
+        bm.faces.new(list(reversed(vl)))
+        bm.faces.new(vr)
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return create_mesh_object("GlowCyan", bm, ensure_col=False)
+
+
+def build_holograms() -> list[bpy.types.Object]:
+    """4 centered side-by-side floating telemetry hologram panels + projection beams over the 43.3-deg slope."""
+    t_up = Vector((0.0, SLOPE_DY / SLOPE_LEN, -SLOPE_DZ / SLOPE_LEN))
+    n_out = Vector((0.0, SLOPE_DZ / SLOPE_LEN, SLOPE_DY / SLOPE_LEN))
+    p_base = Vector((0.0, CONSOLE_Y0, CONSOLE_Z0))
+
+    s_bot, s_top = 0.085, 0.415  # height along slope = 0.330 m (aspect = 0.366 / 0.330 = 1.109)
+    hover = 0.032
+    p_bot = p_base + t_up * s_bot + n_out * hover
+    p_top = p_base + t_up * s_top + n_out * hover
+    p_emit = p_base + t_up * 0.033 + n_out * 0.011
+
+    objs: list[bpy.types.Object] = []
+    hw = HOLO_WIDTH * 0.5
+    for idx, cx in enumerate(HOLO_XS):
+        bm = bmesh.new()
+        uv_layer = bm.loops.layers.uv.new("UVMap")
+        v00 = bm.verts.new(g2b(cx - hw, p_bot.y, p_bot.z))
+        v10 = bm.verts.new(g2b(cx + hw, p_bot.y, p_bot.z))
+        v11 = bm.verts.new(g2b(cx + hw, p_top.y, p_top.z))
+        v01 = bm.verts.new(g2b(cx - hw, p_top.y, p_top.z))
+        f = bm.faces.new([v00, v10, v11, v01])
+        for loop, uv in zip(f.loops, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
+            loop[uv_layer].uv = uv
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        objs.append(create_mesh_object(f"HoloPanel{idx}", bm, ensure_col=False))
+
+    beam_bm = bmesh.new()
+    beam_uv = beam_bm.loops.layers.uv.new("UVMap")
+    hw_emit = hw * 0.90
+    segs = 8
+    for cx in HOLO_XS:
+        bot_row, top_row, us = [], [], []
+        for i in range(segs + 1):
+            u = i / segs
+            x_e = cx + (u - 0.5) * 2.0 * hw_emit
+            x_p = cx + (u - 0.5) * 2.0 * hw
+            bot_row.append(beam_bm.verts.new(g2b(x_e, p_emit.y, p_emit.z)))
+            top_row.append(beam_bm.verts.new(g2b(x_p, p_bot.y, p_bot.z)))
+            us.append(u)
+        for i in range(segs):
+            f = beam_bm.faces.new([bot_row[i], bot_row[i + 1], top_row[i + 1], top_row[i]])
+            for loop, uv in zip(f.loops, ((us[i], 0.0), (us[i + 1], 0.0), (us[i + 1], 1.0), (us[i], 1.0))):
+                loop[beam_uv].uv = uv
+    bmesh.ops.recalc_face_normals(beam_bm, faces=beam_bm.faces)
+    objs.append(create_mesh_object("HoloBeams", beam_bm, ensure_col=False))
+    return objs
+
+
+# --- Relocated Pecera (+X Wall Under Diagonal Console): Glass, Water, Light, Aquascape & Fish ---
 
 
 def build_tank_glass() -> bpy.types.Object:
-    """Clean single-wall low-iron glass panes (front + left + right) with outward normals."""
+    """Two-sided rimless low-iron pecera viewing panes (+Z_local room-facing & -X_local desk-facing)."""
     bm = bmesh.new()
-    x0, x1 = -1.036, 1.036
-    y0, y1 = 0.432, 0.948
-    z0, z1 = 0.036, 0.415
-
-    # Front pane facing +Z (into room)
-    v = [bm.verts.new(g2b(x, y, z1)) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    bm.faces.new(v)
-    # Left pane facing -X
-    v = [bm.verts.new(g2b(x0, y, z)) for z, y in ((z0, y0), (z1, y0), (z1, y1), (z0, y1))]
-    bm.faces.new(v)
-    # Right pane facing +X
-    v = [bm.verts.new(g2b(x1, y, z)) for z, y in ((z1, y0), (z0, y0), (z0, y1), (z1, y1))]
-    bm.faces.new(v)
-
+    for box in (
+        (-0.800, 1.005, 0.352, 1.042, 0.604, 0.610),
+        (-0.800, -0.794, 0.352, 1.042, 0.036, 0.608),
+    ):
+        sub, _ = make_box_godot(*box)
+        append_bmesh(bm, sub, with_col=False)
+        sub.free()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return create_mesh_object("TankGlass", bm, ensure_col=False)
 
 
 def build_tank_water() -> bpy.types.Object:
-    """Subdivided horizontal water surface at y = 0.912 m for gentle ripple shader."""
+    """Subdivided horizontal animated water surface inside the moved +X pecera."""
     bm = bmesh.new()
-    nx, nz = 40, 10
-    x0, x1 = -1.032, 1.032
-    z0, z1 = 0.038, 0.412
-    wy = 0.912
-    grid = []
-    for j in range(nz + 1):
-        tz = j / nz
-        z = z0 + (z1 - z0) * tz
-        row = []
-        for i in range(nx + 1):
-            tx = i / nx
-            x = x0 + (x1 - x0) * tx
-            row.append(bm.verts.new(g2b(x, wy, z)))
-        grid.append(row)
+    nx, nz = 40, 12
+    x0, x1 = -0.792, 1.002
+    z0, z1 = 0.038, 0.602
+    y = 0.985
+    grid = [
+        [bm.verts.new(g2b(x0 + (x1 - x0) * (i / nx), y, z0 + (z1 - z0) * (j / nz))) for i in range(nx + 1)]
+        for j in range(nz + 1)
+    ]
     for j in range(nz):
         for i in range(nx):
-            bm.faces.new([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bm.faces.new([grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]])
     return create_mesh_object("TankWater", bm, ensure_col=False)
 
 
-# --- Vertex-colored organic helpers -----------------------------------------------------------
+def build_tank_light() -> bpy.types.Object:
+    """Internal aquarium overhead LED grow bar tucked behind top trim."""
+    bm, _ = make_box_godot(-0.74, 0.96, 1.018, 1.028, 0.048, 0.072)
+    return create_mesh_object("TankLight", bm, ensure_col=False)
 
 
-def get_col_layer(bm: bmesh.types.BMesh):
-    layer = bm.loops.layers.float_color.get("Col")
-    if layer is None:
-        layer = bm.loops.layers.float_color.new("Col")
-    return layer
-
-
-def paint_new_faces(
-    bm: bmesh.types.BMesh,
-    faces: list[bmesh.types.BMFace],
-    rgba: tuple[float, float, float, float],
-) -> None:
-    col = get_col_layer(bm)
-    for f in faces:
-        for l in f.loops:
-            l[col] = rgba
-
-
-def add_aquascape() -> bpy.types.Object:
-    """River-pebble gravel bed and 7 mossy river stones (leaving front-center swimming lane open)."""
-    rng = random.Random(101)
+def build_aquascape() -> bpy.types.Object:
+    """River-pebble gravel bed and 9 mossy river boulders inside the moved +X pecera."""
+    rng = random.Random(202)
     bm = bmesh.new()
-    col = get_col_layer(bm)
+    col = bm.loops.layers.float_color.new("Col")
 
-    # 1. Gravel bed mesh
-    nx, nz = 44, 12
-    x0, x1 = -1.030, 1.030
-    z0, z1 = 0.038, 0.412
+    nx, nz = 44, 14
+    x0, x1 = -0.790, 1.000
+    z0, z1 = 0.040, 0.598
     sand_lo = hex_lin("#7d857e")
     sand_hi = hex_lin("#b2b7ac")
     sand_moss = hex_lin("#6c7d5c")
 
     grid = []
-    v_cols = {}
+    v_cols: dict[bmesh.types.BMVert, tuple[float, float, float, float]] = {}
     for j in range(nz + 1):
         tz = j / nz
-        z = z0 + (z1 - z0) * tz
+        lz = z0 + (z1 - z0) * tz
         row = []
         for i in range(nx + 1):
             tx = i / nx
-            x = x0 + (x1 - x0) * tx
-            # Slope gently higher toward back wall + rolling aquascape dunes
-            dune = 0.012 * math.sin(x * 4.5 + 0.8) + 0.006 * math.cos(x * 11.0 - tz * 3.0)
-            y = 0.448 + (1.0 - tz) * 0.034 + dune + rng.uniform(-0.0025, 0.0025)
-            v = bm.verts.new(g2b(x, y, z))
+            lx = x0 + (x1 - x0) * tx
+            dune = 0.011 * math.sin(lx * 4.5 + 0.8) + 0.006 * math.cos(lx * 10.5 - tz * 3.0)
+            # Slope gently down toward the two glass faces (+Z and -X), strictly above the y=0.340 cradle floor.
+            ly = max(0.354, 0.366 + (1.0 - tz) * tx * 0.026 + dune + rng.uniform(-0.002, 0.002))
+            v = bm.verts.new(g2b(lx, ly, lz))
             row.append(v)
             c = lerp_rgb(sand_lo, sand_hi, rng.uniform(0.15, 0.90))
             if tz < 0.35 and rng.random() < 0.35:
@@ -633,22 +997,23 @@ def add_aquascape() -> bpy.types.Object:
 
     for j in range(nz):
         for i in range(nx):
-            f = bm.faces.new([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]])
-            for l in f.loops:
-                l[col] = v_cols[l.vert]
+            f = bm.faces.new([grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]])
+            for lp in f.loops:
+                lp[col] = v_cols[lp.vert]
 
-    # 2. 7 organic sculpted river boulders along back/left/right thirds (keeping center swimming lane clear)
     stone_dark = hex_lin("#3a433d")
     stone_mid = hex_lin("#56615a")
     stone_moss = hex_lin("#4f7640")
     rocks = [
-        (-0.68, 0.48, 0.14, (0.14, 0.11, 0.085), 0.3),
-        (-0.52, 0.47, 0.19, (0.09, 0.07, 0.065), -0.5),
-        (-0.18, 0.48, 0.11, (0.12, 0.085, 0.065), 0.2),
-        (0.16, 0.48, 0.12, (0.11, 0.075, 0.065), -0.25),
-        (0.56, 0.48, 0.13, (0.16, 0.125, 0.090), 0.4),
-        (0.74, 0.47, 0.18, (0.10, 0.075, 0.065), -0.6),
-        (0.36, 0.47, 0.16, (0.075, 0.055, 0.055), 0.8),
+        (-0.62, 0.382, 0.20, (0.12, 0.095, 0.088), 0.3),
+        (-0.42, 0.374, 0.28, (0.085, 0.070, 0.068), -0.5),
+        (-0.18, 0.384, 0.17, (0.11, 0.085, 0.075), 0.2),
+        (0.06, 0.380, 0.22, (0.095, 0.072, 0.068), -0.3),
+        (0.32, 0.384, 0.18, (0.14, 0.105, 0.090), 0.4),
+        (0.50, 0.376, 0.27, (0.09, 0.072, 0.065), -0.6),
+        (0.68, 0.378, 0.19, (0.11, 0.082, 0.075), 0.5),
+        (0.84, 0.382, 0.24, (0.095, 0.072, 0.068), -0.35),
+        (0.18, 0.376, 0.26, (0.072, 0.056, 0.054), 0.7),
     ]
     for rx, ry, rz, radii, yaw in rocks:
         ret = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
@@ -656,13 +1021,13 @@ def add_aquascape() -> bpy.types.Object:
         cy, sy = math.cos(yaw), math.sin(yaw)
         for v in rverts:
             p = v.co
-            n_val = 0.84 + 0.22 * math.sin(p.x * 3.1 + rx * 7.0) * math.cos(p.z * 2.7 + ry * 5.0)
-            lx = p.x * radii[0] * n_val
-            ly = max(-0.25, p.y) * radii[1] * n_val
-            lz = p.z * radii[2] * n_val
-            wx = rx + lx * cy - lz * sy
-            wz = rz + lx * sy + lz * cy
-            wy = ry + ly * 0.85
+            n_val = 0.84 + 0.22 * math.sin(p.x * 3.1 + rx * 7.0) * math.cos(p.z * 2.7 + rz * 5.0)
+            px = p.x * radii[0] * n_val
+            py = max(-0.25, p.z) * radii[1] * n_val * 0.85
+            pz = p.y * radii[2] * n_val
+            wx = rx + px * cy - pz * sy
+            wz = rz + px * sy + pz * cy
+            wy = ry + py
             v.co = g2b(wx, wy, wz)
             t_top = max(0.0, min(1.0, (wy - ry) / max(radii[1], 0.01)))
             rc = lerp_rgb(stone_dark, stone_mid, t_top * 0.8 + rng.uniform(0.0, 0.2))
@@ -671,403 +1036,12 @@ def add_aquascape() -> bpy.types.Object:
             v_cols[v] = (rc[0], rc[1], rc[2], 1.0)
         for v in rverts:
             for f in v.link_faces:
-                for l in f.loops:
-                    if l.vert in v_cols:
-                        l[col] = v_cols[l.vert]
+                for lp in f.loops:
+                    if lp.vert in v_cols:
+                        lp[col] = v_cols[lp.vert]
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return create_mesh_object("Aquascape", bm, ensure_col=True)
-
-
-def add_curved_leaf(
-    bm: bmesh.types.BMesh,
-    origin: tuple[float, float, float],
-    yaw: float,
-    pitch: float,
-    length: float,
-    width: float,
-    droop: float,
-    ruffle: float,
-    base_rgb: tuple[float, float, float],
-    tip_rgb: tuple[float, float, float],
-    segs: int = 4,
-    sway_scale: float = 1.0,
-) -> None:
-    """Create a multi-segment double-sided botanical leaf with smooth curvature and vertex colors."""
-    col = get_col_layer(bm)
-    ox, oy, oz = origin
-    cy, sy = math.cos(yaw), math.sin(yaw)
-    cp, sp = math.cos(pitch), math.sin(pitch)
-
-    rows = []
-    row_cols = []
-    for i in range(segs + 1):
-        t = i / segs
-        # Taper from narrow petiole to wide mid-blade to rounded/pointed tip
-        w = width * math.sin(math.pi * (0.14 + 0.84 * t))
-        if t < 0.18:
-            w *= 0.45 + 0.55 * (t / 0.18)
-        # Forward distance & vertical arc
-        along = length * t
-        local_r = along * cp
-        local_y = along * sp - droop * (t * t) * length
-        # Slight V-cup across leaf width + gentle ruffle
-        cup = width * 0.14 * math.sin(math.pi * t)
-        wob_l = ruffle * math.sin(t * math.pi * 3.0) * 0.5
-        wob_r = -wob_l
-
-        pts_local = [
-            (-w * 0.5, local_y + cup + wob_l, local_r),
-            (0.0, local_y, local_r),
-            (w * 0.5, local_y + cup + wob_r, local_r),
-        ]
-        row = []
-        for lx, ly, lz in pts_local:
-            wx = ox + lx * cy + lz * sy
-            wz = oz - lx * sy + lz * cy
-            wy = oy + ly
-            row.append(bm.verts.new(g2b(wx, wy, wz)))
-        rows.append(row)
-        rgb = lerp_rgb(base_rgb, tip_rgb, t)
-        row_cols.append((rgb[0], rgb[1], rgb[2], min(1.0, t * sway_scale)))
-
-    for i in range(segs):
-        c0 = row_cols[i]
-        c1 = row_cols[i + 1]
-        for k in range(2):
-            f = bm.faces.new([rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]])
-            f.loops[0][col] = c0
-            f.loops[1][col] = c0
-            f.loops[2][col] = c1
-            f.loops[3][col] = c1
-
-
-def build_aquatic_plants() -> bpy.types.Object:
-    """Lush Vallisneria ribbons and Amazon sword rosettes along rear/sides of the tank."""
-    rng = random.Random(202)
-    bm = bmesh.new()
-
-    val_base = hex_lin("#255732")
-    val_tip = hex_lin("#59a853")
-    sword_base = hex_lin("#2c663a")
-    sword_tip = hex_lin("#67b85e")
-
-    # Vallisneria clusters along back wall (z in 0.06..0.13)
-    for cx in (-0.92, -0.74, -0.40, -0.05, 0.30, 0.68, 0.90):
-        cz = rng.uniform(0.065, 0.125)
-        for _ in range(9):
-            ox = cx + rng.uniform(-0.045, 0.045)
-            oz = max(0.055, min(0.145, cz + rng.uniform(-0.020, 0.025)))
-            add_curved_leaf(
-                bm,
-                (ox, 0.465, oz),
-                yaw=rng.uniform(-0.9, 0.9),
-                pitch=rng.uniform(1.18, 1.42),
-                length=rng.uniform(0.24, 0.38),
-                width=rng.uniform(0.014, 0.022),
-                droop=rng.uniform(0.18, 0.35),
-                ruffle=0.004,
-                base_rgb=val_base,
-                tip_rgb=val_tip,
-                segs=5,
-                sway_scale=1.0,
-            )
-
-    # Amazon sword / Java fern rosettes tucked near the stones
-    for cx, cz in ((-0.60, 0.16), (-0.26, 0.13), (0.12, 0.15), (0.50, 0.16), (0.82, 0.15)):
-        n_leaves = 10
-        for i in range(n_leaves):
-            yaw = (2.0 * math.pi * i / n_leaves) + rng.uniform(-0.2, 0.2)
-            add_curved_leaf(
-                bm,
-                (cx + rng.uniform(-0.015, 0.015), 0.465, cz + rng.uniform(-0.015, 0.015)),
-                yaw=yaw,
-                pitch=rng.uniform(0.75, 1.15),
-                length=rng.uniform(0.11, 0.18),
-                width=rng.uniform(0.028, 0.042),
-                droop=rng.uniform(0.22, 0.36),
-                ruffle=0.005,
-                base_rgb=sword_base,
-                tip_rgb=sword_tip,
-                segs=4,
-                sway_scale=0.85,
-            )
-
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return create_mesh_object("AquaticPlants", bm, ensure_col=True)
-
-
-def add_rosette_plant(
-    bm: bmesh.types.BMesh,
-    rng: random.Random,
-    cx: float,
-    cy: float,
-    cz: float,
-    radius: float,
-    height: float,
-    base_rgb: tuple[float, float, float],
-    tip_rgb: tuple[float, float, float],
-    count: int = 24,
-    ruffle: float = 0.008,
-) -> None:
-    """Lush butterhead / red oak-leaf lettuce rosette sitting proudly above the tray."""
-    golden = 2.39996323
-    for i in range(count):
-        t = i / max(count - 1, 1)
-        yaw = i * golden + rng.uniform(-0.16, 0.16)
-        # Keep inner leaves upright and outer leaves billowing upward & forward
-        pitch = 1.38 - 0.80 * t + rng.uniform(-0.08, 0.08)
-        len_l = radius * (0.45 + 0.68 * t) * rng.uniform(0.92, 1.10)
-        wid_l = len_l * rng.uniform(0.62, 0.84)
-        ox = cx + math.sin(yaw) * 0.010 * t
-        oz = cz + math.cos(yaw) * 0.010 * t
-        add_curved_leaf(
-            bm,
-            (ox, cy + 0.010 + 0.014 * (1.0 - t), oz),
-            yaw=yaw,
-            pitch=pitch,
-            length=len_l,
-            width=wid_l,
-            droop=0.14 + 0.18 * t,
-            ruffle=ruffle,
-            base_rgb=base_rgb,
-            tip_rgb=tip_rgb,
-            segs=4,
-            sway_scale=0.75,
-        )
-
-
-def add_stem_segment(
-    bm: bmesh.types.BMesh,
-    p0: tuple[float, float, float],
-    p1: tuple[float, float, float],
-    r0: float,
-    r1: float,
-    rgb: tuple[float, float, float],
-    sides: int = 6,
-) -> None:
-    """Create a tapered botanical stem between p0 and p1."""
-    col = get_col_layer(bm)
-    v0 = Vector(p0)
-    v1 = Vector(p1)
-    d = (v1 - v0)
-    if d.length < 1e-5:
-        return
-    up = d.normalized()
-    ref = Vector((1.0, 0.0, 0.0)) if abs(up.x) < 0.85 else Vector((0.0, 0.0, 1.0))
-    n = up.cross(ref).normalized()
-    b = up.cross(n).normalized()
-    bot, top = [], []
-    for s in range(sides):
-        a = 2.0 * math.pi * s / sides
-        off = n * math.cos(a) + b * math.sin(a)
-        pb = v0 + off * r0
-        pt = v1 + off * r1
-        bot.append(bm.verts.new(g2b(pb.x, pb.y, pb.z)))
-        top.append(bm.verts.new(g2b(pt.x, pt.y, pt.z)))
-    for s in range(sides):
-        s1 = (s + 1) % sides
-        f = bm.faces.new([bot[s], bot[s1], top[s1], top[s]])
-        for k, l in enumerate(f.loops):
-            sway = 0.0 if k < 2 else 0.5
-            l[col] = (rgb[0], rgb[1], rgb[2], sway)
-
-
-def add_basil_or_kale(
-    bm: bmesh.types.BMesh,
-    rng: random.Random,
-    cx: float,
-    cy: float,
-    cz: float,
-    height: float,
-    spread: float,
-    base_rgb: tuple[float, float, float],
-    tip_rgb: tuple[float, float, float],
-    stems: int = 6,
-    ruffle: float = 0.005,
-) -> None:
-    """Upright branching sweet basil or curly kale herb cluster with visible green stems."""
-    stem_rgb = lerp_rgb(base_rgb, tip_rgb, 0.28)
-    for s in range(stems):
-        syaw = 2.0 * math.pi * s / stems + rng.uniform(-0.35, 0.35)
-        sx0 = cx + math.sin(syaw) * spread * 0.14
-        sz0 = cz + math.cos(syaw) * spread * 0.14
-        sx1 = cx + math.sin(syaw) * spread * 0.36
-        sz1 = cz + math.cos(syaw) * spread * 0.36
-        sh = height * rng.uniform(0.78, 1.0)
-        add_stem_segment(bm, (sx0, cy, sz0), (sx1, cy + sh * 0.85, sz1), 0.0042, 0.0024, stem_rgb)
-        for tier in range(4):
-            t_h = 0.18 + 0.22 * tier
-            lx = sx0 + (sx1 - sx0) * t_h
-            lz = sz0 + (sz1 - sz0) * t_h
-            ly = cy + sh * t_h
-            for pair in range(2):
-                lyaw = syaw + pair * math.pi + tier * 1.15 + rng.uniform(-0.28, 0.28)
-                add_curved_leaf(
-                    bm,
-                    (lx, ly, lz),
-                    yaw=lyaw,
-                    pitch=rng.uniform(0.36, 0.88),
-                    length=spread * rng.uniform(0.55, 0.78),
-                    width=spread * rng.uniform(0.34, 0.48),
-                    droop=0.22,
-                    ruffle=ruffle,
-                    base_rgb=base_rgb,
-                    tip_rgb=tip_rgb,
-                    segs=3,
-                    sway_scale=0.85,
-                )
-
-
-def add_cherry_tomato_cluster(
-    bm: bmesh.types.BMesh,
-    rng: random.Random,
-    cx: float,
-    cy: float,
-    cz: float,
-    height: float,
-    spread: float,
-) -> None:
-    """Compact bushy tomato foliage with stems + glossy red cherry tomato berries."""
-    tom_base = hex_lin("#2c6629")
-    tom_tip = hex_lin("#58a845")
-    add_basil_or_kale(bm, rng, cx, cy, cz, height, spread, tom_base, tom_tip, stems=6, ruffle=0.006)
-
-    col = get_col_layer(bm)
-    berry_lo = hex_lin("#c41c18")
-    berry_hi = hex_lin("#f04930")
-    for _ in range(8):
-        bx = cx + rng.uniform(-spread * 0.58, spread * 0.58)
-        bz = cz + rng.uniform(-spread * 0.28, spread * 0.52)
-        by = cy + height * rng.uniform(0.38, 0.85)
-        r = rng.uniform(0.0095, 0.013)
-        ret = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r)
-        bverts = ret["verts"]
-        for v in bverts:
-            v.co = g2b(bx + v.co.x, by + v.co.y, bz + v.co.z)
-        rgb = lerp_rgb(berry_lo, berry_hi, rng.uniform(0.25, 0.95))
-        for v in bverts:
-            for f in v.link_faces:
-                for l in f.loops:
-                    l[col] = (rgb[0], rgb[1], rgb[2], 0.35)
-
-
-def add_herb_tuft(
-    bm: bmesh.types.BMesh,
-    rng: random.Random,
-    cx: float,
-    cy: float,
-    cz: float,
-    height: float,
-    spread: float,
-    base_rgb: tuple[float, float, float],
-    tip_rgb: tuple[float, float, float],
-) -> None:
-    """Dense fresh culinary herb / microgreen tuft."""
-    for i in range(24):
-        yaw = rng.uniform(0.0, 2.0 * math.pi)
-        r_off = rng.uniform(0.0, spread * 0.48)
-        ox = cx + math.sin(yaw) * r_off
-        oz = cz + math.cos(yaw) * r_off
-        add_curved_leaf(
-            bm,
-            (ox, cy + 0.006, oz),
-            yaw=yaw + rng.uniform(-0.4, 0.4),
-            pitch=rng.uniform(0.70, 1.32),
-            length=height * rng.uniform(0.68, 1.08),
-            width=spread * rng.uniform(0.22, 0.34),
-            droop=0.24,
-            ruffle=0.004,
-            base_rgb=base_rgb,
-            tip_rgb=tip_rgb,
-            segs=3,
-            sway_scale=0.9,
-        )
-
-
-def build_edible_plants() -> bpy.types.Object:
-    """Lush edible crops across all 5 shelves (strictly inside x in [-0.955, +0.955], NO side plants)."""
-    rng = random.Random(42)
-    bm = bmesh.new()
-
-    green_base = hex_lin("#2e6e22")
-    green_tip = hex_lin("#72bd3c")
-    red_base = hex_lin("#3d6b2d")
-    red_tip = hex_lin("#9e2940")
-    basil_base = hex_lin("#225e26")
-    basil_tip = hex_lin("#4e9e3c")
-    kale_base = hex_lin("#1f543b")
-    kale_tip = hex_lin("#46914c")
-    herb_base = hex_lin("#347328")
-    herb_tip = hex_lin("#7ec447")
-
-    # Row 0 (tank deck tray y=1.070, z=0.21, x in [-0.89, +0.89]): lush herbs, basil & butterhead lettuce
-    for i in range(16):
-        cx = -0.88 + i * (1.76 / 15.0)
-        cz = 0.21 + rng.uniform(-0.025, 0.025)
-        if i % 3 == 0:
-            add_basil_or_kale(bm, rng, cx, 1.070, cz, 0.175, 0.098, basil_base, basil_tip, stems=6)
-        elif i % 3 == 1:
-            add_rosette_plant(bm, rng, cx, 1.070, cz, 0.110, 0.14, green_base, green_tip, count=24)
-        else:
-            add_herb_tuft(bm, rng, cx, 1.070, cz, 0.165, 0.098, herb_base, herb_tip)
-        if i % 2 == 0:
-            add_herb_tuft(bm, rng, cx + 0.02, 1.070, 0.28, 0.125, 0.075, herb_base, herb_tip)
-
-    # Row 1 (y=1.395, z=0.17): green lettuce left, cherry tomatoes mid, red oak-leaf lettuce right!
-    for i in range(15):
-        cx = -0.88 + i * (1.76 / 14.0)
-        cz = 0.175 + rng.uniform(-0.015, 0.015)
-        if i <= 4:
-            add_rosette_plant(bm, rng, cx, 1.395, cz, 0.108, 0.15, green_base, green_tip, count=24)
-        elif i <= 8:
-            add_cherry_tomato_cluster(bm, rng, cx, 1.395, cz, 0.175, 0.092)
-        else:
-            add_rosette_plant(bm, rng, cx, 1.395, cz, 0.110, 0.15, red_base, red_tip, count=26, ruffle=0.010)
-
-    # Row 2 (y=1.735, z=0.17): kale/arugula + cherry tomatoes + butterhead lettuce
-    for i in range(15):
-        cx = -0.88 + i * (1.76 / 14.0)
-        cz = 0.175 + rng.uniform(-0.015, 0.015)
-        if i in (4, 5, 6):
-            add_cherry_tomato_cluster(bm, rng, cx, 1.735, cz, 0.175, 0.092)
-        elif i % 2 == 0:
-            add_basil_or_kale(bm, rng, cx, 1.735, cz, 0.175, 0.095, kale_base, kale_tip, stems=6, ruffle=0.008)
-        else:
-            add_rosette_plant(bm, rng, cx, 1.735, cz, 0.108, 0.14, green_base, green_tip, count=24)
-
-    # Row 3 (y=2.075, z=0.17): green lettuce + ruby oak-leaf accent + sweet basil
-    for i in range(15):
-        cx = -0.88 + i * (1.76 / 14.0)
-        cz = 0.175 + rng.uniform(-0.015, 0.015)
-        if i in (4, 5, 6, 7):
-            add_rosette_plant(bm, rng, cx, 2.075, cz, 0.110, 0.15, red_base, red_tip, count=26, ruffle=0.010)
-        elif i >= 10:
-            add_basil_or_kale(bm, rng, cx, 2.075, cz, 0.175, 0.095, basil_base, basil_tip, stems=6)
-        else:
-            add_rosette_plant(bm, rng, cx, 2.075, cz, 0.108, 0.14, green_base, green_tip, count=24)
-
-    # Row 4 (top shelf y=2.415, z=0.17): dense crisp herbs, baby greens, and parsley/cilantro
-    for i in range(16):
-        cx = -0.88 + i * (1.76 / 15.0)
-        cz = 0.175 + rng.uniform(-0.015, 0.015)
-        if i % 2 == 0:
-            add_herb_tuft(bm, rng, cx, 2.415, cz, 0.175, 0.095, herb_base, herb_tip)
-        else:
-            add_basil_or_kale(bm, rng, cx, 2.415, cz, 0.175, 0.092, kale_base, kale_tip, stems=6)
-
-    # Safety clamp: keep every vertex strictly inside lx in [-0.955, +0.955] and shelf height bands
-    for v in bm.verts:
-        v.co.x = max(-0.955, min(0.955, v.co.x))
-        # By = -lz: keep forward extent safe inside trough fronts (lz <= 0.35 on Row 0, <= 0.285 on Rows 1-4)
-        max_lz = 0.345 if v.co.z < 1.30 else 0.280
-        v.co.y = max(-max_lz, min(-0.058, v.co.y))
-
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return create_mesh_object("EdiblePlants", bm, ensure_col=True)
-
-
-# --- Sculpted swimming fish templates ---------------------------------------------------------
 
 
 def build_fish_mesh(
@@ -1080,27 +1054,23 @@ def build_fish_mesh(
     accent_hex: str,
     calico: bool = False,
 ) -> bpy.types.Object:
-    """Sculpt a streamlined swimming fish centered at (0,0,0), nose at Godot +Z (Blender -Y), tail at Godot -Z."""
+    """Sculpt a streamlined swimming fish centered at (0,0,0), nose at Godot +Z, tail at Godot -Z."""
     bm = bmesh.new()
-    col = get_col_layer(bm)
+    col = bm.loops.layers.float_color.new("Col")
 
     c_pri = hex_lin(primary_hex)
     c_bel = hex_lin(belly_hex)
     c_acc = hex_lin(accent_hex)
     c_eye = hex_lin("#100c18")
 
-    # Body longitudinal profile from nose (t=0, Godot +Z = +length*0.5) to tail base (t=1, Godot -Z = -length*0.32)
     z_nose = length * 0.50
     z_ped = -length * 0.30
-    n_len = 12
-    n_rad = 12
-    rings = []
-    ring_colors = []
+    n_len, n_rad = 12, 12
+    rings, ring_colors = [], []
 
     for i in range(n_len + 1):
         t = i / n_len
         lz = z_nose + (z_ped - z_nose) * t
-        # Smooth teardrop profile: rounds at nose, fullest at t=0.30, tapers to caudal peduncle
         if t < 0.30:
             env = math.sin((t / 0.30) * math.pi * 0.5) ** 0.72
         else:
@@ -1108,14 +1078,10 @@ def build_fish_mesh(
             env = (math.cos(u * math.pi * 0.42) ** 1.15) * 0.90 + 0.12
         rx = width * 0.5 * max(0.06, env)
         ry = height * 0.5 * max(0.10, env)
-        ring = []
-        rcols = []
+        ring, rcols = [], []
         for s in range(n_rad):
             a = 2.0 * math.pi * s / n_rad
-            vx = math.cos(a) * rx
-            vy = math.sin(a) * ry
-            ring.append(bm.verts.new(g2b(vx, vy, lz)))
-            # Color pattern: rich orange/gold dorsal, lighter warm belly, optional white/coral koi patches
+            ring.append(bm.verts.new(g2b(math.cos(a) * rx, math.sin(a) * ry, lz)))
             vy_norm = math.sin(a)
             base_c = lerp_rgb(c_bel, c_pri, max(0.0, min(1.0, vy_norm * 0.55 + 0.52)))
             if calico and (0.28 < t < 0.48 or 0.68 < t < 0.84) and vy_norm > -0.15:
@@ -1126,14 +1092,13 @@ def build_fish_mesh(
         rings.append(ring)
         ring_colors.append(rcols)
 
-    # Nose cap
     nose_v = bm.verts.new(g2b(0.0, 0.0, z_nose + length * 0.015))
     tail_v = bm.verts.new(g2b(0.0, 0.0, z_ped - 0.002))
     for s in range(n_rad):
         s1 = (s + 1) % n_rad
         f = bm.faces.new([nose_v, rings[0][s1], rings[0][s]])
-        for l in f.loops:
-            l[col] = ring_colors[0][s]
+        for lp in f.loops:
+            lp[col] = ring_colors[0][s]
     for i in range(n_len):
         for s in range(n_rad):
             s1 = (s + 1) % n_rad
@@ -1145,27 +1110,23 @@ def build_fish_mesh(
     for s in range(n_rad):
         s1 = (s + 1) % n_rad
         f = bm.faces.new([rings[-1][s], rings[-1][s1], tail_v])
-        for l in f.loops:
-            l[col] = ring_colors[-1][s]
+        for lp in f.loops:
+            lp[col] = ring_colors[-1][s]
 
-    # Forked flowing caudal tail fin (Godot -Z from z_ped to -length*0.56)
-    z_tail_end = -length * 0.56
-    z_fork = -length * 0.45
     fin_c = (c_acc[0], c_acc[1], c_acc[2], 1.0)
     tail_pts = [
         (0.0, height * 0.10, z_ped),
-        (0.0, height * 0.52, z_tail_end),
-        (0.0, 0.0, z_fork),
-        (0.0, -height * 0.50, z_tail_end),
+        (0.0, height * 0.52, -length * 0.56),
+        (0.0, 0.0, -length * 0.45),
+        (0.0, -height * 0.50, -length * 0.56),
         (0.0, -height * 0.10, z_ped),
     ]
     tv = [bm.verts.new(g2b(*p)) for p in tail_pts]
     for tri in ((0, 1, 2), (0, 2, 4), (4, 2, 3)):
         f = bm.faces.new([tv[tri[0]], tv[tri[1]], tv[tri[2]]])
-        for l in f.loops:
-            l[col] = fin_c
+        for lp in f.loops:
+            lp[col] = fin_c
 
-    # Dorsal fin
     dv = [
         bm.verts.new(g2b(0.0, height * 0.40, length * 0.14)),
         bm.verts.new(g2b(0.0, height * 0.82, length * 0.02)),
@@ -1173,10 +1134,9 @@ def build_fish_mesh(
         bm.verts.new(g2b(0.0, height * 0.28, -length * 0.12)),
     ]
     f = bm.faces.new(dv)
-    for l in f.loops:
-        l[col] = fin_c
+    for lp in f.loops:
+        lp[col] = fin_c
 
-    # Paired pectoral fins
     for sx in (-1.0, 1.0):
         pv = [
             bm.verts.new(g2b(sx * width * 0.42, -height * 0.12, length * 0.22)),
@@ -1185,10 +1145,9 @@ def build_fish_mesh(
             bm.verts.new(g2b(sx * width * 0.42, -height * 0.18, length * 0.10)),
         ]
         f = bm.faces.new(pv)
-        for l in f.loops:
-            l[col] = fin_c
+        for lp in f.loops:
+            lp[col] = fin_c
 
-    # Eyes
     eye_r = height * 0.09
     for sx in (-1.0, 1.0):
         ret = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=eye_r)
@@ -1196,8 +1155,8 @@ def build_fish_mesh(
             v.co = g2b(sx * width * 0.34 + v.co.x, height * 0.10 + v.co.y, length * 0.36 + v.co.z)
         for v in ret["verts"]:
             for ef in v.link_faces:
-                for l in ef.loops:
-                    l[col] = (c_eye[0], c_eye[1], c_eye[2], 1.0)
+                for lp in ef.loops:
+                    lp[col] = (c_eye[0], c_eye[1], c_eye[2], 1.0)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return create_mesh_object(name, bm, ensure_col=True)
@@ -1217,8 +1176,7 @@ def smart_uv_and_remap(obj: bpy.types.Object, u0: float, u1: float, v0: float, v
     bpy.ops.object.mode_set(mode="OBJECT")
 
     uv_layer = obj.data.uv_layers.active.data
-    du = u1 - u0
-    dv = v1 - v0
+    du, dv = u1 - u0, v1 - v0
     for loop_uv in uv_layer:
         u, v = loop_uv.uv
         loop_uv.uv = (u0 + u * du, v0 + v * dv)
@@ -1304,7 +1262,7 @@ def verify_and_log(objs: list[bpy.types.Object], require_uv_names: set[str]) -> 
                 raise RuntimeError(f"NaN/Inf detected in {obj.name}")
         tris = sum(len(p.vertices) - 2 for p in mesh.polygons)
         print(
-            f"{obj.name}: {len(mesh.vertices)} verts, {tris} tris, "
+            f"{obj.name:14s}: {len(mesh.vertices):5d} verts, {tris:5d} tris, "
             f"Godot X=[{min(xs):.3f}, {max(xs):.3f}], "
             f"Y=[{min(zs):.3f}, {max(zs):.3f}], "
             f"Z=[{-max(ys):.3f}, {-min(ys):.3f}]"
@@ -1318,35 +1276,46 @@ def main() -> None:
     reset_scene()
 
     body = build_cabinet_body()
+    tech = build_tech_metal()
     back = build_back_panel()
     troughs = build_troughs()
     metal = build_brushed_metal()
-    grow_lights, tank_light = build_glow_bars()
+    grow_lights = build_glow_bars()
+    glow_cyan = build_glow_cyan()
+    holo_objs = build_holograms()
     tank_glass = build_tank_glass()
     tank_water = build_tank_water()
-    aquascape = add_aquascape()
-    fish_koi = build_fish_mesh("FishKoi", 0.120, 0.042, 0.028, "#de4206", "#f08f18", "#f2dfd0", calico=True)
-    fish_small = build_fish_mesh("FishSmall", 0.075, 0.025, 0.016, "#e85808", "#f0a629", "#c42008", calico=False)
+    tank_light = build_tank_light()
+    aquascape = build_aquascape()
+    fish_koi = build_fish_mesh("FishKoi", 0.120, 0.036, 0.022, "#ff681c", "#fff0dc", "#ffffff", calico=True)
+    fish_small = build_fish_mesh("FishSmall", 0.075, 0.024, 0.015, "#ff8b26", "#ffe8c6", "#ffbe55", calico=False)
 
-    # 4 non-overlapping AO atlas quadrants (2048x2048)
-    smart_uv_and_remap(body, 0.005, 0.495, 0.005, 0.495)
+    smart_uv_and_remap(tech, 0.005, 0.495, 0.005, 0.495)
     smart_uv_and_remap(troughs, 0.505, 0.995, 0.005, 0.495)
     smart_uv_and_remap(back, 0.005, 0.495, 0.505, 0.995)
-    smart_uv_and_remap(metal, 0.505, 0.995, 0.505, 0.995)
+    smart_uv_and_remap(metal, 0.505, 0.745, 0.505, 0.995)
+    smart_uv_and_remap(body, 0.755, 0.995, 0.505, 0.995)
 
     non_ao = [
-        grow_lights, tank_light, tank_glass, tank_water,
-        aquascape, fish_koi, fish_small,
-    ]
+        grow_lights,
+        glow_cyan,
+        tank_glass,
+        tank_water,
+        tank_light,
+        aquascape,
+        fish_koi,
+        fish_small,
+    ] + holo_objs
     for obj in non_ao:
         obj.hide_render = True
-    bake_shared_ao([body, troughs, back, metal])
+    bake_shared_ao([tech, troughs, back, metal, body])
     for obj in non_ao:
         obj.hide_render = False
 
     convert_ao_to_webp()
-    all_objs = [body, back, troughs, metal] + non_ao
-    verify_and_log(all_objs, {"CabinetBody", "BackPanel", "Troughs", "BrushedMetal"})
+    ao_names = {"TechMetal", "Troughs", "BackPanel", "BrushedMetal", "CabinetBody"}
+    all_objs = [body, tech, back, troughs, metal] + non_ao
+    verify_and_log(all_objs, ao_names | {o.name for o in holo_objs})
 
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_PATH))
     bpy.ops.export_scene.gltf(

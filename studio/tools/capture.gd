@@ -17,14 +17,14 @@ const SHOTS := {
 	"monitors-front": [Vector3(1.06, 1.12, -2.68), Vector3(-2.5, 0, 0), 56.0],
 	"monitors-close": [Vector3(1.23, 0.94, -3.35), Vector3(-7.5, 11.0, 0), 48.0],
 	"kitchen-wide": [Vector3(0.15, 1.52, -0.30), Vector3(-4.0, 180.0, 0.0), 74.0],
-	"kitchen-bar": [Vector3(-0.75, 1.32, 0.90), Vector3(-11.0, -148.0, 0.0), 66.0],
+	"kitchen-bar": [Vector3(0.25, 1.30, 2.25), Vector3(-11.0, -148.0, 0.0), 62.0],
 	"kitchen-detail": [Vector3(-0.35, 1.50, 2.05), Vector3(-20.0, 145.0, 0.0), 62.0],
-	"kitchen-pecera": [Vector3(1.85, 1.24, 2.15), Vector3(-16.0, -152.0, 0.0), 60.0],
+	"kitchen-pecera": [Vector3(1.90, 0.94, 2.55), Vector3(-7.0, -152.0, 0.0), 58.0],
 	"kitchen-fridge": [Vector3(-0.70, 1.55, 1.45), Vector3(-4.0, 142.0, 0.0), 64.0],
 	"stool-detail": [Vector3(1.85, 1.12, 1.45), Vector3(-14.0, 152.0, 0.0), 56.0],
 	"hydro-wide": [Vector3(-0.35, 1.52, 0.85), Vector3(-5.0, -118.0, 0.0), 66.0],
 	"hydro-front": [Vector3(0.30, 1.45, 1.35), Vector3(-1.5, -111.2, 0.0), 64.0],
-	"hydro-tank": [Vector3(1.85, 0.72, 1.85), Vector3(-4.0, -122.8, 0.0), 48.0],
+	"hydro-tank": [Vector3(1.15, 1.02, 2.65), Vector3(-8.0, -94.0, 0.0), 56.0],
 	"hydro-plants": [Vector3(1.65, 1.85, 2.40), Vector3(-4.0, -90.0, 0.0), 48.0],
 }
 

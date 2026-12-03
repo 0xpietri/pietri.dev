@@ -1,12 +1,13 @@
 @tool
 class_name Hydroponics
 extends Node3D
-## Floor-standing aquaponic / hydroponic wall module (marcos, 2026-12-03):
-## grounded cabinet base at y=0.000, glass aquarium with river aquascape, animated swimming
-## koi/goldfish school + rising air bubbles, clean side recirculation pipes (no side plants),
-## 5 hydroponic shelves populated with 8 FLUX.1 Kontext illustrated botanical species on 3D
-## curved multi-layer foliage cards (ornamental top row + edible lower rows),
-## Poly Haven CC0 submerged aquatic ferns, and 1 dedicated LED grow-light bar per shelf.
+## Integrated floating aquaponics + corner technical L-module (marcos, 2026-12-03):
+## - Relocated panoramic floating pecera (+X wall under diagonal console, y=0.18..1.05 m)
+##   with Poly Haven aquatic flora, animated koi/tetra fish & rising air bubbles
+## - Corner matte dark metal service drawer block (world_x=2.38..3.00, world_z=3.723..4.365)
+##   whose drawers slide out beneath the relocated fold-up desayunador bar
+## - 43.3-deg diagonal console (y=1.05..1.39 m) with 4 centered telemetry holograms
+## - 4 connected L-shaped hydroponic shelves & grow lights meeting Kitchen flush at wz=3.508
 
 const FURNITURE_SHADER := preload("res://look/inked_furniture.gdshader")
 const METAL_SHADER := preload("res://look/brushed_metal.gdshader")
@@ -14,12 +15,70 @@ const POLYHAVEN_FOLIAGE_SHADER := preload("res://look/polyhaven_foliage.gdshader
 const CARD_SHADER := preload("res://look/foliage_card.gdshader")
 const WATER_SHADER := preload("res://look/aquarium_water.gdshader")
 const FISH_SHADER := preload("res://look/fish.gdshader")
+const HOLO_SHADER := preload("res://look/hologram_screen.gdshader")
+const BEAM_SHADER := preload("res://look/hologram_beam.gdshader")
 
 const PAINT_TEX := preload("res://assets/desk/desk_paint.webp")
 const METAL_ALBEDO_TEX := preload("res://assets/monitors/console_metal_albedo.webp")
 const METAL_ROUGH_TEX := preload("res://assets/monitors/console_metal_roughness.webp")
 const METAL_NORMAL_TEX := preload("res://assets/monitors/console_metal_normal.webp")
 const AO_TEX := preload("res://assets/hydroponics/hydroponics_ao.webp")
+
+const HOLO_TEXTURES := {
+	"HoloPanel0": preload("res://assets/hydroponics/holo_water.webp"),
+	"HoloPanel1": preload("res://assets/hydroponics/holo_nutrients.webp"),
+	"HoloPanel2": preload("res://assets/hydroponics/holo_climate.webp"),
+	"HoloPanel3": preload("res://assets/hydroponics/holo_system.webp"),
+}
+
+const TANK_PLANT_DEFS := [
+	{
+		"key": "fern",
+		"node": "PlantFern",
+		"diff": preload("res://assets/hydroponics/plants/fern_diff.webp"),
+		"nor": preload("res://assets/hydroponics/plants/fern_nor.webp"),
+		"tint": Color(0.82, 1.16, 0.86),
+		"spots": [
+			Vector3(-0.62, 0.382, 0.16), Vector3(-0.42, 0.382, 0.22), Vector3(-0.20, 0.384, 0.15),
+			Vector3(0.02, 0.382, 0.21), Vector3(0.24, 0.384, 0.16), Vector3(0.46, 0.382, 0.20),
+			Vector3(0.68, 0.384, 0.17), Vector3(0.86, 0.382, 0.22),
+		],
+		"sxz": Vector2(0.56, 0.80),
+		"sy": Vector2(0.85, 1.20),
+	},
+	{
+		"key": "airy_shrub",
+		"node": "PlantAiryShrub",
+		"diff": preload("res://assets/hydroponics/plants/airy_shrub_diff.webp"),
+		"nor": preload("res://assets/hydroponics/plants/airy_shrub_nor.webp"),
+		"tint": Color(0.86, 1.20, 0.84),
+		"spots": [
+			Vector3(-0.68, 0.384, 0.14), Vector3(-0.52, 0.386, 0.12), Vector3(-0.32, 0.384, 0.14),
+			Vector3(-0.10, 0.386, 0.13), Vector3(0.12, 0.386, 0.14), Vector3(0.36, 0.384, 0.13),
+			Vector3(0.56, 0.386, 0.15), Vector3(0.76, 0.386, 0.13), Vector3(0.90, 0.384, 0.15),
+			Vector3(-0.28, 0.380, 0.25), Vector3(0.42, 0.380, 0.25),
+		],
+		"sxz": Vector2(0.84, 1.12),
+		"sy": Vector2(0.88, 1.30),
+	},
+]
+
+# Fish school inside the moved +X pecera (lx in [-0.73, +0.94], ly in [0.42, 0.94], lz in [0.09, 0.54]):
+# [is_koi, scale, center, radii, freqs, phase, tint]
+const FISH_SPECS := [
+	[true, 1.34, Vector3(-0.34, 0.72, 0.32), Vector3(0.28, 0.08, 0.10), Vector3(0.39, 0.62, 0.54), 0.3, Vector3(1.06, 0.94, 0.88)],
+	[true, 1.24, Vector3(0.18, 0.68, 0.34), Vector3(0.32, 0.08, 0.10), Vector3(0.33, 0.54, 0.61), 2.1, Vector3(1.02, 1.00, 0.90)],
+	[true, 1.20, Vector3(0.52, 0.76, 0.30), Vector3(0.26, 0.07, 0.09), Vector3(-0.36, 0.49, 0.52), 4.0, Vector3(1.10, 0.86, 0.78)],
+	[true, 1.15, Vector3(-0.08, 0.62, 0.36), Vector3(0.36, 0.07, 0.09), Vector3(0.28, -0.58, 0.47), 1.3, Vector3(1.00, 0.98, 0.92)],
+	[true, 1.12, Vector3(0.42, 0.79, 0.33), Vector3(0.30, 0.07, 0.09), Vector3(-0.31, 0.52, -0.49), 5.2, Vector3(1.08, 0.90, 0.84)],
+	[false, 1.02, Vector3(-0.46, 0.78, 0.33), Vector3(0.16, 0.07, 0.09), Vector3(0.56, 0.82, 0.71), 0.7, Vector3(1.04, 0.98, 0.90)],
+	[false, 0.94, Vector3(-0.14, 0.66, 0.29), Vector3(0.24, 0.07, 0.09), Vector3(-0.52, 0.76, 0.67), 3.1, Vector3(1.08, 0.90, 0.82)],
+	[false, 0.98, Vector3(0.16, 0.77, 0.35), Vector3(0.28, 0.08, 0.10), Vector3(0.48, -0.71, 0.68), 5.0, Vector3(1.02, 1.02, 0.86)],
+	[false, 0.90, Vector3(0.48, 0.65, 0.31), Vector3(0.26, 0.07, 0.09), Vector3(-0.54, 0.84, 0.69), 1.8, Vector3(1.06, 0.93, 0.86)],
+	[false, 0.95, Vector3(0.68, 0.73, 0.34), Vector3(0.16, 0.07, 0.09), Vector3(0.51, 0.68, -0.62), 2.7, Vector3(1.00, 1.00, 0.90)],
+	[false, 0.91, Vector3(0.04, 0.58, 0.32), Vector3(0.34, 0.06, 0.09), Vector3(0.44, -0.64, 0.58), 3.9, Vector3(1.07, 0.95, 0.88)],
+	[false, 0.88, Vector3(-0.24, 0.83, 0.35), Vector3(0.28, 0.06, 0.08), Vector3(-0.47, 0.73, -0.61), 0.9, Vector3(1.03, 0.99, 0.86)],
+]
 
 const CARD_SPECIES := [
 	{
@@ -72,47 +131,16 @@ const CARD_SPECIES := [
 	},
 ]
 
-const TANK_PLANT_DEFS := [
-	{
-		"key": "fern",
-		"node": "PlantFern",
-		"diff": preload("res://assets/hydroponics/plants/fern_diff.webp"),
-		"nor": preload("res://assets/hydroponics/plants/fern_nor.webp"),
-		"tint": Color(0.82, 1.16, 0.86),
-		"spots": [
-			Vector3(-0.84, 0.452, 0.165), Vector3(-0.44, 0.452, 0.155), Vector3(-0.08, 0.452, 0.160),
-			Vector3(0.28, 0.452, 0.155), Vector3(0.66, 0.452, 0.165), Vector3(0.88, 0.452, 0.160),
-		],
-		"sxz": Vector2(0.56, 0.82),
-		"sy": Vector2(0.85, 1.30),
-	},
-	{
-		"key": "airy_shrub",
-		"node": "PlantAiryShrub",
-		"diff": preload("res://assets/hydroponics/plants/airy_shrub_diff.webp"),
-		"nor": preload("res://assets/hydroponics/plants/airy_shrub_nor.webp"),
-		"tint": Color(0.86, 1.20, 0.84),
-		"spots": [
-			Vector3(-0.92, 0.458, 0.105), Vector3(-0.68, 0.460, 0.100), Vector3(-0.32, 0.460, 0.095),
-			Vector3(-0.18, 0.458, 0.110), Vector3(0.06, 0.460, 0.095), Vector3(0.42, 0.460, 0.100),
-			Vector3(0.54, 0.458, 0.110), Vector3(0.76, 0.460, 0.100), Vector3(0.92, 0.458, 0.105),
-			Vector3(-0.52, 0.456, 0.125),
-		],
-		"sxz": Vector2(0.95, 1.35),
-		"sy": Vector2(0.95, 1.55),
-	},
-]
-
-@export_group("Cabinet & Frame")
-@export var body_color := Color("#4c5076"):
+@export_group("Cabinet & Frame (Synced with Kitchen)")
+@export var body_color := Color("#585c82"):
 	set(v):
 		body_color = v
 		_apply_materials()
-@export var recess_color := Color("#3b3e5e"):
+@export var recess_color := Color("#46496b"):
 	set(v):
 		recess_color = v
 		_apply_materials()
-@export var dark_color := Color("#1f1b30"):
+@export var dark_color := Color("#241e36"):
 	set(v):
 		dark_color = v
 		_apply_materials()
@@ -153,49 +181,106 @@ const TANK_PLANT_DEFS := [
 		metal_dark_color = v
 		_apply_materials()
 
-@export_group("Lighting & Animation")
+@export_group("Technical Matte Metal")
+@export var tech_color := Color("#2b2e40"):
+	set(v):
+		tech_color = v
+		_apply_materials()
+@export var tech_anodized := Color("#161724"):
+	set(v):
+		tech_anodized = v
+		_apply_materials()
+@export var tech_dark := Color("#0c0c14"):
+	set(v):
+		tech_dark = v
+		_apply_materials()
+@export_range(0.05, 1.0, 0.01) var tech_roughness_min := 0.62:
+	set(v):
+		tech_roughness_min = v
+		_apply_materials()
+@export_range(0.05, 1.0, 0.01) var tech_roughness_max := 0.80:
+	set(v):
+		tech_roughness_max = v
+		_apply_materials()
+@export_range(0.0, 1.0, 0.01) var tech_metallic := 0.42:
+	set(v):
+		tech_metallic = v
+		_apply_materials()
+@export_range(0.0, 1.0, 0.01) var tech_anisotropy := 0.18:
+	set(v):
+		tech_anisotropy = v
+		_apply_materials()
+@export_range(0.0, 0.010, 0.0002) var tech_ink_width := 0.0024:
+	set(v):
+		tech_ink_width = v
+		_apply_materials()
+
+@export_group("Holograms & Lighting")
+@export var show_holograms := true:
+	set(v):
+		show_holograms = v
+		_apply_materials()
+@export var holo_tint := Color("#7ff8ff"):
+	set(v):
+		holo_tint = v
+		_apply_materials()
+@export_range(0.0, 1.0, 0.01) var holo_tint_mix := 0.18:
+	set(v):
+		holo_tint_mix = v
+		_apply_materials()
+@export_range(0.0, 1.0, 0.01) var holo_opacity := 0.94:
+	set(v):
+		holo_opacity = v
+		_apply_materials()
+@export_range(0.1, 4.0, 0.01) var holo_brightness := 1.75:
+	set(v):
+		holo_brightness = v
+		_apply_materials()
+@export_range(0.0, 2.0, 0.02) var tank_light_energy := 0.28:
+	set(v):
+		tank_light_energy = v
+		_ensure_lights()
 @export_range(0.0, 1.5, 0.02) var shelf_light_energy := 0.14:
 	set(v):
 		shelf_light_energy = v
 		_ensure_lights()
-@export_range(0.0, 2.0, 0.02) var tank_light_energy := 0.24:
+@export_range(0.0, 1.0, 0.01) var underglow_energy := 0.18:
 	set(v):
-		tank_light_energy = v
+		underglow_energy = v
 		_ensure_lights()
-@export_range(0.2, 4.0, 0.05) var grow_bar_glow := 1.18:
-	set(v):
-		grow_bar_glow = v
-		_apply_materials()
-@export_range(0.2, 4.0, 0.05) var tank_bar_glow := 1.16:
+@export_range(0.2, 4.0, 0.05) var tank_bar_glow := 0.55:
 	set(v):
 		tank_bar_glow = v
 		_apply_materials()
+@export_range(0.2, 4.0, 0.05) var grow_bar_glow := 1.05:
+	set(v):
+		grow_bar_glow = v
+		_apply_materials()
+@export_range(0.1, 6.0, 0.1) var cyan_glow := 1.35:
+	set(v):
+		cyan_glow = v
+		_apply_materials()
+@export var show_shelf_plants := false:
+	set(v):
+		show_shelf_plants = v
+		_ensure_shelf_cards()
 @export var animate_fish := true
-
-# Fish school specs: [is_koi, scale, center, radii, freqs, phase, tint]
-const FISH_SPECS := [
-	[true, 1.38, Vector3(-0.34, 0.72, 0.26), Vector3(0.36, 0.055, 0.045), Vector3(0.42, 0.65, 0.58), 0.2, Vector3(1.06, 0.94, 0.88)],
-	[true, 1.24, Vector3(0.32, 0.69, 0.25), Vector3(0.38, 0.050, 0.044), Vector3(0.37, 0.54, 0.63), 2.1, Vector3(1.02, 1.00, 0.90)],
-	[true, 1.15, Vector3(0.02, 0.76, 0.27), Vector3(0.48, 0.045, 0.038), Vector3(-0.34, 0.49, 0.52), 4.0, Vector3(1.10, 0.86, 0.78)],
-	[true, 1.18, Vector3(-0.08, 0.63, 0.24), Vector3(0.42, 0.042, 0.040), Vector3(0.31, -0.58, 0.47), 1.3, Vector3(1.00, 0.98, 0.92)],
-	[false, 1.02, Vector3(-0.48, 0.78, 0.25), Vector3(0.28, 0.048, 0.042), Vector3(0.56, 0.82, 0.71), 0.7, Vector3(1.04, 0.98, 0.90)],
-	[false, 0.92, Vector3(-0.22, 0.66, 0.27), Vector3(0.34, 0.045, 0.038), Vector3(-0.52, 0.76, 0.67), 3.1, Vector3(1.08, 0.90, 0.82)],
-	[false, 0.96, Vector3(0.18, 0.75, 0.25), Vector3(0.32, 0.046, 0.040), Vector3(0.58, -0.71, 0.74), 5.0, Vector3(1.02, 1.02, 0.86)],
-	[false, 0.88, Vector3(0.48, 0.65, 0.26), Vector3(0.28, 0.044, 0.040), Vector3(-0.54, 0.84, 0.69), 1.8, Vector3(1.06, 0.93, 0.86)],
-	[false, 0.94, Vector3(0.00, 0.71, 0.25), Vector3(0.46, 0.052, 0.042), Vector3(0.49, 0.68, -0.62), 2.7, Vector3(1.00, 1.00, 0.90)],
-]
 
 var _body_mat: ShaderMaterial
 var _trough_mat: ShaderMaterial
 var _back_mat: ShaderMaterial
 var _metal_mat: ShaderMaterial
+var _tech_mat: ShaderMaterial
 var _aquascape_mat: StandardMaterial3D
-var _glass_mat: StandardMaterial3D
+var _tank_glass_mat: StandardMaterial3D
 var _water_mat: ShaderMaterial
 var _fish_mat: ShaderMaterial
-var _grow_mat: StandardMaterial3D
 var _tank_light_mat: StandardMaterial3D
+var _grow_mat: StandardMaterial3D
+var _cyan_mat: StandardMaterial3D
 var _bubble_mat: StandardMaterial3D
+var _beam_mat: ShaderMaterial
+var _holo_mats: Dictionary = {}
 var _card_mats: Dictionary = {}
 var _tank_plant_mats: Dictionary = {}
 
@@ -207,58 +292,135 @@ var _swim_time := 1.4
 func _ready() -> void:
 	_ensure_lights()
 	_apply_materials()
-	_ensure_shelf_cards()
 	_ensure_tank_plants()
+	_ensure_shelf_cards()
 	_ensure_fish_school()
 	_ensure_bubbles()
 	step_fish(0.0)
 
 
 func _process(delta: float) -> void:
-	if not animate_fish or Engine.is_editor_hint() and not is_inside_tree():
+	if not animate_fish or (Engine.is_editor_hint() and not is_inside_tree()):
 		return
 	step_fish(delta)
+
+
+func _upsert_omni(
+	light_name: String,
+	pos: Vector3,
+	col: Color,
+	energy: float,
+	omni_range: float,
+	specular: float = 0.0,
+	size: float = 0.0,
+	atten: float = 1.35,
+) -> void:
+	var l := get_node_or_null(light_name) as OmniLight3D
+	if l == null:
+		l = OmniLight3D.new()
+		l.name = light_name
+		add_child(l)
+	l.position = pos
+	l.light_color = col
+	l.light_energy = energy
+	l.light_specular = specular
+	l.light_size = size
+	l.omni_range = omni_range
+	l.omni_attenuation = atten
+	l.shadow_enabled = false
 
 
 func _ensure_lights() -> void:
 	if not is_inside_tree():
 		return
-	# 3 evenly spaced zero-specular OmniLight3Ds per shelf + 3 inside the aquarium.
-	var grow_ys := [1.23, 1.57, 1.91, 2.25, 2.60]
-	var grow_zs := [0.24, 0.21, 0.21, 0.21, 0.22]
-	var xs := [-0.64, 0.0, 0.64]
+
+	# Clean up stale legacy lights if present.
+	for c in get_children():
+		if c is OmniLight3D and (c.name == "TankLight4" or c.name.begins_with("ShelfLight4_")):
+			remove_child(c)
+			c.queue_free()
+
+	# Internal zero-specular aquarium fill lights across moved +X pecera.
+	var tank_xs := [-0.56, -0.08, 0.40, 0.84]
+	for i in tank_xs.size():
+		_upsert_omni(
+			"TankLight_%d" % i,
+			Vector3(tank_xs[i], 0.88, 0.30),
+			Color("#c8f8ff"),
+			tank_light_energy,
+			1.20,
+			0.0,
+			0.0,
+			1.25,
+		)
+
+	# 3 evenly spaced zero-specular OmniLight3Ds along +X wall + return lights for L-arms.
+	var grow_ys := [1.66, 2.00, 2.35, 2.86]
+	var grow_zs := [0.20, 0.20, 0.20, 0.24]
+	var xs := [-0.46, 0.16, 0.78]
 	for i in grow_ys.size():
 		for k in xs.size():
-			var lname := "ShelfLight%d_%d" % [i, k]
-			var l := get_node_or_null(lname) as OmniLight3D
-			if l == null:
-				l = OmniLight3D.new()
-				l.name = lname
-				add_child(l)
-			l.position = Vector3(xs[k], grow_ys[i], grow_zs[i])
-			l.light_color = Color("#ffdef4")
-			l.light_energy = shelf_light_energy
-			l.light_specular = 0.0
-			l.light_size = 0.0
-			l.omni_range = 1.05
-			l.omni_attenuation = 1.35
-			l.shadow_enabled = false
+			_upsert_omni(
+				"ShelfLight%d_%d" % [i, k],
+				Vector3(xs[k], grow_ys[i], grow_zs[i]),
+				Color("#ffdef4"),
+				shelf_light_energy,
+				1.05,
+				0.0,
+				0.0,
+				1.35,
+			)
+	var ret_xs := [1.32, 1.20, 1.06]
+	for i in ret_xs.size():
+		_upsert_omni(
+			"ShelfReturnLight_%d" % i,
+			Vector3(ret_xs[i], grow_ys[i], 0.44),
+			Color("#ffdef4"),
+			shelf_light_energy,
+			1.05,
+			0.0,
+			0.0,
+			1.35,
+		)
 
-	for pair in [["TankLightLeft", -0.62], ["TankLightMid", 0.0], ["TankLightRight", 0.62]]:
-		var lname: String = pair[0]
-		var l := get_node_or_null(lname) as OmniLight3D
-		if l == null:
-			l = OmniLight3D.new()
-			l.name = lname
-			add_child(l)
-		l.position = Vector3(pair[1], 0.85, 0.24)
-		l.light_color = Color("#c8f8ff")
-		l.light_energy = tank_light_energy
-		l.light_specular = 0.0
-		l.light_size = 0.0
-		l.omni_range = 1.15
-		l.omni_attenuation = 1.25
-		l.shadow_enabled = false
+	# Continuous floating cyan underglow spanning pecera and corner drawer block.
+	var under_xs := [-0.55, 0.10, 0.75, 1.36]
+	for i in under_xs.size():
+		_upsert_omni(
+			"UnderGlow_%d" % i,
+			Vector3(under_xs[i], 0.12, 0.36),
+			Color("#7ff8ff"),
+			underglow_energy * 0.90,
+			1.70,
+			0.25,
+			0.20,
+			1.40,
+		)
+	# Soft zero-specular wash revealing corner technical drawers under the fold-up desayunador.
+	_upsert_omni(
+		"CornerDrawerGlow",
+		Vector3(1.36, 0.68, 0.80),
+		Color("#8beeff"),
+		underglow_energy * 0.55,
+		1.25,
+		0.0,
+		0.0,
+		1.25,
+	)
+
+	# Soft zero-specular holographic console accent wash (centered over the 4 panels).
+	for i in 2:
+		var hx := -0.30 if i == 0 else 0.52
+		_upsert_omni(
+			"HoloGlow_%d" % i,
+			Vector3(hx, 1.24, 0.56),
+			Color("#7ff8ff"),
+			0.12,
+			1.00,
+			0.0,
+			0.0,
+			1.30,
+		)
 
 
 func _furniture_mat(
@@ -303,24 +465,25 @@ func _metal_material() -> ShaderMaterial:
 	return _metal_mat
 
 
-func _polyhaven_foliage_mat(
-	diff_tex: Texture2D,
-	nor_tex: Texture2D,
-	tint: Color,
-	sway_amt: float,
-	sway_spd: float,
-	back_str: float,
-) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = POLYHAVEN_FOLIAGE_SHADER
-	m.set_shader_parameter(&"albedo_tex", diff_tex)
-	m.set_shader_parameter(&"normal_tex", nor_tex)
-	m.set_shader_parameter(&"paint_tex", PAINT_TEX)
-	m.set_shader_parameter(&"tint_color", tint)
-	m.set_shader_parameter(&"sway_amount", sway_amt)
-	m.set_shader_parameter(&"sway_speed", sway_spd)
-	m.set_shader_parameter(&"backlight_strength", back_str)
-	return m
+func _tech_material() -> ShaderMaterial:
+	if _tech_mat == null:
+		_tech_mat = ShaderMaterial.new()
+		_tech_mat.shader = METAL_SHADER
+		_tech_mat.set_shader_parameter(&"albedo_tex", METAL_ALBEDO_TEX)
+		_tech_mat.set_shader_parameter(&"roughness_tex", METAL_ROUGH_TEX)
+		_tech_mat.set_shader_parameter(&"normal_tex", METAL_NORMAL_TEX)
+		_tech_mat.set_shader_parameter(&"ao_tex", AO_TEX)
+		_tech_mat.set_shader_parameter(&"bevel_m", 0.0040)
+	_tech_mat.set_shader_parameter(&"metal_color", tech_color)
+	_tech_mat.set_shader_parameter(&"anodized_color", tech_anodized)
+	_tech_mat.set_shader_parameter(&"dark_color", tech_dark)
+	_tech_mat.set_shader_parameter(&"roughness_min", tech_roughness_min)
+	_tech_mat.set_shader_parameter(&"roughness_max", tech_roughness_max)
+	_tech_mat.set_shader_parameter(&"metallic", tech_metallic)
+	_tech_mat.set_shader_parameter(&"anisotropy_amount", tech_anisotropy)
+	_tech_mat.set_shader_parameter(&"ink_width", tech_ink_width)
+	_tech_mat.set_shader_parameter(&"ao_strength", 0.65)
+	return _tech_mat
 
 
 func _card_material(tex: Texture2D, tint: Color) -> ShaderMaterial:
@@ -344,6 +507,27 @@ func _glow_material(cur: StandardMaterial3D, col: Color, energy: float) -> Stand
 	return m
 
 
+func _holo_material(node_name: String, tex: Texture2D) -> ShaderMaterial:
+	var m: ShaderMaterial = _holo_mats.get(node_name)
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = HOLO_SHADER
+		_holo_mats[node_name] = m
+	m.set_shader_parameter(&"screen_tex", tex)
+	m.set_shader_parameter(&"holo_tint", holo_tint)
+	m.set_shader_parameter(&"tint_mix", holo_tint_mix)
+	m.set_shader_parameter(&"base_opacity", 0.22)
+	m.set_shader_parameter(&"content_opacity", holo_opacity)
+	m.set_shader_parameter(&"brightness", holo_brightness)
+	m.set_shader_parameter(&"border_width", 0.011)
+	m.set_shader_parameter(&"scanline_density", 140.0)
+	m.set_shader_parameter(&"scanline_strength", 0.08)
+	m.set_shader_parameter(&"fresnel_boost", 0.25)
+	m.set_shader_parameter(&"flicker", 0.018)
+	m.set_shader_parameter(&"aspect", 1.109)
+	return m
+
+
 func _apply_materials() -> void:
 	if not is_inside_tree():
 		return
@@ -351,6 +535,7 @@ func _apply_materials() -> void:
 	_trough_mat = _furniture_mat(_trough_mat, trough_color, trough_recess_color, trough_dark_color, 0.0038, 0.55, 0.64, 0.08)
 	_back_mat = _furniture_mat(_back_mat, back_color, back_recess_color, dark_color, 0.0035, 0.55, 0.88, 0.14)
 	var mmat := _metal_material()
+	var tmat := _tech_material()
 
 	if _aquascape_mat == null:
 		_aquascape_mat = StandardMaterial3D.new()
@@ -359,15 +544,14 @@ func _apply_materials() -> void:
 		_aquascape_mat.metallic = 0.0
 		_aquascape_mat.metallic_specular = 0.18
 
-	if _glass_mat == null:
-		_glass_mat = StandardMaterial3D.new()
-		_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_glass_mat.albedo_color = Color(0.76, 0.96, 0.98, 0.06)
-		_glass_mat.roughness = 0.24
-		_glass_mat.metallic = 0.0
-		_glass_mat.metallic_specular = 0.08
-		_glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		_glass_mat.render_priority = 1
+	if _tank_glass_mat == null:
+		_tank_glass_mat = StandardMaterial3D.new()
+		_tank_glass_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_tank_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_tank_glass_mat.albedo_color = Color(0.76, 0.96, 0.98, 0.045)
+		_tank_glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_tank_glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_tank_glass_mat.render_priority = 1
 
 	if _water_mat == null:
 		_water_mat = ShaderMaterial.new()
@@ -379,54 +563,92 @@ func _apply_materials() -> void:
 		_fish_mat.shader = FISH_SHADER
 		_fish_mat.set_shader_parameter(&"paint_tex", PAINT_TEX)
 
-	_grow_mat = _glow_material(_grow_mat, Color("#ffe6f7"), grow_bar_glow)
 	_tank_light_mat = _glow_material(_tank_light_mat, Color("#b8f6ff"), tank_bar_glow)
+	_grow_mat = _glow_material(_grow_mat, Color("#ffe6f7"), grow_bar_glow)
+	_cyan_mat = _glow_material(_cyan_mat, Color("#7ff8ff"), cyan_glow)
+
+	if _beam_mat == null:
+		_beam_mat = ShaderMaterial.new()
+		_beam_mat.shader = BEAM_SHADER
+	_beam_mat.set_shader_parameter(&"beam_color", holo_tint)
+	_beam_mat.set_shader_parameter(&"intensity", 0.18 if show_holograms else 0.0)
+	_beam_mat.set_shader_parameter(&"flicker", 0.02)
 
 	var model_root := get_node_or_null("Model")
-	if model_root != null:
-		for node in model_root.find_children("*", "MeshInstance3D", true, false):
-			var mi := node as MeshInstance3D
-			match mi.name:
-				"CabinetBody":
-					mi.material_override = _body_mat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-					mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
-				"Troughs":
-					mi.material_override = _trough_mat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-					mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
-				"BackPanel":
-					mi.material_override = _back_mat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-					mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
-				"BrushedMetal":
-					mi.material_override = mmat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-					mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
-				"Aquascape":
-					mi.material_override = _aquascape_mat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-					mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
-				"TankGlass":
-					mi.material_override = _glass_mat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-				"TankWater":
-					mi.material_override = _water_mat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-				"GrowLights":
-					mi.material_override = _grow_mat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-				"TankLight":
-					mi.material_override = _tank_light_mat
-					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if model_root == null:
+		return
+	for node in model_root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if HOLO_TEXTURES.has(mi.name):
+			mi.visible = show_holograms
+			mi.material_override = _holo_material(mi.name, HOLO_TEXTURES[mi.name])
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			continue
+		match mi.name:
+			"CabinetBody":
+				mi.material_override = _body_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+			"TechMetal":
+				mi.material_override = tmat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+			"Troughs":
+				mi.material_override = _trough_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+			"BackPanel":
+				mi.material_override = _back_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+			"BrushedMetal":
+				mi.material_override = mmat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+			"Aquascape":
+				mi.material_override = _aquascape_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
+			"TankGlass":
+				mi.material_override = _tank_glass_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			"TankWater":
+				mi.material_override = _water_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			"TankLight":
+				mi.material_override = _tank_light_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			"GrowLights":
+				mi.material_override = _grow_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			"GlowCyan":
+				mi.material_override = _cyan_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			"HoloBeams":
+				mi.visible = show_holograms
+				mi.material_override = _beam_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
 
 func _ensure_shelf_cards() -> void:
 	if not is_inside_tree():
+		return
+	var shelf_existing := get_node_or_null("ShelfPlants") as Node3D
+	if not show_shelf_plants:
+		if shelf_existing != null:
+			remove_child(shelf_existing)
+			shelf_existing.queue_free()
+		var cards_hide := get_node_or_null("CardsModel")
+		if cards_hide != null:
+			for node in cards_hide.find_children("*", "MeshInstance3D", true, false):
+				(node as MeshInstance3D).visible = false
 		return
 	var cards_root := get_node_or_null("CardsModel")
 	if cards_root == null:
@@ -448,7 +670,6 @@ func _ensure_shelf_cards() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 
-	# 3 depth layers per shelf: [x, y, z, scale_xz, scale_y, yaw, depth_shade, is_trail]
 	var buckets := {}
 	for spec in CARD_SPECIES:
 		buckets[spec["key"]] = []
@@ -456,6 +677,7 @@ func _ensure_shelf_cards() -> void:
 	var add_band := func(
 		y_deck: float,
 		n_cols: int,
+		x_span: Vector2,
 		z_layers: Array,
 		pick_fn: Callable,
 		trail_front: bool,
@@ -464,66 +686,58 @@ func _ensure_shelf_cards() -> void:
 			var lz: float = z_layers[layer_idx]
 			var count := n_cols if layer_idx != 1 else n_cols + 1
 			for i in count:
-				var frac := (float(i) + (0.0 if layer_idx != 1 else 0.0)) / float(maxi(count - 1, 1))
-				var lx := lerpf(-0.81, 0.81, frac) + rng.randf_range(-0.015, 0.015)
-				lx = clampf(lx, -0.82, 0.82)
+				var frac := float(i) / float(maxi(count - 1, 1))
+				var lx := lerpf(x_span.x, x_span.y, frac) + rng.randf_range(-0.012, 0.012)
+				lx = clampf(lx, x_span.x - 0.01, x_span.y + 0.01)
 				var skey: String = pick_fn.call(frac, layer_idx, i)
-				var sxz := rng.randf_range(0.86, 1.04)
-				var sy := rng.randf_range(0.92, 1.06) if layer_idx == 0 else rng.randf_range(0.86, 1.02)
+				var sxz := rng.randf_range(0.84, 1.00)
+				var sy := rng.randf_range(0.90, 1.04) if layer_idx == 0 else rng.randf_range(0.84, 0.98)
 				var yaw := rng.randf_range(-0.32, 0.32)
 				var shade := 0.56 if layer_idx == 0 else (0.94 if layer_idx == 1 else 1.08)
 				var use_trail := trail_front and layer_idx == z_layers.size() - 1
 				buckets[skey].append([lx, y_deck, lz, sxz, sy, yaw, shade, use_trail])
 
-	# Row 4 (Top — non-edible ornamental): green trailing foliage left/right + crimson coleus center
+	# Shelf 3 (Top L-bay — non-edible trailing ornamental): green trailing foliage + crimson coleus center
 	add_band.call(
-		2.408,
-		10,
-		[0.125, 0.175, 0.220],
+		2.685,
+		9,
+		Vector2(-0.62, 0.65),
+		[0.145, 0.205, 0.265],
 		func(frac: float, _l: int, _i: int) -> String:
 			return "ornamental_crimson" if (frac >= 0.34 and frac <= 0.66) else "ornamental_green",
 		true,
 	)
 
-	# Row 3 (Edible — Lettuces): green butterhead left & right, deep purple Lollo Rosso center
+	# Shelf 2 (Edible — Lettuces): green butterhead left & right, deep purple Lollo Rosso center
 	add_band.call(
-		2.068,
-		10,
+		2.158,
+		8,
+		Vector2(-0.62, 0.62),
 		[0.125, 0.175, 0.220],
 		func(frac: float, _l: int, _i: int) -> String:
 			return "lettuce_purple" if (frac >= 0.32 and frac <= 0.68) else "lettuce_green",
 		false,
 	)
 
-	# Row 2 (Edible — Cherry Tomatoes left half & Chili Peppers right half)
+	# Shelf 1 (Edible — Cherry Tomatoes left half & Chili Peppers right half)
 	add_band.call(
-		1.728,
-		10,
+		1.813,
+		8,
+		Vector2(-0.62, 0.62),
 		[0.125, 0.175, 0.220],
 		func(frac: float, _l: int, _i: int) -> String:
 			return "cherry_tomato" if frac < 0.50 else "chili",
 		false,
 	)
 
-	# Row 1 (Edible — Strawberries left half & Arugula right half)
+	# Shelf 0 (Edible — Strawberries left half & Arugula right half)
 	add_band.call(
-		1.388,
-		10,
+		1.468,
+		8,
+		Vector2(-0.62, 0.62),
 		[0.125, 0.175, 0.220],
 		func(frac: float, _l: int, _i: int) -> String:
 			return "strawberry" if frac < 0.50 else "arugula",
-		false,
-	)
-
-	# Row 0 (Bottom deeper tray on tank deck — Edible Mixed Garden across 4 depth rows)
-	var r0_order: Array[String] = ["arugula", "lettuce_green", "lettuce_purple", "strawberry", "chili", "cherry_tomato"]
-	add_band.call(
-		1.062,
-		11,
-		[0.130, 0.185, 0.240, 0.288],
-		func(frac: float, _l: int, _i: int) -> String:
-			var idx := clampi(int(floor(frac * float(r0_order.size()))), 0, r0_order.size() - 1)
-			return r0_order[idx],
 		false,
 	)
 
@@ -596,7 +810,7 @@ func _ensure_tank_plants() -> void:
 		meshes[mi.name] = mi.mesh
 
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
+	rng.seed = 91
 
 	var tank_root := get_node_or_null("TankPlants") as Node3D
 	if tank_root == null:
@@ -611,9 +825,16 @@ func _ensure_tank_plants() -> void:
 		if tmesh == null:
 			continue
 		if not _tank_plant_mats.has(tkey):
-			_tank_plant_mats[tkey] = _polyhaven_foliage_mat(
-				tspec["diff"], tspec["nor"], tspec["tint"], 0.0080, 1.65, 0.24
-			)
+			var m := ShaderMaterial.new()
+			m.shader = POLYHAVEN_FOLIAGE_SHADER
+			m.set_shader_parameter(&"albedo_tex", tspec["diff"])
+			m.set_shader_parameter(&"normal_tex", tspec["nor"])
+			m.set_shader_parameter(&"paint_tex", PAINT_TEX)
+			m.set_shader_parameter(&"tint_color", tspec["tint"])
+			m.set_shader_parameter(&"sway_amount", 0.0080)
+			m.set_shader_parameter(&"sway_speed", 1.65)
+			m.set_shader_parameter(&"backlight_strength", 0.26)
+			_tank_plant_mats[tkey] = m
 		var tmat: ShaderMaterial = _tank_plant_mats[tkey]
 		var spots: Array = tspec["spots"]
 
@@ -718,7 +939,7 @@ func _ensure_bubbles() -> void:
 	sphere.height = 0.0084
 	sphere.radial_segments = 6
 	sphere.rings = 4
-	for i in 14:
+	for i in 16:
 		var bname := "Bubble%d" % i
 		var mi := bubbles.get_node_or_null(bname) as MeshInstance3D
 		if mi == null:
@@ -771,8 +992,8 @@ func step_fish(dt: float) -> void:
 	for i in _bubble_nodes.size():
 		var b := _bubble_nodes[i]
 		var frac := fposmod(_swim_time * 0.34 + float(i) / float(_bubble_nodes.size()), 1.0)
-		var bx := -0.82 + sin(_swim_time * 3.1 + float(i) * 1.7) * 0.025 + ((float(i % 5) - 2.0) * 0.014)
-		var by := lerpf(0.49, 0.90, frac)
-		var bz := 0.12 + cos(_swim_time * 2.6 + float(i) * 1.1) * 0.015
+		var bx := 0.76 + sin(_swim_time * 3.1 + float(i) * 1.7) * 0.024 + ((float(i % 4) - 1.5) * 0.015)
+		var by := lerpf(0.41, 0.96, frac)
+		var bz := 0.14 + cos(_swim_time * 2.6 + float(i) * 1.1) * 0.018
 		b.position = Vector3(bx, by, bz)
 		b.scale = Vector3.ONE * lerpf(0.65, 1.25, frac)
