@@ -1,0 +1,15 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://furniture/hydroponics.gd" id="1_hydro"]
+[ext_resource type="PackedScene" path="res://assets/hydroponics/hydroponics.glb" id="2_glb"]
+[ext_resource type="PackedScene" path="res://assets/hydroponics/hydroponics_plants.glb" id="3_plants"]
+[ext_resource type="PackedScene" path="res://assets/hydroponics/hydroponics_cards.glb" id="4_cards"]
+
+[node name="Hydroponics" type="Node3D"]
+script = ExtResource("1_hydro")
+
+[node name="Model" parent="." instance=ExtResource("2_glb")]
+
+[node name="PlantsModel" parent="." instance=ExtResource("3_plants")]
+
+[node name="CardsModel" parent="." instance=ExtResource("4_cards")]

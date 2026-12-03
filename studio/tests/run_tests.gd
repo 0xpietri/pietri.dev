@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_monitors_sit_centered_over_desk_knee_space(room, studio)
 	_kitchen_floats_under_back_window(room, studio)
 	_bar_stools_face_across_desayunador(room, studio)
+	_hydroponics_stands_opposite_desayunador(room, studio)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -853,3 +854,236 @@ func _bar_stools_face_across_desayunador(room: Room, studio: Node) -> void:
 		"facing stools align along Z (%.3f vs %.3f)" % [left_stool.position.z, right_stool.position.z])
 	_check(absf((left_stool.position.x + right_stool.position.x) * 0.5 - center_x) < 0.01,
 		"facing stools sit symmetrically around desayunador center x=%.3f" % center_x)
+
+
+## marcos (2026-12-03): floor-standing hydroponic/aquaponic module on the +X wall opposite
+## the desayunador, 1 grow-light bar per shelf, no side plants, and animated swimming fish.
+func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
+	var hydro := studio.get_node_or_null("Furniture/Hydroponics") as Hydroponics
+	var right_stool := studio.get_node_or_null("Furniture/BarStoolRight") as BarStool
+	_check(hydro != null, "hydroponics exists under Furniture/Hydroponics")
+	if hydro == null:
+		return
+
+	var by_name := {}
+	for node in hydro.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+		by_name[node.name] = node as MeshInstance3D
+
+	var required := [
+		"CabinetBody", "BackPanel", "Troughs", "BrushedMetal",
+		"GrowLights", "TankLight", "TankGlass", "TankWater",
+		"Aquascape",
+	]
+	for req in required:
+		_check(by_name.has(req), "hydroponics has mesh %s" % req)
+	for req in required:
+		if not by_name.has(req):
+			return
+
+	for name in ["CabinetBody", "BackPanel", "Troughs"]:
+		var mat := (by_name[name] as MeshInstance3D).material_override as ShaderMaterial
+		_check(mat != null and mat.shader.resource_path.ends_with("inked_furniture.gdshader"),
+			"%s uses inked_furniture shader" % name)
+		if mat != null:
+			var paint := mat.get_shader_parameter(&"paint_tex") as Texture2D
+			var ao := mat.get_shader_parameter(&"ao_tex") as Texture2D
+			_check(paint != null and paint.resource_path.ends_with("desk_paint.webp"),
+				"%s wears desk_paint.webp" % name)
+			_check(ao != null and ao.resource_path.ends_with("hydroponics_ao.webp"),
+				"%s uses hydroponics_ao.webp" % name)
+
+	var metal_mat := (by_name["BrushedMetal"] as MeshInstance3D).material_override as ShaderMaterial
+	_check(metal_mat != null and metal_mat.shader.resource_path.ends_with("brushed_metal.gdshader"),
+		"hydroponics BrushedMetal uses brushed_metal shader")
+	if metal_mat != null:
+		var alb := metal_mat.get_shader_parameter(&"albedo_tex") as Texture2D
+		var ao := metal_mat.get_shader_parameter(&"ao_tex") as Texture2D
+		_check(alb != null and alb.resource_path.ends_with("console_metal_albedo.webp"),
+			"hydroponics BrushedMetal wears console_metal_albedo.webp")
+		_check(ao != null and ao.resource_path.ends_with("hydroponics_ao.webp"),
+			"hydroponics BrushedMetal uses hydroponics_ao.webp")
+
+	var water_mat := (by_name["TankWater"] as MeshInstance3D).material_override as ShaderMaterial
+	_check(water_mat != null and water_mat.shader.resource_path.ends_with("aquarium_water.gdshader"),
+		"TankWater uses aquarium_water shader")
+
+	# Verify 8 FLUX.1 Kontext illustrated foliage card species on shelves + Poly Haven plants inside tank.
+	var shelf_plants := hydro.get_node_or_null("ShelfPlants") as Node3D
+	var tank_plants := hydro.get_node_or_null("TankPlants") as Node3D
+	_check(shelf_plants != null and tank_plants != null, "ShelfPlants and TankPlants exist")
+	if shelf_plants == null or tank_plants == null:
+		return
+
+	var shelf_mmis: Array[MultiMeshInstance3D] = []
+	var shelf_total_instances := 0
+	var shelf_box := AABB()
+	var shelf_box_init := false
+	for c in shelf_plants.get_children():
+		if c is MultiMeshInstance3D:
+			var mmi := c as MultiMeshInstance3D
+			shelf_mmis.append(mmi)
+			var fmat := mmi.material_override as ShaderMaterial
+			_check(fmat != null and fmat.shader.resource_path.ends_with("foliage_card.gdshader"),
+				"%s uses foliage_card shader" % mmi.name)
+			if fmat != null:
+				var dtex := fmat.get_shader_parameter(&"albedo_tex") as Texture2D
+				_check(dtex != null and dtex.resource_path.contains("/cards/") and dtex.resource_path.ends_with(".webp"),
+					"%s wears illustrated botanical card WebP" % mmi.name)
+			if mmi.multimesh != null and mmi.multimesh.mesh != null:
+				shelf_total_instances += mmi.multimesh.instance_count
+				var local_aabb := mmi.multimesh.mesh.get_aabb()
+				var corners: Array[Vector3] = [
+					local_aabb.position,
+					local_aabb.position + Vector3(local_aabb.size.x, 0, 0),
+					local_aabb.position + Vector3(0, local_aabb.size.y, 0),
+					local_aabb.position + Vector3(0, 0, local_aabb.size.z),
+					local_aabb.position + Vector3(local_aabb.size.x, local_aabb.size.y, 0),
+					local_aabb.position + Vector3(local_aabb.size.x, 0, local_aabb.size.z),
+					local_aabb.position + Vector3(0, local_aabb.size.y, local_aabb.size.z),
+					local_aabb.end,
+				]
+				var mxf := mmi.global_transform
+				var xforms: Array = mmi.get_meta(&"instance_transforms", [])
+				_check(xforms.size() == mmi.multimesh.instance_count,
+					"%s exposes transforms for all %d instances" % [mmi.name, mmi.multimesh.instance_count])
+				for inst_xf in xforms:
+					var xf := mxf * (inst_xf as Transform3D)
+					for pt in corners:
+						var wp: Vector3 = xf * pt
+						if not shelf_box_init:
+							shelf_box = AABB(wp, Vector3.ZERO)
+							shelf_box_init = true
+						else:
+							shelf_box = shelf_box.expand(wp)
+
+	_check(shelf_mmis.size() == 8, "8 illustrated botanical card species on shelves (%d)" % shelf_mmis.size())
+	_check(shelf_total_instances >= 120, "lush MultiMesh card count on shelves (%d >= 120)" % shelf_total_instances)
+
+	var tank_mmis: Array[MultiMeshInstance3D] = []
+	var tank_total_instances := 0
+	var tank_plant_box := AABB()
+	var tank_box_init := false
+	for c in tank_plants.get_children():
+		if c is MultiMeshInstance3D:
+			var mmi := c as MultiMeshInstance3D
+			tank_mmis.append(mmi)
+			var fmat := mmi.material_override as ShaderMaterial
+			_check(fmat != null and fmat.shader.resource_path.ends_with("polyhaven_foliage.gdshader"),
+				"%s uses polyhaven_foliage shader" % mmi.name)
+			if mmi.multimesh != null and mmi.multimesh.mesh != null:
+				tank_total_instances += mmi.multimesh.instance_count
+				var local_aabb := mmi.multimesh.mesh.get_aabb()
+				var mxf := mmi.global_transform
+				var tank_pts: Array[Vector3] = [local_aabb.position, local_aabb.end]
+				var txforms: Array = mmi.get_meta(&"instance_transforms", [])
+				_check(txforms.size() == mmi.multimesh.instance_count,
+					"%s exposes transforms for all %d instances" % [mmi.name, mmi.multimesh.instance_count])
+				for inst_xf in txforms:
+					var xf := mxf * (inst_xf as Transform3D)
+					for pt in tank_pts:
+						var wp: Vector3 = xf * pt
+						if not tank_box_init:
+							tank_plant_box = AABB(wp, Vector3.ZERO)
+							tank_box_init = true
+						else:
+							tank_plant_box = tank_plant_box.expand(wp)
+	_check(tank_mmis.size() >= 2 and tank_total_instances >= 10,
+		"Poly Haven aquatic plants populate the aquarium (%d species, %d instances)" % [tank_mmis.size(), tank_total_instances])
+
+	var combined := _mesh_world_aabb(by_name["CabinetBody"])
+	for req in required:
+		combined = combined.merge(_mesh_world_aabb(by_name[req]))
+
+	var hw := room.size.x * 0.5
+	_check(absf(combined.position.y) < 0.01,
+		"hydroponics reaches and rests flush on the floor (min_y=%.3f)" % combined.position.y)
+	_check(combined.end.y >= 2.70 and combined.end.y <= 2.95 and combined.end.y < room.size.y,
+		"hydroponics height %.3f m fits under ceiling %.2f m" % [combined.end.y, room.size.y])
+	_check(absf(combined.end.x - hw) < 0.015,
+		"hydroponics sits flush against +X wall (max_x=%.3f vs %.3f)" % [combined.end.x, hw])
+	_check(combined.size.x >= 0.38 and combined.size.x <= 0.50,
+		"hydroponics depth %.3f m is sleek" % combined.size.x)
+	_check(combined.position.z >= 1.20 and combined.end.z <= 3.58,
+		"hydroponics Z [%.3f, %.3f] clears door and back window cheek" % [combined.position.z, combined.end.z])
+
+	if right_stool != null:
+		var stool_box := _mesh_world_aabb(right_stool.get_node("Model/BrushedMetal") as MeshInstance3D)
+		stool_box = stool_box.merge(_mesh_world_aabb(right_stool.get_node("Model/Upholstery") as MeshInstance3D))
+		var walkway := combined.position.x - stool_box.end.x
+		_check(walkway >= 0.45,
+			"comfortable walkway behind BarStoolRight (%.3f m >= 0.45 m)" % walkway)
+
+	# Verify 5 distinct per-shelf grow-light bars + 1 tank light bar.
+	var grow_mi := by_name["GrowLights"] as MeshInstance3D
+	var grow_verts: PackedVector3Array = grow_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var grow_xf := grow_mi.global_transform
+	var band_ys: Array[float] = []
+	for p in grow_verts:
+		var wy := (grow_xf * p).y
+		var seen := false
+		for by in band_ys:
+			if absf(wy - by) < 0.10:
+				seen = true
+				break
+		if not seen:
+			band_ys.append(wy)
+	band_ys.sort()
+	_check(band_ys.size() == 5, "5 distinct per-shelf grow-light bars (%d found)" % band_ys.size())
+	for i in range(1, band_ys.size()):
+		_check(band_ys[i] - band_ys[i - 1] > 0.25,
+			"grow bar %d separated from bar %d (%.3f m)" % [i, i - 1, band_ys[i] - band_ys[i - 1]])
+	var tank_light_box := _mesh_world_aabb(by_name["TankLight"])
+	_check(tank_light_box.end.y < 1.00 and tank_light_box.position.y > 0.88,
+		"TankLight sits under tank deck above water (y=[%.3f, %.3f])" % [tank_light_box.position.y, tank_light_box.end.y])
+
+	# Verify NO side plants and NO floor potted plant, and TankPlants inside TankGlass.
+	var trough_box := _mesh_world_aabb(by_name["Troughs"])
+	var glass_box := _mesh_world_aabb(by_name["TankGlass"])
+	_check(shelf_box_init and shelf_box.position.y >= 0.98 and shelf_box.end.y < 2.68,
+		"no floor potted plant; ShelfPlants stay on shelves (y=[%.3f, %.3f])" % [shelf_box.position.y, shelf_box.end.y])
+	_check(shelf_box.position.z >= trough_box.position.z - 0.02
+		and shelf_box.end.z <= trough_box.end.z + 0.02,
+		"no side plants; ShelfPlants Z [%.3f, %.3f] stay strictly inside Troughs [%.3f, %.3f]" % [
+			shelf_box.position.z, shelf_box.end.z, trough_box.position.z, trough_box.end.z])
+	_check(tank_box_init and tank_plant_box.position.y >= glass_box.position.y
+		and tank_plant_box.end.y <= glass_box.end.y
+		and tank_plant_box.position.z >= glass_box.position.z
+		and tank_plant_box.end.z <= glass_box.end.z,
+		"TankPlants stay cleanly inside TankGlass bounds")
+
+	# Verify animated swimming fish inside TankGlass.
+	var school := hydro.get_node_or_null("FishSchool") as Node3D
+	_check(school != null, "FishSchool node exists")
+	if school != null:
+		var swimmers: Array[MeshInstance3D] = []
+		for c in school.get_children():
+			if c is MeshInstance3D and c.visible:
+				swimmers.append(c as MeshInstance3D)
+		_check(swimmers.size() >= 8, "at least 8 visible swimming fish (%d)" % swimmers.size())
+		var start_pos: Array[Vector3] = []
+		for f in swimmers:
+			var fmat := f.material_override as ShaderMaterial
+			_check(fmat != null and fmat.shader.resource_path.ends_with("fish.gdshader"),
+				"%s uses animated fish shader" % f.name)
+			start_pos.append(f.global_position)
+
+		var all_inside := true
+		for _step in 10:
+			hydro.step_fish(1.2)
+			for f in swimmers:
+				var gp := f.global_position
+				if gp.x <= glass_box.position.x + 0.02 or gp.x >= glass_box.end.x - 0.02 \
+						or gp.y <= glass_box.position.y + 0.04 or gp.y >= glass_box.end.y - 0.04 \
+						or gp.z <= glass_box.position.z + 0.04 or gp.z >= glass_box.end.z - 0.04:
+					all_inside = false
+					break
+			if not all_inside:
+				break
+		_check(all_inside, "all fish remain inside TankGlass bounds across 12 s of swimming")
+
+		var moved_all := true
+		for idx in swimmers.size():
+			if swimmers[idx].global_position.distance_to(start_pos[idx]) <= 0.05:
+				moved_all = false
+				break
+		_check(moved_all, "every fish swims to a new position after stepping time")

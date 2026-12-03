@@ -20,6 +20,10 @@ const SHOTS := {
 	"kitchen-bar": [Vector3(-0.75, 1.32, 1.15), Vector3(-11.0, -148.0, 0.0), 66.0],
 	"kitchen-detail": [Vector3(-0.20, 1.48, 2.25), Vector3(-22.0, 142.0, 0.0), 62.0],
 	"stool-detail": [Vector3(1.95, 1.12, 1.68), Vector3(-14.0, 152.0, 0.0), 56.0],
+	"hydro-wide": [Vector3(-0.35, 1.52, 0.85), Vector3(-5.0, -118.0, 0.0), 66.0],
+	"hydro-front": [Vector3(0.30, 1.45, 1.35), Vector3(-1.5, -111.2, 0.0), 64.0],
+	"hydro-tank": [Vector3(1.85, 0.72, 1.85), Vector3(-4.0, -122.8, 0.0), 48.0],
+	"hydro-plants": [Vector3(1.65, 1.85, 2.40), Vector3(-4.0, -90.0, 0.0), 48.0],
 }
 
 
