@@ -32,6 +32,7 @@ hand-painted lo-fi illustration language without inspecting individual shaders o
 | **Door Shadow Gap** | — | — | `albedo = Color(0.05, 0.04, 0.08)` | `0.95` / `0.0` | `StandardMaterial3D` |
 | **Furniture (Desk)** | `studio/assets/desk/desk_paint.webp` (1024×1024) | `[0.470, 0.467, 0.656]` / `0.030` | `body = #585c82`, `recess = #46496b`, `dark = #241e36` | `0.78` / `0.08` (`ao_strength = 0.65`) | `inked_furniture.gdshader` |
 | **Monitor Rig Hardware** | `studio/assets/monitors/console_metal_{albedo,roughness,normal}.webp` + `monitors_ao.webp` | `[0.724, 0.744, 0.794]` / `0.029` | `metal = #a4aac0`, `anodized = #030306`, `dark = #12111a` | `0.15–0.33` / `0.93` (`anisotropy = 0.72`, `ink_width = 0.0016`) | `brushed_metal.gdshader` |
+| **Upholstery (Bar Stools & Couch)** | `studio/textures/fabric_terracotta.webp` (1024×1024, `scale = 0.38`) + `*_ao.webp` | `[0.727, 0.401, 0.300]` / `0.035` | `fabric = #c2684c`, `recess = #a6513d`, `dark = #381f24`, `sheen = #eba185` (`0.14`) | `0.92` / `0.0` (`SPECULAR = 0.12`) | `inked_fabric.gdshader` |
 | **Center Screen, Brand & Holograms** | `screen_center.webp` (16:9), `pietri_logo.webp`, `holo_left.webp` (9:16), `holo_right_{top,mid,bot}.webp` | — | `logo = #f6f8ff` (`glow = 0.88`), `holo_tint = #7ff8ff`, `brightness = 0.96` / `1.85` / `1.65` | `0.20` (brand) / `0.22` (center glass) | `brand_light.gdshader`, `monitor_screen.gdshader`, `hologram_screen.gdshader`, `hologram_volume.gdshader`, `hologram_beam.gdshader` |
 
 ### Lighting & Lo-Fi Post-Pass (`studio/main.tscn` & `studio/look/lofi.gdshader`)
@@ -61,6 +62,7 @@ All inked shaders include `studio/look/ink.gdshaderinc` (`ink_line`, `ink_line_a
 | `inked_frame.gdshader` (Frames/Door) | `0.0075` (door leaf `0.85×`) | `0.0` | `0.22` | `(0.04, 0.03, 0.07)` | `UV2` profile creases + `seam_step = 1.2` (`0.0` on door leaf); `panel_var = 0.035` |
 | `inked_box.gdshader` (Housings/Hardware) | `0.0055` (hardware `0.004`) | `0.0` | `0.22` | `(0.04, 0.03, 0.07)` | `half_size` instance uniform + `seam_step = 1.1` on housings; `panel_var = 0.03` |
 | `inked_furniture.gdshader` (Furniture) | `0.0045` | `0.0` | `0.35` | `(0.03, 0.02, 0.06)` | `COLOR.r` bevel crease (`bevel_m = 0.005`) + crevice ink where `ao < 0.18` |
+| `inked_fabric.gdshader` (Upholstery) | `0.0012` | `0.0` | `0.35` | `(0.045, 0.022, 0.055)` | `COLOR.r` piping seam ridge (`bevel_m = 0.0035`) + soft crevice ink (`ao < 0.14`) |
 | `Room._corners` (18 room edges) | `corner_ink = 0.024` | — | — | `(0.04, 0.03, 0.07)` | Unshaded strips on both faces (`0.55–1.35×` eased pressure every `25 cm`) |
 
 ---

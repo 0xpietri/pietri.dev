@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://furniture/stool.gd" id="1_stool"]
+[ext_resource type="PackedScene" path="res://assets/stool/stool.glb" id="2_glb"]
+
+[node name="BarStool" type="Node3D"]
+script = ExtResource("1_stool")
+
+[node name="Model" parent="." instance=ExtResource("2_glb")]

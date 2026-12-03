@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://room/room.gd" id="1_room"]
 [ext_resource type="Script" path="res://lights/light_rig.gd" id="2_rig"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://furniture/desk.tscn" id="8_desk"]
 [ext_resource type="PackedScene" path="res://furniture/monitors.tscn" id="9_monitors"]
 [ext_resource type="PackedScene" path="res://furniture/kitchen.tscn" id="10_kitchen"]
+[ext_resource type="PackedScene" path="res://furniture/stool.tscn" id="11_stool"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("6_sky")
@@ -66,6 +67,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.06, 0.76, -4.05)
 
 [node name="Kitchen" parent="Furniture" instance=ExtResource("10_kitchen")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.328)
+
+[node name="BarStoolLeft" parent="Furniture" instance=ExtResource("11_stool")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.4, 0, 3.02)
+
+[node name="BarStoolRight" parent="Furniture" instance=ExtResource("11_stool")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.65, 0, 3.02)
 
 [node name="Lights" type="Node3D" parent="."]
 script = ExtResource("2_rig")
@@ -142,7 +149,7 @@ metadata/power = 0.1
 [node name="Camera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.997, 0.08, 0, -0.08, 0.997, 0, 1.55, 2.8)
 current = true
-fov = 68.0
+fov = 52.0
 script = ExtResource("4_cam")
 
 [node name="Look" type="CanvasLayer" parent="."]

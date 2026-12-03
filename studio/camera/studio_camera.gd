@@ -19,9 +19,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_looking = mb.pressed
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _looking else Input.MOUSE_MODE_VISIBLE
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			fov = clampf(fov - 2.0, 15.0, 100.0)
+			fov = clampf(fov - 2.0, 15.0, 70.0)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			fov = clampf(fov + 2.0, 15.0, 100.0)
+			fov = clampf(fov + 2.0, 15.0, 70.0)
 	elif event is InputEventMouseMotion and _looking:
 		var mm := event as InputEventMouseMotion
 		rotation.y -= mm.relative.x * look_rad_px

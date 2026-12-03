@@ -19,6 +19,7 @@ const SHOTS := {
 	"kitchen-wide": [Vector3(0.25, 1.48, 0.20), Vector3(-5.0, 180.0, 0.0), 70.0],
 	"kitchen-bar": [Vector3(-0.75, 1.32, 1.15), Vector3(-11.0, -148.0, 0.0), 66.0],
 	"kitchen-detail": [Vector3(-0.20, 1.48, 2.25), Vector3(-22.0, 142.0, 0.0), 62.0],
+	"stool-detail": [Vector3(1.95, 1.12, 1.68), Vector3(-14.0, 152.0, 0.0), 56.0],
 }
 
 

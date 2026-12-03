@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_desk_stands_under_front_window(room, studio)
 	_monitors_sit_centered_over_desk_knee_space(room, studio)
 	_kitchen_floats_under_back_window(room, studio)
+	_bar_stools_face_across_desayunador(room, studio)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -767,3 +768,88 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 			min_clearance = minf(min_clearance, glass_z - wp.z)
 	_check(min_clearance >= 0.01,
 		"all kitchen meshes clear the back low wall and slanted window (min clearance=%.3f m)" % min_clearance)
+
+
+## marcos (2026-12-03): two futuristic cantilever bar stools in brushed titanium & terracotta
+## boucle upholstery facing each other across the cantilevered desayunador wing.
+func _bar_stools_face_across_desayunador(room: Room, studio: Node) -> void:
+	var kitchen := studio.get_node_or_null("Furniture/Kitchen") as Kitchen
+	var left_stool := studio.get_node_or_null("Furniture/BarStoolLeft") as BarStool
+	var right_stool := studio.get_node_or_null("Furniture/BarStoolRight") as BarStool
+	_check(left_stool != null and right_stool != null,
+		"BarStoolLeft and BarStoolRight exist under Furniture")
+	if left_stool == null or right_stool == null or kitchen == null:
+		return
+
+	var body_box := _mesh_world_aabb(kitchen.get_node("Model/CabinetBody") as MeshInstance3D)
+	var hw := room.size.x * 0.5
+	var center_x := 1.025
+
+	for pair in [["BarStoolLeft", left_stool, 1.0], ["BarStoolRight", right_stool, -1.0]]:
+		var sname: String = pair[0]
+		var stool: BarStool = pair[1]
+		var expected_dir_x: float = pair[2]
+		var by_name := {}
+		for node in stool.find_children("*", "MeshInstance3D", true, false):
+			by_name[node.name] = node as MeshInstance3D
+		_check(by_name.has("BrushedMetal") and by_name.has("Upholstery"),
+			"%s has BrushedMetal and Upholstery meshes" % sname)
+		if not by_name.has("BrushedMetal") or not by_name.has("Upholstery"):
+			continue
+
+		var mmat := (by_name["BrushedMetal"] as MeshInstance3D).material_override as ShaderMaterial
+		_check(mmat != null and mmat.shader.resource_path.ends_with("brushed_metal.gdshader"),
+			"%s BrushedMetal uses brushed_metal shader" % sname)
+		if mmat != null:
+			var alb := mmat.get_shader_parameter(&"albedo_tex") as Texture2D
+			var ao := mmat.get_shader_parameter(&"ao_tex") as Texture2D
+			_check(alb != null and alb.resource_path.ends_with("console_metal_albedo.webp"),
+				"%s BrushedMetal wears console_metal_albedo.webp" % sname)
+			_check(ao != null and ao.resource_path.ends_with("stool_ao.webp"),
+				"%s BrushedMetal uses stool_ao.webp" % sname)
+
+		var fmat := (by_name["Upholstery"] as MeshInstance3D).material_override as ShaderMaterial
+		_check(fmat != null and fmat.shader.resource_path.ends_with("inked_fabric.gdshader"),
+			"%s Upholstery uses inked_fabric shader" % sname)
+		if fmat != null:
+			var ftex := fmat.get_shader_parameter(&"fabric_tex") as Texture2D
+			var fao := fmat.get_shader_parameter(&"ao_tex") as Texture2D
+			_check(ftex != null and ftex.resource_path.ends_with("fabric_terracotta.webp"),
+				"%s Upholstery wears fabric_terracotta.webp" % sname)
+			_check(fao != null and fao.resource_path.ends_with("stool_ao.webp"),
+				"%s Upholstery uses stool_ao.webp" % sname)
+
+		var m_box := _mesh_world_aabb(by_name["BrushedMetal"] as MeshInstance3D)
+		var u_box := _mesh_world_aabb(by_name["Upholstery"] as MeshInstance3D)
+		var combined := m_box.merge(u_box)
+
+		_check(absf(combined.position.y) < 0.01,
+			"%s rests flush on floor (min_y=%.3f)" % [sname, combined.position.y])
+		_check(combined.end.y >= 0.96 and combined.end.y <= 1.06 and combined.end.y < room.back_sill,
+			"%s height %.3f m fits comfortably with 1.05 m bar and < %.2f m sill" % [sname, combined.end.y, room.back_sill])
+		_check(combined.position.x > -hw + 0.05 and combined.end.x < hw - 0.05,
+			"%s clears room side walls" % sname)
+		_check(combined.end.z < body_box.position.z - 0.05,
+			"%s clears kitchen CabinetBody (max_z=%.3f < %.3f)" % [sname, combined.end.z, body_box.position.z])
+
+		# Local +Z faces toward the desayunador centerline.
+		var fwd := stool.global_basis.z
+		_check(fwd.x * expected_dir_x > 0.95,
+			"%s faces across desayunador toward center (fwd.x=%.2f)" % [sname, fwd.x])
+
+		# Backrest & armrest tips above y = 0.90 stay cleanly outside the desayunador slab x in [0.60, 1.45].
+		var up_mi := by_name["Upholstery"] as MeshInstance3D
+		var u_verts: PackedVector3Array = up_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var xf := up_mi.global_transform
+		for p in u_verts:
+			var wp := xf * p
+			if wp.y > 0.90:
+				_check(wp.x < 0.59 or wp.x > 1.46,
+					"%s backrest/armrest above 0.90 m clears desayunador slab (wp.x=%.3f)" % [sname, wp.x])
+				if wp.x >= 0.59 and wp.x <= 1.46:
+					break
+
+	_check(is_equal_approx(left_stool.position.z, right_stool.position.z),
+		"facing stools align along Z (%.3f vs %.3f)" % [left_stool.position.z, right_stool.position.z])
+	_check(absf((left_stool.position.x + right_stool.position.x) * 0.5 - center_x) < 0.01,
+		"facing stools sit symmetrically around desayunador center x=%.3f" % center_x)
