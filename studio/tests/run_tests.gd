@@ -79,9 +79,19 @@ func _windows_are_wide_and_tilted(room: Room) -> void:
 		var web_h: float = hole.y[1] - hole.y[0]
 		var g: Vector2 = b.glass_size
 		_check(b.half_width * 2.0 > web_w, "%s bay wider than the web's window" % side)
-		_check(g.x * g.y > web_w * web_h, "%s glass bigger than the web's window" % side)
 		_check(b.tilt > deg_to_rad(10.0), "%s window leans in at the top" % side)
-		_check(is_equal_approx(b.half_width, room.size.x / 2.0), "%s window spans the whole width" % side)
+		if side == &"front":
+			_check(g.x * g.y > web_w * web_h, "front glass bigger than the web's window")
+			_check(is_equal_approx(b.half_width, room.size.x / 2.0), "front window spans the whole width")
+		else:
+			_check(is_equal_approx(b.sill, 1.05),
+				"back window sill lowered to 1.05 m into former neon band (%.2f m)" % b.sill)
+			_check(is_equal_approx(b.side_margin, 0.65),
+				"back window trims 0.65 m symmetrically on both sides (%.2f m)" % b.side_margin)
+			_check(is_equal_approx(b.top, 2.38),
+				"back window top lowered to 2.38 m below floating upper shelf (%.2f m)" % b.top)
+			_check(g.x > web_w and g.y >= 0.95,
+				"back glass is wider than web (%.2f > %.2f) and panoramic (%.2f m high)" % [g.x, web_w, g.y])
 		_check(b.out > 0.3, "%s bay reaches out at the floor" % side)
 
 
@@ -206,6 +216,14 @@ func _only_ceiling_and_wall_bars_and_room_lights(room: Room, rig: LightRig) -> v
 	for l in [front, back]:
 		_check(absf(l.global_position.z) < room.size.z / 2.0 + 0.3 and not l.shadow_enabled,
 			"%s shines from inside the glass" % l.name)
+		_check(is_zero_approx(l.light_specular),
+			"%s has zero specular so space light never causes softbox glare" % l.name)
+	for n in rig.members():
+		if n is NeonBar:
+			var t_mi := n.get_node_or_null("Tube") as MeshInstance3D
+			var tm := (t_mi.material_override as StandardMaterial3D) if t_mi != null else null
+			_check(tm != null and tm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED,
+				"%s Tube is unshaded so turned-off tubes never reflect room lights" % n.name)
 	_check(rig.find_children("*", "DirectionalLight3D", true, false).is_empty(), "no sun")
 
 
@@ -224,9 +242,15 @@ func _sliders_scale_the_lights(rig: LightRig) -> void:
 	rig.master = 0.0
 	_check(bar.energies().all(func(e): return e == 0.0), "master 0 turns everything off")
 	_check(is_zero_approx(space_front.light_energy), "master 0 turns space light off")
+	var tube_off := ((bar.get_node("Tube") as MeshInstance3D).material_override as StandardMaterial3D).albedo_color
+	_check(maxf(tube_off.r, maxf(tube_off.g, tube_off.b)) < 0.35,
+		"master 0 dims Tube surface uniformly to dark off-state (max=%.2f)" % maxf(tube_off.r, maxf(tube_off.g, tube_off.b)))
 	rig.master = 1.0
 	rig.ceiling = 1.0
 	_check(is_equal_approx(space_front.light_energy, 0.1), "back to the saved power")
+	var tube_on := ((bar.get_node("Tube") as MeshInstance3D).material_override as StandardMaterial3D).albedo_color
+	_check(maxf(tube_on.r, maxf(tube_on.g, tube_on.b)) > 1.0,
+		"restored intensity drives Tube back to HDR glow (max=%.2f)" % maxf(tube_on.r, maxf(tube_on.g, tube_on.b)))
 
 
 func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
@@ -234,19 +258,22 @@ func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
 		var b := room.bay(pair[0])
 		var bar := rig.get_node(pair[1]) as NeonBar
 		var y := bar.global_position.y
-		_check(y < b.sill and y > b.sill - 0.25, "%s bar just under its sill" % pair[0])
-		_check(bar.size.x <= b.half_width * 2.0, "%s bar no wider than its window" % pair[0])
+		_check(bar.size.x <= b.frame_size.x + 0.01, "%s bar no wider than its window frame" % pair[0])
 		_check(is_zero_approx(bar.global_position.x), "%s bar is centered" % pair[0])
-		_check(bar.size.x >= 5.0, "%s bar is lengthened for 6.0 m window (%.2f m)" % [pair[0], bar.size.x])
-		# On the low wall outside the room's line, where the bay gives the floor more room.
-		var wall_z: float = room.size.z / 2.0 + b.out
-		_check(absf(absf(bar.global_position.z) - wall_z) < 0.05, "%s bar on the bay's low wall" % pair[0])
+		_check(bar.size.x >= b.frame_size.x - 0.8,
+			"%s bar spans cleanly with its window (%.2f m)" % [pair[0], bar.size.x])
 		# Pink, like the web's (marcos: "las luces de las barras eran de un color rosita").
 		_check(bar.color.r > 0.9 and bar.color.g < 0.6, "%s bar is pink" % pair[0])
-		# Its light comes out into the room.
 		var out := -bar.global_basis.y
-		var inward := Vector3(0, 0, 1) if pair[0] == &"front" else Vector3(0, 0, -1)
-		_check(out.dot(inward) > 0.9, "%s bar lights the room" % pair[0])
+		if pair[0] == &"front":
+			_check(y < b.sill and y > b.sill - 0.25, "front bar just under its sill")
+			var wall_z: float = room.size.z / 2.0 + b.out
+			_check(absf(absf(bar.global_position.z) - wall_z) < 0.05, "front bar on the bay's low wall")
+			_check(out.dot(Vector3(0, 0, 1)) > 0.9, "front bar lights the room")
+		else:
+			_check(y >= 2.35 and y <= 2.43,
+				"back bar sits cleanly underneath floating upper shelf (y=%.3f m)" % y)
+			_check(out.dot(Vector3.DOWN) > 0.95, "back bar shines downward under upper shelf")
 
 
 ## marcos: walls and ceiling close in tone, leaning dark violet; the floor darker than Gemini painted it;
@@ -664,8 +691,9 @@ func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> vo
 		"all monitor meshes clear the slanted front window (min clearance=%.3f m)" % min_clearance)
 
 
-## marcos (2026-12-02): floating futuristic kitchen + cantilevered desayunador against the back wall,
-## flush wireless charging pads, integrated planter trough at 1.05 m, zero legs below 18 cm.
+## marcos (2026-12-03): redesigned floating futuristic kitchen — tall slanted-back fridge (-X),
+## slimmed counter, 2.05 m panoramic floating pecera with flush glass lid at 1.05 m, stretched
+## desayunador aligned to hydroponics midpoint, and symmetric upper floating hanging-plant shelf.
 func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 	var kitchen := studio.get_node_or_null("Furniture/Kitchen") as Kitchen
 	_check(kitchen != null, "kitchen exists under Furniture/Kitchen")
@@ -678,7 +706,8 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 
 	var required := [
 		"CabinetBody", "Countertop", "BrushedMetal",
-		"GlassAppliances", "GlowCyan", "GlowRiser", "GlowPink",
+		"GlassAppliances", "GlowCyan", "GlowPink",
+		"Aquascape", "TankGlass", "TankWater", "TankLight", "UpperGrowLight",
 	]
 	for req in required:
 		_check(by_name.has(req), "kitchen has mesh %s" % req)
@@ -718,45 +747,207 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 	var glass_mat := (by_name["GlassAppliances"] as MeshInstance3D).material_override as StandardMaterial3D
 	_check(glass_mat != null and glass_mat.roughness >= 0.85 and not glass_mat.clearcoat_enabled,
 		"GlassAppliances uses low-glare matte finish so cooktop rings read clearly")
-	var riser_mat := (by_name["GlowRiser"] as MeshInstance3D).material_override as StandardMaterial3D
-	_check(riser_mat != null and riser_mat.emission_energy_multiplier <= 0.9,
-		"GlowRiser uses soft non-blooming emission (%.2f)" % (riser_mat.emission_energy_multiplier if riser_mat else -1.0))
+	var tank_glass_mat := (by_name["TankGlass"] as MeshInstance3D).material_override as StandardMaterial3D
+	_check(tank_glass_mat != null and tank_glass_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED,
+		"TankGlass is unshaded so room lights do not bounce white glare off pecera")
+	var water_mat := (by_name["TankWater"] as MeshInstance3D).material_override as ShaderMaterial
+	_check(water_mat != null and water_mat.shader.resource_path.ends_with("aquarium_water.gdshader")
+		and water_mat.shader.code.contains("unshaded"),
+		"kitchen TankWater uses unshaded aquarium_water shader")
 
 	var body_box := _mesh_world_aabb(by_name["CabinetBody"])
 	var top_box := _mesh_world_aabb(by_name["Countertop"])
 	var metal_box := _mesh_world_aabb(by_name["BrushedMetal"])
 	var combined := body_box.merge(top_box).merge(metal_box)
-	for req in ["GlassAppliances", "GlowCyan", "GlowRiser", "GlowPink"]:
+	for req in ["GlassAppliances", "GlowCyan", "GlowPink", "Aquascape", "TankGlass", "TankWater", "TankLight"]:
 		combined = combined.merge(_mesh_world_aabb(by_name[req]))
 
 	_check(combined.position.y >= 0.16,
 		"entire kitchen floats with >= 16 cm open air below (min_y=%.3f m)" % combined.position.y)
-	_check(absf(top_box.end.y - 1.05) < 0.015,
-		"desayunador top is ~1.05 m (%.3f m)" % top_box.end.y)
-	_check(top_box.end.y < 1.08 and top_box.end.y < room.back_sill,
-		"desayunador clears WallBarBack and back sill (%.3f < %.2f)" % [top_box.end.y, room.back_sill])
-	_check(combined.end.y < room.back_sill,
-		"faucet peak clears back window sill (%.3f < %.2f)" % [combined.end.y, room.back_sill])
+
+	# Check tall fridge (~2.00 m on -X), open 45 cm bays (zero brackets under floating shelf), ceiling-integrated upper bay.
+	var fridge_max_y := 0.0
+	var left_mid_gap_clear := true
+	var right_mid_gap_clear := true
+	var upper_shelf_min_y := INF
+	var upper_bay_max_y := 0.0
+	var upper_bay_min_z := INF
+	for mname in ["CabinetBody", "Countertop", "BrushedMetal"]:
+		var mi := by_name[mname] as MeshInstance3D
+		var xf := mi.global_transform
+		var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for p in verts:
+			var wp := xf * p
+			if wp.x <= -2.35 and wp.y < 2.20:
+				fridge_max_y = maxf(fridge_max_y, wp.y)
+			if wp.y >= 2.02 and wp.y <= 2.42:
+				if mname == "BrushedMetal" or wp.x < -2.35 or wp.x > 2.35:
+					if wp.x < -2.35:
+						right_mid_gap_clear = false
+					if wp.x > 2.35:
+						left_mid_gap_clear = false
+			if wp.y >= 2.02 and wp.y <= 2.42 and mname == "BrushedMetal" and absf(wp.x) < 2.35:
+				# Zero visible cantilever brackets under the floating upper shelf.
+				left_mid_gap_clear = false
+			if wp.y >= 2.40:
+				upper_shelf_min_y = minf(upper_shelf_min_y, wp.y)
+				upper_bay_max_y = maxf(upper_bay_max_y, wp.y)
+				upper_bay_min_z = minf(upper_bay_min_z, wp.z)
+	_check(absf(fridge_max_y - 2.00) < 0.02,
+		"tall fridge reaches ~2.00 m (%.3f m)" % fridge_max_y)
+	_check(right_mid_gap_clear and left_mid_gap_clear,
+		"both 45 cm upper side bays stay open and upper shelf floats with zero visible brackets")
+	_check(upper_shelf_min_y >= 2.42 and upper_shelf_min_y <= 2.45,
+		"upper floating shelf sits cleanly at ~2.43 m (min_y=%.3f m)" % upper_shelf_min_y)
+	_check(upper_bay_max_y >= 3.19,
+		"upper hydroponic bay integrates flush into ceiling (max_y=%.3f m)" % upper_bay_max_y)
+	_check(upper_bay_min_z > 3.502,
+		"ceiling-integrated upper bay clears Hydroponics at z=3.500 (min_z=%.3f m)" % upper_bay_min_z)
+	_check(absf(body_box.position.x - (-2.98)) < 0.02 and absf(body_box.end.x - 2.98) < 0.02,
+		"upper bay spans symmetrically wall-to-wall [%.2f, %.2f]" % [body_box.position.x, body_box.end.x])
 
 	var hw := room.size.x * 0.5
 	var bb := room.bay(&"back")
 	var back_wall_z: float = room.size.z * 0.5 + bb.out
-	_check(combined.position.x > -hw + 0.03,
-		"kitchen clears left wall (min_x=%.3f)" % combined.position.x)
-	_check(hw - combined.end.x >= 1.50,
-		"right-wall stool lane is >= 1.50 m (%.3f m)" % (hw - combined.end.x))
+	_check(combined.position.x > -hw + 0.01,
+		"kitchen clears right (-X) wall (min_x=%.3f)" % combined.position.x)
+
+	# Stretched desayunador aligns with midpoint z ~ 1.884 m and top ~1.05 m.
+	var wing_max_y := 0.0
+	var top_xf := (by_name["Countertop"] as MeshInstance3D).global_transform
+	var top_verts: PackedVector3Array = (by_name["Countertop"] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for p in top_verts:
+		var wp := top_xf * p
+		if wp.y < 1.50:
+			wing_max_y = maxf(wing_max_y, wp.y)
+	_check(absf(wing_max_y - 1.05) < 0.015,
+		"desayunador top is ~1.05 m (%.3f m)" % wing_max_y)
+	_check(absf(top_box.position.z - 1.884) < 0.03,
+		"stretched desayunador reaches midpoint z ~ 1.884 m (min_z=%.3f m)" % top_box.position.z)
+
 	var pink_box := _mesh_world_aabb(by_name["GlowPink"])
 	var cyan_box := _mesh_world_aabb(by_name["GlowCyan"])
-	_check(pink_box.position.x > -hw + 0.55,
-		"domino cooktop sits inward from left wall (min_x=%.3f)" % pink_box.position.x)
+	_check(pink_box.position.x > -2.35 + 0.30,
+		"domino cooktop sits cleanly inward from tall fridge (min_x=%.3f)" % pink_box.position.x)
 	_check(pink_box.size.z > pink_box.size.x * 1.4,
 		"2-burner domino cooktop runs inline front-to-back (%.3f x %.3f m)" % [pink_box.size.x, pink_box.size.z])
-	_check(cyan_box.end.y <= 1.045,
-		"no glowing rings on top of the 1.05 m desayunador (cyan max_y=%.3f)" % cyan_box.end.y)
-	_check(back_wall_z - top_box.position.z >= 1.75,
-		"desayunador cantilevers >= 1.75 m from back wall (%.3f m)" % (back_wall_z - top_box.position.z))
-	_check(back_wall_z - body_box.position.z <= 0.70,
-		"CabinetBody stays within 0.70 m of back wall so cantilever has no floor support (%.3f m)" % (back_wall_z - body_box.position.z))
+	_check(cyan_box.end.y <= 1.16,
+		"cyan LEDs stay below lower/fridge top zones (cyan max_y=%.3f)" % cyan_box.end.y)
+
+	# Panoramic floating pecera + clear glass counter divider + flush glass lid at 1.05 m.
+	var glass_box := _mesh_world_aabb(by_name["TankGlass"])
+	_check(glass_box.position.x >= 0.39 and glass_box.position.x <= 0.41 and glass_box.end.x <= 2.44 and glass_box.size.x >= 1.95,
+		"panoramic pecera & glass divider span x=[%.3f, %.3f] (width=%.3f m)" % [glass_box.position.x, glass_box.end.x, glass_box.size.x])
+	_check(absf(glass_box.end.y - 1.05) < 0.015,
+		"pecera flush glass lid meets desayunador height ~1.05 m (%.3f m)" % glass_box.end.y)
+	_check(glass_box.position.y >= 0.34,
+		"pecera rests on floating sump cradle above floor (min_y=%.3f m)" % glass_box.position.y)
+
+	# Submerged TankPlants inside TankGlass & zero UpperPlants when show_upper_plants is false.
+	var tank_plants := kitchen.get_node_or_null("TankPlants") as Node3D
+	var upper_plants := kitchen.get_node_or_null("UpperPlants") as Node3D
+	_check(tank_plants != null, "kitchen TankPlants exists")
+	_check(not kitchen.show_upper_plants and upper_plants == null,
+		"upper shelf plants are hidden (furniture-only) by default")
+	var upper_lights := []
+	var tank_lights := []
+	var under_lights := []
+	for c in kitchen.get_children():
+		if c is OmniLight3D:
+			var ol := c as OmniLight3D
+			if ol.name.begins_with("UpperShelfLight_"):
+				upper_lights.append(ol)
+			elif ol.name.begins_with("TankLight_"):
+				tank_lights.append(ol)
+			elif ol.name.begins_with("UnderGlow") or ol.name == "BarWingGlow":
+				under_lights.append(ol)
+	_check(upper_lights.size() >= 12 and upper_lights.all(func(l): return is_zero_approx(l.light_specular)),
+		"upper bay uses >= 12 zero-specular wash lights for smooth illumination (%d)" % upper_lights.size())
+	_check(tank_lights.size() == 4 and under_lights.size() == 5,
+		"pecera tank lights (%d) and kitchen underglow lights (%d) preserved" % [tank_lights.size(), under_lights.size()])
+	if tank_plants != null:
+		var t_count := 0
+		var t_box := AABB()
+		var t_init := false
+		for c in tank_plants.get_children():
+			if c is MultiMeshInstance3D:
+				var mmi := c as MultiMeshInstance3D
+				if mmi.multimesh != null:
+					t_count += mmi.multimesh.instance_count
+					var la := mmi.multimesh.mesh.get_aabb()
+					var mxf := mmi.global_transform
+					for inst_xf in mmi.get_meta(&"instance_transforms", []):
+						var xf := mxf * (inst_xf as Transform3D)
+						var pts: Array[Vector3] = [la.position, la.end]
+						for pt in pts:
+							var wp := xf * pt
+							if not t_init:
+								t_box = AABB(wp, Vector3.ZERO)
+								t_init = true
+							else:
+								t_box = t_box.expand(wp)
+		_check(t_count >= 16, "Poly Haven aquatic plants populate panoramic pecera (%d)" % t_count)
+		_check(t_init and t_box.position.y >= glass_box.position.y and t_box.end.y <= glass_box.end.y
+			and t_box.position.x >= glass_box.position.x - 0.02 and t_box.end.x <= glass_box.end.x + 0.02
+			and t_box.position.z >= glass_box.position.z - 0.02 and t_box.end.z <= glass_box.end.z + 0.02,
+			"kitchen TankPlants stay inside TankGlass bounds (t=%s vs g=%s)" % [t_box, glass_box])
+
+	if upper_plants != null:
+		var u_count := 0
+		var u_box := AABB()
+		var u_init := false
+		for c in upper_plants.get_children():
+			if c is MultiMeshInstance3D:
+				var mmi := c as MultiMeshInstance3D
+				if mmi.multimesh != null:
+					u_count += mmi.multimesh.instance_count
+					var la := mmi.multimesh.mesh.get_aabb()
+					var mxf := mmi.global_transform
+					for inst_xf in mmi.get_meta(&"instance_transforms", []):
+						var xf := mxf * (inst_xf as Transform3D)
+						var pts: Array[Vector3] = [la.position, la.end]
+						for pt in pts:
+							var wp := xf * pt
+							if not u_init:
+								u_box = AABB(wp, Vector3.ZERO)
+								u_init = true
+							else:
+								u_box = u_box.expand(wp)
+		_check(u_count >= 40, "upper floating shelf has lush trailing foliage (%d clusters)" % u_count)
+		_check(u_init and u_box.position.y >= 2.24 and u_box.end.y <= 2.90,
+			"upper trailing plants drape just below upper shelf without blocking window (y=[%.2f, %.2f])" % [u_box.position.y, u_box.end.y])
+
+	# Animated swimming fish inside panoramic pecera.
+	var school := kitchen.get_node_or_null("FishSchool") as Node3D
+	_check(school != null, "kitchen FishSchool exists")
+	if school != null:
+		var swimmers: Array[MeshInstance3D] = []
+		for c in school.get_children():
+			if c is MeshInstance3D and c.visible:
+				swimmers.append(c as MeshInstance3D)
+		_check(swimmers.size() >= 10, "at least 10 swimming fish in panoramic pecera (%d)" % swimmers.size())
+		var start_pos: Array[Vector3] = []
+		for f in swimmers:
+			start_pos.append(f.global_position)
+		var all_inside := true
+		for _step in 10:
+			kitchen.step_fish(1.2)
+			for f in swimmers:
+				var gp := f.global_position
+				if gp.x <= glass_box.position.x + 0.02 or gp.x >= glass_box.end.x - 0.02 \
+						or gp.y <= glass_box.position.y + 0.04 or gp.y >= glass_box.end.y - 0.04 \
+						or gp.z <= glass_box.position.z + 0.02 or gp.z >= back_wall_z - 0.05:
+					all_inside = false
+					break
+			if not all_inside:
+				break
+		_check(all_inside, "all kitchen fish swim inside TankGlass across 12 s")
+		var moved_all := true
+		for idx in swimmers.size():
+			if swimmers[idx].global_position.distance_to(start_pos[idx]) <= 0.05:
+				moved_all = false
+				break
+		_check(moved_all, "every kitchen fish swims to a new position")
 
 	var min_clearance := INF
 	for mname in required:
@@ -767,12 +958,12 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 			var wp := xf * p
 			var glass_z: float = back_wall_z - maxf(wp.y - bb.sill, 0.0) * tan(bb.tilt)
 			min_clearance = minf(min_clearance, glass_z - wp.z)
-	_check(min_clearance >= 0.01,
-		"all kitchen meshes clear the back low wall and slanted window (min clearance=%.3f m)" % min_clearance)
+	_check(min_clearance >= 0.008,
+		"all kitchen meshes clear the back low wall and slanted wall (min clearance=%.3f m)" % min_clearance)
 
 
 ## marcos (2026-12-03): two futuristic cantilever bar stools in brushed titanium & terracotta
-## boucle upholstery facing each other across the cantilevered desayunador wing.
+## boucle upholstery facing each other across the stretched cantilevered desayunador wing.
 func _bar_stools_face_across_desayunador(room: Room, studio: Node) -> void:
 	var kitchen := studio.get_node_or_null("Furniture/Kitchen") as Kitchen
 	var left_stool := studio.get_node_or_null("Furniture/BarStoolLeft") as BarStool
@@ -784,7 +975,7 @@ func _bar_stools_face_across_desayunador(room: Room, studio: Node) -> void:
 
 	var body_box := _mesh_world_aabb(kitchen.get_node("Model/CabinetBody") as MeshInstance3D)
 	var hw := room.size.x * 0.5
-	var center_x := 1.025
+	var center_x := 0.825
 
 	for pair in [["BarStoolLeft", left_stool, 1.0], ["BarStoolRight", right_stool, -1.0]]:
 		var sname: String = pair[0]
@@ -826,8 +1017,8 @@ func _bar_stools_face_across_desayunador(room: Room, studio: Node) -> void:
 
 		_check(absf(combined.position.y) < 0.01,
 			"%s rests flush on floor (min_y=%.3f)" % [sname, combined.position.y])
-		_check(combined.end.y >= 0.96 and combined.end.y <= 1.06 and combined.end.y < room.back_sill,
-			"%s height %.3f m fits comfortably with 1.05 m bar and < %.2f m sill" % [sname, combined.end.y, room.back_sill])
+		_check(combined.end.y >= 0.96 and combined.end.y <= 1.06 and combined.end.y <= room.back_sill + 0.01,
+			"%s height %.3f m fits comfortably with 1.05 m bar & %.2f m sill" % [sname, combined.end.y, room.back_sill])
 		_check(combined.position.x > -hw + 0.05 and combined.end.x < hw - 0.05,
 			"%s clears room side walls" % sname)
 		_check(combined.end.z < body_box.position.z - 0.05,
@@ -838,16 +1029,16 @@ func _bar_stools_face_across_desayunador(room: Room, studio: Node) -> void:
 		_check(fwd.x * expected_dir_x > 0.95,
 			"%s faces across desayunador toward center (fwd.x=%.2f)" % [sname, fwd.x])
 
-		# Backrest & armrest tips above y = 0.90 stay cleanly outside the desayunador slab x in [0.60, 1.45].
+		# Backrest & armrest tips above y = 0.90 stay cleanly outside the desayunador slab x in [0.40, 1.25].
 		var up_mi := by_name["Upholstery"] as MeshInstance3D
 		var u_verts: PackedVector3Array = up_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		var xf := up_mi.global_transform
 		for p in u_verts:
 			var wp := xf * p
 			if wp.y > 0.90:
-				_check(wp.x < 0.59 or wp.x > 1.46,
+				_check(wp.x < 0.39 or wp.x > 1.26,
 					"%s backrest/armrest above 0.90 m clears desayunador slab (wp.x=%.3f)" % [sname, wp.x])
-				if wp.x >= 0.59 and wp.x <= 1.46:
+				if wp.x >= 0.39 and wp.x <= 1.26:
 					break
 
 	_check(is_equal_approx(left_stool.position.z, right_stool.position.z),

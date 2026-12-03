@@ -31,15 +31,33 @@ extends Node3D
 	set(v):
 		front_tilt_deg = v
 		_queue_build()
+## Solid wall margin on each side of the window opening, metres.
+@export var front_side_margin := 0.0:
+	set(v):
+		front_side_margin = v
+		_queue_build()
+## Vertical height where the window bay opening stops, metres.
+@export var front_top := 3.2:
+	set(v):
+		front_top = v
+		_queue_build()
 
 @export_group("Back window")
-@export var back_sill := 1.2:
+@export var back_sill := 1.05:
 	set(v):
 		back_sill = v
 		_queue_build()
 @export_range(0, 45, 0.5) var back_tilt_deg := 20.0:
 	set(v):
 		back_tilt_deg = v
+		_queue_build()
+@export var back_side_margin := 0.65:
+	set(v):
+		back_side_margin = v
+		_queue_build()
+@export var back_top := 2.38:
+	set(v):
+		back_top = v
 		_queue_build()
 
 @export_group("Door")
@@ -192,17 +210,22 @@ func bay(side: StringName) -> Dictionary:
 	var half_w: float = size.x / 2.0
 	var sill: float = front_sill if front else back_sill
 	var tilt := deg_to_rad(front_tilt_deg if front else back_tilt_deg)
+	var top_y := clampf(front_top if front else back_top, sill + 0.5, size.y)
+	var side_margin := maxf(0.0, front_side_margin if front else back_side_margin)
 	var rise := size.y - sill
 	var out := rise * tan(tilt)
 	var slope := rise / cos(tilt)
-	# The frame fills the slanted panel; the glass is its clear middle.
-	var frame_h := slope - FRAME_GAP * 2.0
-	var frame_w := half_w * 2.0 - FRAME_GAP * 2.0
+	var win_slope := (top_y - sill) / cos(tilt)
+	# The frame fills the window cutout; the glass is its clear middle.
+	var frame_h := win_slope - FRAME_GAP * 2.0
+	var frame_w := (half_w - side_margin) * 2.0 - FRAME_GAP * 2.0
 	var glass_w := frame_w - frame_border * 2.0
 	var glass_h := frame_h - frame_border * 2.0
 	return {
 		"half_width": half_w,
 		"sill": sill,
+		"top": top_y,
+		"side_margin": side_margin,
 		"tilt": tilt,
 		"out": out,
 		"slope": slope,

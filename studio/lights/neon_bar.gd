@@ -129,10 +129,8 @@ func build() -> void:
 	box.size = size
 	_tube.mesh = box
 	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = color
-	m.emission_enabled = true
-	m.emission = color
-	m.roughness = 0.3
 	_tube.material_override = m
 	_tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Its own lights skip it (they sit a hand away and would burn it white).
@@ -160,7 +158,11 @@ func apply() -> void:
 	if _tube == null:
 		return
 	var m := _tube.material_override as StandardMaterial3D
-	m.emission_energy_multiplier = glow * intensity
+	var off_col := Color("#201c30").lerp(color, 0.10)
+	var lit := clampf(intensity, 0.0, 1.0)
+	var base_col := off_col.lerp(color * 0.35, lit)
+	var hdr := color * (glow * intensity)
+	m.albedo_color = Color(base_col.r + hdr.r, base_col.g + hdr.g, base_col.b + hdr.b, 1.0)
 	_tube.visible = true
 	for l in _lamps:
 		l.light_energy = power * intensity / _lamps.size()
