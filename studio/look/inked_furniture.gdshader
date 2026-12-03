@@ -62,7 +62,7 @@ void fragment() {
 	float across = (1.0 - clamp(COLOR.r, 0.0, 1.0)) * bevel_m;
 	float along = local_pos.x + local_pos.y * 1.3 + local_pos.z * 0.7;
 	float key = 1.0 + floor(zone * 3.0 + 0.5) * 4.3;
-	vec2 stroke = ink_line(across, along, ink_width, ink_wobble, 0.35, key);
+	vec2 stroke = ink_line(across, along, ink_width, ink_wobble, 0.35, key) * smoothstep(0.01, 0.15, COLOR.r);
 
 	// Subtle light edge along the drawn bevel + deep crevice ink in tight drawer gaps.
 	c += vec3(0.05, 0.05, 0.08) * stroke.y;

@@ -20,8 +20,8 @@ uniform float seed = 0.0;
 // Tile size of the paint texture in world metres.
 uniform float tile_m = 1.6;
 // Room inside size and primary panel counts (for exact corner-aligned joints with no slivers).
-uniform vec3 room_size = vec3(6.0, 3.2, 5.2);
-uniform vec2 panel_counts = vec2(5.0, 4.0);
+uniform vec3 room_size = vec3(6.0, 3.2, 7.2);
+uniform vec2 panel_counts = vec2(5.0, 6.0);
 uniform float row_height = 1.2;
 // Subtle tonal variation per hull plate and strength of architectural sub-panel details.
 uniform float panel_var : hint_range(0.0, 0.2) = 0.045;
@@ -231,14 +231,14 @@ void fragment() {
 					if (cz == 1.0 && cy == 1.0) {
 						inset_panel(world.zy, bmin, bmax, 0.14, ink_width * 0.64, 61.2, true,
 							sec_ink, sec_lit, detail_dark);
-					} else if (cz == 2.0 && cy == 0.0) {
-						vec2 hsplit = seg_ink(world.y - 0.60, world.z, 0.0, dz, ink_width * 0.62, 0.0, 62.4);
-						vec2 vsplit = seg_ink(world.z - (dz - 0.28), world.y, 0.0, 1.20, ink_width * 0.62, 0.0, 62.9);
+					} else if (cz == 3.0 && cy == 0.0) {
+						vec2 hsplit = seg_ink(world.y - 0.60, world.z, bmin.x, bmax.x, ink_width * 0.62, 0.0, 62.4);
+						vec2 vsplit = seg_ink(world.z - (bmax.x - 0.28), world.y, 0.0, 1.20, ink_width * 0.62, 0.0, 62.9);
 						sec_ink = max(sec_ink, max(hsplit.x, vsplit.x));
 						sec_lit = max(sec_lit, max(hsplit.y, vsplit.y));
-					} else if (cz == 3.0 && cy == 1.0) {
-						vec2 b1 = seg_ink(world.y - 1.77, world.z, dz, dz * 2.0, ink_width * 0.58, 0.0, 63.1);
-						vec2 b2 = seg_ink(world.y - 1.83, world.z, dz, dz * 2.0, ink_width * 0.58, 0.0, 63.7);
+					} else if (cz == 5.0 && cy == 1.0) {
+						vec2 b1 = seg_ink(world.y - 1.77, world.z, bmin.x, bmax.x, ink_width * 0.58, 0.0, 63.1);
+						vec2 b2 = seg_ink(world.y - 1.83, world.z, bmin.x, bmax.x, ink_width * 0.58, 0.0, 63.7);
 						sec_ink = max(sec_ink, max(b1.x, b2.x));
 						sec_lit = max(sec_lit, max(b1.y, b2.y));
 						if (world.y > 1.77 && world.y < 1.83) {
@@ -246,12 +246,12 @@ void fragment() {
 						}
 					}
 				} else {
-					// Left wall (avoiding cabin door in bay cz == 2, z in [0.0, 1.30]).
+					// Left wall (avoiding cabin door in bay cz == 3, z in [0.0, 1.20]).
 					if (cz == 0.0 && cy == 1.0) {
 						inset_panel(world.zy, bmin, bmax, 0.14, ink_width * 0.64, 71.5, true,
 							sec_ink, sec_lit, detail_dark);
-					} else if (cz == 1.0 && cy == 0.0) {
-						vec2 hsplit = seg_ink(world.y - 0.60, world.z, -dz, 0.0, ink_width * 0.62, 0.0, 72.8);
+					} else if (cz == 2.0 && cy == 0.0) {
+						vec2 hsplit = seg_ink(world.y - 0.60, world.z, bmin.x, bmax.x, ink_width * 0.62, 0.0, 72.8);
 						sec_ink = max(sec_ink, hsplit.x);
 						sec_lit = max(sec_lit, hsplit.y);
 					}

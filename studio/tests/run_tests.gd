@@ -17,13 +17,14 @@ func _initialize() -> void:
 	_room_keeps_the_web_size(room)
 	_windows_are_wide_and_tilted(room)
 	_window_shell_is_closed(room)
-	_only_ceiling_and_wall_bars_and_room_lights(rig)
+	_only_ceiling_and_wall_bars_and_room_lights(room, rig)
 	_sliders_scale_the_lights(rig)
 	_wall_bars_sit_under_the_windows(room, rig)
 	_surfaces_are_dark_and_alike(room)
 	_joints_are_drawn_in_ink(room, rig)
 	_desk_stands_under_front_window(room, studio)
 	_monitors_sit_centered_over_desk_knee_space(room, studio)
+	_kitchen_floats_under_back_window(room, studio)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -47,17 +48,19 @@ func _ship() -> Dictionary:
 ## widened to 6.0 m so the rotated bed + 2 nightstands fit symmetrically beside desk and ficus.
 func _room_keeps_the_web_size(room: Room) -> void:
 	var s: Array = _ship().room.size_m
-	_check(is_equal_approx(room.size.y, s[1]) and is_equal_approx(room.size.z, s[2]),
-		"room height and length %s should be the web's %s" % [room.size, s])
+	_check(is_equal_approx(room.size.y, s[1]),
+		"room height %.2f m should match the web's %.2f m" % [room.size.y, s[1]])
 	_check(is_equal_approx(room.size.x, 6.0),
 		"room widened to 6.0 m for Option C (%.2f m)" % room.size.x)
+	_check(is_equal_approx(room.size.z, 7.2),
+		"room lengthened to 7.2 m (%.2f m)" % room.size.z)
 	_check(room.door_width >= 0.80 and room.door_width <= 0.95,
 		"door width %.2f m is standard single-door size" % room.door_width)
 	_check(room.door_height >= 2.00 and room.door_height <= 2.15,
 		"door height %.2f m is standard single-door size" % room.door_height)
 	var half_outer := room.door_width * 0.5 + room.door_frame_border
-	_check(room.door_z - half_outer > 0.032 and room.door_z + half_outer < 1.30,
-		"door outer frame fits cleanly inside left-wall bay cz=2")
+	_check(room.door_z - half_outer > 0.032 and room.door_z + half_outer < 1.20,
+		"door outer frame fits cleanly inside left-wall bay cz=3")
 	_check(room.door_height + room.door_frame_border < 2.40,
 		"door outer frame sits cleanly below wall horizontal seam")
 
@@ -161,7 +164,7 @@ func _window_shell_is_closed(room: Room) -> void:
 
 
 ## marcos: "saca el velador y la cocina ... deja solo las de arriba y las barras de las paredes".
-func _only_ceiling_and_wall_bars_and_room_lights(rig: LightRig) -> void:
+func _only_ceiling_and_wall_bars_and_room_lights(room: Room, rig: LightRig) -> void:
 	var bars := {}
 	var others := []
 	for n in rig.members():
@@ -199,7 +202,7 @@ func _only_ceiling_and_wall_bars_and_room_lights(rig: LightRig) -> void:
 	_check(front.light_energy <= 0.15, "only a very little light from space")
 	# Inside the room and without shadows, so none of it slips in under the floor or the walls.
 	for l in [front, back]:
-		_check(absf(l.global_position.z) < 2.6 + 0.3 and not l.shadow_enabled,
+		_check(absf(l.global_position.z) < room.size.z / 2.0 + 0.3 and not l.shadow_enabled,
 			"%s shines from inside the glass" % l.name)
 	_check(rig.find_children("*", "DirectionalLight3D", true, false).is_empty(), "no sun")
 
@@ -426,7 +429,7 @@ func _desk_stands_under_front_window(room: Room, studio: Node) -> void:
 	_check(box.position.x > -hw and box.end.x < hw, "desk fits within room width")
 	_check(box.position.z > front_wall_z + 0.02, "desk clears the front low wall and neon bar")
 	_check(left_verts > right_verts * 2, "drawer pedestal is on the left (%d vs %d)" % [left_verts, right_verts])
-	_check(desk.position.is_equal_approx(Vector3(0.85, 0, -2.93)),
+	_check(desk.position.is_equal_approx(Vector3(0.85, 0, -3.93)),
 		"desk shifted right to leave ficus corner and bed space")
 	_check(hw - box.end.x >= 1.15 and hw - box.end.x <= 1.30,
 		"right corner leaves ~1.22 m for the big ficus (%.3f m)" % (hw - box.end.x))
@@ -506,7 +509,7 @@ func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> vo
 		"console rests flush on desk (y=%.3f)" % hw_box.position.y)
 	_check(hw_box.size.x >= 0.22 and hw_box.size.x <= 0.32,
 		"console projector bar is compact (width=%.3f m)" % hw_box.size.x)
-	_check(hw_box.position.z < -3.08,
+	_check(hw_box.position.z < desk.position.z - 0.15,
 		"console sits further back on desk (z_min=%.3f)" % hw_box.position.z)
 	_check(absf((hw_box.position.x + hw_box.end.x) * 0.5 - knee_x) < 0.02,
 		"console is centered over desk knee space")
@@ -657,3 +660,110 @@ func _monitors_sit_centered_over_desk_knee_space(room: Room, studio: Node) -> vo
 			min_clearance = minf(min_clearance, wp.z - glass_z)
 	_check(min_clearance >= 0.05,
 		"all monitor meshes clear the slanted front window (min clearance=%.3f m)" % min_clearance)
+
+
+## marcos (2026-12-02): floating futuristic kitchen + cantilevered desayunador against the back wall,
+## flush wireless charging pads, integrated planter trough at 1.05 m, zero legs below 18 cm.
+func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
+	var kitchen := studio.get_node_or_null("Furniture/Kitchen") as Kitchen
+	_check(kitchen != null, "kitchen exists under Furniture/Kitchen")
+	if kitchen == null:
+		return
+
+	var by_name := {}
+	for node in kitchen.find_children("*", "MeshInstance3D", true, false):
+		by_name[node.name] = node as MeshInstance3D
+
+	var required := [
+		"CabinetBody", "Countertop", "BrushedMetal",
+		"GlassAppliances", "GlowCyan", "GlowRiser", "GlowPink",
+	]
+	for req in required:
+		_check(by_name.has(req), "kitchen has mesh %s" % req)
+	for req in required:
+		if not by_name.has(req):
+			return
+
+	for name in ["CabinetBody", "Countertop"]:
+		var mat := (by_name[name] as MeshInstance3D).material_override as ShaderMaterial
+		_check(mat != null and mat.shader.resource_path.ends_with("inked_furniture.gdshader"),
+			"%s uses inked_furniture shader" % name)
+		if mat != null:
+			var paint := mat.get_shader_parameter(&"paint_tex") as Texture2D
+			var ao := mat.get_shader_parameter(&"ao_tex") as Texture2D
+			_check(paint != null and paint.resource_path.ends_with("desk_paint.webp"),
+				"%s wears desk_paint.webp" % name)
+			_check(ao != null and ao.resource_path.ends_with("kitchen_ao.webp"),
+				"%s uses kitchen_ao.webp" % name)
+
+	var metal_mat := (by_name["BrushedMetal"] as MeshInstance3D).material_override as ShaderMaterial
+	_check(metal_mat != null and metal_mat.shader.resource_path.ends_with("brushed_metal.gdshader"),
+		"BrushedMetal uses brushed_metal shader")
+	if metal_mat != null:
+		var alb := metal_mat.get_shader_parameter(&"albedo_tex") as Texture2D
+		var rgh := metal_mat.get_shader_parameter(&"roughness_tex") as Texture2D
+		var nrm := metal_mat.get_shader_parameter(&"normal_tex") as Texture2D
+		var ao := metal_mat.get_shader_parameter(&"ao_tex") as Texture2D
+		_check(alb != null and alb.resource_path.ends_with("console_metal_albedo.webp"),
+			"BrushedMetal wears console_metal_albedo.webp")
+		_check(rgh != null and rgh.resource_path.ends_with("console_metal_roughness.webp"),
+			"BrushedMetal uses console_metal_roughness.webp")
+		_check(nrm != null and nrm.resource_path.ends_with("console_metal_normal.webp"),
+			"BrushedMetal uses console_metal_normal.webp")
+		_check(ao != null and ao.resource_path.ends_with("kitchen_ao.webp"),
+			"BrushedMetal uses kitchen_ao.webp")
+
+	var glass_mat := (by_name["GlassAppliances"] as MeshInstance3D).material_override as StandardMaterial3D
+	_check(glass_mat != null and glass_mat.roughness >= 0.85 and not glass_mat.clearcoat_enabled,
+		"GlassAppliances uses low-glare matte finish so cooktop rings read clearly")
+	var riser_mat := (by_name["GlowRiser"] as MeshInstance3D).material_override as StandardMaterial3D
+	_check(riser_mat != null and riser_mat.emission_energy_multiplier <= 0.9,
+		"GlowRiser uses soft non-blooming emission (%.2f)" % (riser_mat.emission_energy_multiplier if riser_mat else -1.0))
+
+	var body_box := _mesh_world_aabb(by_name["CabinetBody"])
+	var top_box := _mesh_world_aabb(by_name["Countertop"])
+	var metal_box := _mesh_world_aabb(by_name["BrushedMetal"])
+	var combined := body_box.merge(top_box).merge(metal_box)
+	for req in ["GlassAppliances", "GlowCyan", "GlowRiser", "GlowPink"]:
+		combined = combined.merge(_mesh_world_aabb(by_name[req]))
+
+	_check(combined.position.y >= 0.16,
+		"entire kitchen floats with >= 16 cm open air below (min_y=%.3f m)" % combined.position.y)
+	_check(absf(top_box.end.y - 1.05) < 0.015,
+		"desayunador top is ~1.05 m (%.3f m)" % top_box.end.y)
+	_check(top_box.end.y < 1.08 and top_box.end.y < room.back_sill,
+		"desayunador clears WallBarBack and back sill (%.3f < %.2f)" % [top_box.end.y, room.back_sill])
+	_check(combined.end.y < room.back_sill,
+		"faucet peak clears back window sill (%.3f < %.2f)" % [combined.end.y, room.back_sill])
+
+	var hw := room.size.x * 0.5
+	var bb := room.bay(&"back")
+	var back_wall_z: float = room.size.z * 0.5 + bb.out
+	_check(combined.position.x > -hw + 0.03,
+		"kitchen clears left wall (min_x=%.3f)" % combined.position.x)
+	_check(hw - combined.end.x >= 1.50,
+		"right-wall stool lane is >= 1.50 m (%.3f m)" % (hw - combined.end.x))
+	var pink_box := _mesh_world_aabb(by_name["GlowPink"])
+	var cyan_box := _mesh_world_aabb(by_name["GlowCyan"])
+	_check(pink_box.position.x > -hw + 0.55,
+		"domino cooktop sits inward from left wall (min_x=%.3f)" % pink_box.position.x)
+	_check(pink_box.size.z > pink_box.size.x * 1.4,
+		"2-burner domino cooktop runs inline front-to-back (%.3f x %.3f m)" % [pink_box.size.x, pink_box.size.z])
+	_check(cyan_box.end.y <= 1.045,
+		"no glowing rings on top of the 1.05 m desayunador (cyan max_y=%.3f)" % cyan_box.end.y)
+	_check(back_wall_z - top_box.position.z >= 1.75,
+		"desayunador cantilevers >= 1.75 m from back wall (%.3f m)" % (back_wall_z - top_box.position.z))
+	_check(back_wall_z - body_box.position.z <= 0.70,
+		"CabinetBody stays within 0.70 m of back wall so cantilever has no floor support (%.3f m)" % (back_wall_z - body_box.position.z))
+
+	var min_clearance := INF
+	for mname in required:
+		var mi := by_name[mname] as MeshInstance3D
+		var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var xf := mi.global_transform
+		for p in verts:
+			var wp := xf * p
+			var glass_z: float = back_wall_z - maxf(wp.y - bb.sill, 0.0) * tan(bb.tilt)
+			min_clearance = minf(min_clearance, glass_z - wp.z)
+	_check(min_clearance >= 0.01,
+		"all kitchen meshes clear the back low wall and slanted window (min clearance=%.3f m)" % min_clearance)

@@ -85,7 +85,7 @@ void fragment() {
 	float across = (1.0 - clamp(COLOR.r, 0.0, 1.0)) * bevel_m;
 	float along = local_pos.x + local_pos.y * 1.3 + local_pos.z * 0.7;
 	float key = 1.0 + floor(zone * 3.0 + 0.5) * 4.3;
-	vec2 stroke = ink_line(across, along, ink_width, ink_wobble, 0.35, key);
+	vec2 stroke = ink_line(across, along, ink_width, ink_wobble, 0.35, key) * smoothstep(0.01, 0.15, COLOR.r);
 	c += vec3(0.04, 0.045, 0.065) * stroke.y;
 	float k = max(stroke.x, smoothstep(0.16, 0.03, ao) * 0.55);
 

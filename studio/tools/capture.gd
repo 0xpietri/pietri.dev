@@ -4,18 +4,21 @@ extends SceneTree
 ## The lights' panel is hidden; each shot waits for the light to settle.
 
 const SHOTS := {
-	"front": [Vector3(0, 1.55, 2.0), Vector3(-4.5, 0, 0), 68.0],
-	"front-wide": [Vector3(1.9, 1.7, 2.3), Vector3(-6, 22, 0), 80.0],
-	"back": [Vector3(0.3, 1.55, -1.6), Vector3(-2, 180, 0), 72.0],
-	"left": [Vector3(1.6, 1.5, -0.6), Vector3(-6, 110, 0), 75.0],
-	"frame-detail": [Vector3(-1.2, 2.3, -1.4), Vector3(20.6, 38.7, 0), 55.0],
+	"front": [Vector3(0, 1.55, 2.8), Vector3(-4.5, 0, 0), 68.0],
+	"front-wide": [Vector3(2.0, 1.7, 3.0), Vector3(-6, 22, 0), 80.0],
+	"back": [Vector3(0.3, 1.55, -2.4), Vector3(-2, 180, 0), 72.0],
+	"left": [Vector3(1.8, 1.5, -0.6), Vector3(-6, 110, 0), 75.0],
+	"frame-detail": [Vector3(-1.2, 2.3, -2.4), Vector3(20.6, 38.7, 0), 55.0],
 	"ceiling": [Vector3(0, 1.3, 0.2), Vector3(35, 0, 0), 80.0],
-	"floor": [Vector3(1.2, 1.5, -1.6), Vector3(-50, 35, 0), 60.0],
-	"door": [Vector3(-0.35, 1.25, 0.65), Vector3(-2, 90, 0), 54.0],
+	"floor": [Vector3(1.2, 1.5, -2.4), Vector3(-50, 35, 0), 60.0],
+	"door": [Vector3(-0.35, 1.25, 0.60), Vector3(-2, 90, 0), 54.0],
 	"corner-detail": [Vector3(-0.3, 2.05, -0.5), Vector3(24, 38, 0), 52.0],
-	"desk-monitors": [Vector3(2.00, 1.35, -1.85), Vector3(-14, 40, 0), 62.0],
-	"monitors-front": [Vector3(1.06, 1.12, -1.68), Vector3(-2.5, 0, 0), 56.0],
-	"monitors-close": [Vector3(1.23, 0.94, -2.35), Vector3(-7.5, 11.0, 0), 48.0],
+	"desk-monitors": [Vector3(2.00, 1.35, -2.85), Vector3(-14, 40, 0), 62.0],
+	"monitors-front": [Vector3(1.06, 1.12, -2.68), Vector3(-2.5, 0, 0), 56.0],
+	"monitors-close": [Vector3(1.23, 0.94, -3.35), Vector3(-7.5, 11.0, 0), 48.0],
+	"kitchen-wide": [Vector3(0.25, 1.48, 0.20), Vector3(-5.0, 180.0, 0.0), 70.0],
+	"kitchen-bar": [Vector3(-0.75, 1.32, 1.15), Vector3(-11.0, -148.0, 0.0), 66.0],
+	"kitchen-detail": [Vector3(-0.20, 1.48, 2.25), Vector3(-22.0, 142.0, 0.0), 62.0],
 }
 
 

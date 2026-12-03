@@ -15,7 +15,7 @@ extends Node3D
 ## Inside size, metres: width x, height y, and length z where the two windows' glass meets the
 ## ceiling (the floor is longer, as the windows lean). A plain rectangle (marcos, 2026-12-01:
 ## "el recinto rectangular completamente", so furniture fits): the windows span the whole width.
-@export var size := Vector3(6.0, 3.2, 5.2):
+@export var size := Vector3(6.0, 3.2, 7.2):
 	set(v):
 		size = v
 		_queue_build()
@@ -43,8 +43,8 @@ extends Node3D
 		_queue_build()
 
 @export_group("Door")
-## Standard metallic cabin door on the left wall, centred in hull-panel bay cz = 2.
-@export var door_z := 0.65:
+## Standard metallic cabin door on the left wall, centred in hull-panel bay cz = 3.
+@export var door_z := 0.60:
 	set(v):
 		door_z = v
 		_queue_build()
@@ -87,7 +87,7 @@ extends Node3D
 		ceiling_tile = v
 		_queue_build()
 ## Exact primary hull-panel subdivisions across room width (x) and ceiling length (y).
-@export var panel_counts := Vector2i(5, 4):
+@export var panel_counts := Vector2i(5, 6):
 	set(v):
 		panel_counts = v
 		_queue_build()

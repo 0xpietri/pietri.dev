@@ -117,9 +117,9 @@ Run generation strictly **one command at a time** (single 16 GiB RTX 3080 on por
 ### Room Coordinate & Scale Conventions
 
 - Origin `(0, 0, 0)` is center of the main floor (`y = 0` floor, `y = 3.2` ceiling).
-- Interior shell: `4.9 m` wide (`x ∈ [-2.45, +2.45]`), `3.2 m` tall, `5.2 m` ceiling length (`z ∈ [-2.6, +2.6]`).
-- Front window (`-z`, sill `0.85 m`, tilt `20°`) extends floor to `z ≈ -3.455 m`; back window (`+z`, sill `1.2 m`, tilt `20°`) extends floor to `z ≈ +3.328 m`.
-- Left wall (`x = -2.45`) holds the cabin door (`0.86 × 2.06 m` centered at `z = 0.65`).
+- Interior shell: `6.0 m` wide (`x ∈ [-3.0, +3.0]`), `3.2 m` tall, `7.2 m` ceiling length (`z ∈ [-3.6, +3.6]`), `5 × 6` grid of `1.20 × 1.20 m` hull panels.
+- Front window (`-z`, sill `0.85 m`, tilt `20°`) extends floor to `z ≈ -4.455 m`; back window (`+z`, sill `1.2 m`, tilt `20°`) extends floor to `z ≈ +4.328 m` (total floor `6.0 × 8.783 m ≈ 52.7 m²`).
+- Left wall (`x = -3.0`) holds the cabin door (`0.86 × 2.06 m` centered at `z = 0.60`, in hull bay `cz = 3`).
 
 ---
 
