@@ -1566,9 +1566,14 @@ func _greenery_on_shelf_and_by_fridge(room: Room, studio: Node) -> void:
 				"%s keeps in front of the leaning back wall (min clearance=%.3f m)" % [plant.name, min_clear])
 		for node in plant.find_children("*", "MeshInstance3D", true, false):
 			var mi := node as MeshInstance3D
-			var m := mi.get_surface_override_material(0) as ShaderMaterial
-			_check(m != null and m.shader.resource_path.ends_with("blenderkit_foliage.gdshader"),
-				"%s wears the lo-fi foliage shader" % plant.name)
+			# marcos: "no quiero que tengan efecto lofi, ponelas así como están".
+			var ok := true
+			for si in mi.mesh.get_surface_count():
+				var m := mi.get_surface_override_material(si) as BaseMaterial3D
+				ok = ok and m != null and m.cull_mode == BaseMaterial3D.CULL_DISABLED \
+					and m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA
+			_check(not g.lofi_look and ok,
+				"%s keeps its own BlenderKit materials, double-sided, leaves cut out" % plant.name)
 
 	# Tree: on the floor, against the -X wall, level with and facing the pecera, clear of the fridge.
 	var tree := g.get_node_or_null("OliveTree") as Node3D

@@ -59,3 +59,13 @@ kitchen's top bay, leaving the fridge door room and clear of the cabin door.
 
 GPU captures (RTX 3080, Forward+): `docs/reports/studio/plants-shelf.webp`,
 `plants-shelf-detail.webp`, `olive-tree.webp`.
+
+## Follow-up (same day): the plants as they come
+
+marcos: "no quiero que tengan efecto lofi, ponelas así como están". `Greenery.lofi_look` is now
+off by default: every plant wears its own BlenderKit material, only made double-sided with a
+crisp alpha-scissor leaf cut-out (the hydrangea's leaves get back the ×2 brightness of their
+source scene). The olive's pot keeps its stone grey (`#8e8a87`, the terrazzo was procedural).
+The painted shader stays available behind the toggle. The studio-wide screen pass
+(`Look/Lofi`, the "Lo-fi" slider) still applies to the whole picture, plants included.
+Tests: 533 passed, 0 failed. Pictures re-captured.

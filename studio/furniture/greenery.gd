@@ -62,12 +62,20 @@ const SHELF_FRONT_Z := 3.50
 	set(v):
 		tree_yaw_deg = v
 		_rebuild()
+## Pot colour with the lo-fi look (without it the pot keeps its own colour).
 @export var pot_color := Color("#3b3550"):
 	set(v):
 		pot_color = v
 		_rebuild()
 
 @export_group("Look")
+## marcos (2026-12-04): "no quiero que tengan efecto lofi, ponelas así como están". Off: the
+## plants wear their own BlenderKit materials (only made double-sided with a crisp leaf cut-out).
+## On: the studio's painted foliage shader with the settings below.
+@export var lofi_look := false:
+	set(v):
+		lofi_look = v
+		_rebuild()
 ## Cabin tint over the plants' own colours, how saturated they stay, and their brightness.
 @export var leaf_tint := Color(0.92, 0.94, 1.0):
 	set(v):
@@ -161,13 +169,36 @@ func _instance(key: String) -> Node3D:
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(s, _material_for(mi.mesh.surface_get_material(s), key, hanging))
+			var src := mi.mesh.surface_get_material(s)
+			var mat: Material = _material_for(src, key, hanging) if lofi_look else _original_material(src, key)
+			mi.set_surface_override_material(s, mat)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	return root
 
 
 var _mats: Dictionary = {}
+
+
+## The model's own material, as BlenderKit made it: leaf cards cut out (alpha scissor, no
+## sorting), both sides drawn. The hydrangea's leaves get back the x2 brightness their source
+## scene gave them, which glTF cannot carry.
+func _original_material(src: Material, key: String) -> Material:
+	var std := src as BaseMaterial3D
+	if std == null:
+		return src
+	var cache_key := "orig/%s/%s" % [key, src.resource_name]
+	if _mats.has(cache_key):
+		return _mats[cache_key]
+	var m := std.duplicate() as BaseMaterial3D
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.45
+	if key == "hydrangea" and src.resource_name.to_lower().contains("leaf"):
+		m.albedo_color = Color(1.6, 1.6, 1.6)
+	_mats[cache_key] = m
+	return m
 
 
 func _material_for(src: Material, key: String, hanging: bool) -> ShaderMaterial:

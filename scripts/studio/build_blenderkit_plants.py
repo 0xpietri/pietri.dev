@@ -92,6 +92,8 @@ PLANTS = {
         id="c6fe876b-4d09-4c10-9f03-4f004d0e1e7d",
         source="blend",
         objects=["olive_plant_002", "pot_cylinder_106", "soil_001_mesh.002"],
+        # The pot's terrazzo is procedural (lost in glTF): keep its stone grey as a flat colour.
+        colors={"stone_031": "#8e8a87", "stone_033": "#3a3836"},
         mesh=None,
         crop=None,
         height=2.05,
