@@ -54,6 +54,11 @@ static func runs() -> Array:
 	set(v):
 		wall_step = v
 		_rebuild()
+## Leaf-wall height as a share of the model's 0.37 m (min, max): it stops short of the light.
+@export var wall_height := Vector2(0.5, 0.64):
+	set(v):
+		wall_height = v
+		_rebuild()
 @export_range(0.15, 0.8, 0.01) var plant_step := 0.31:
 	set(v):
 		plant_step = v
@@ -157,17 +162,25 @@ func shelf_layout() -> Array:
 			var u := lerpf(u0 + 0.2, u1 - 0.2, t) + rng.randf_range(-0.02, 0.02)
 			var pos: Vector3 = front.call(u) + into * (float(run["wall_d"]) - 0.015 - 0.07 * float(layer))
 			# Leaning about its back edge drops the piece's front: lift it back onto the deck.
-			pos.y += 0.2 * sin(float(run["lean"]))
+			pos.y += 0.1 * sin(float(run["lean"]))
 			# Lean the leaves' top toward the room, with the backing.
 			var b := Basis(lean_axis, -float(run["lean"]) * signf(into.z if absf(into.z) > 0.5 else 1.0))
 			b = b * Basis(Vector3.UP, face_yaw + rng.randf_range(-0.12, 0.12))
 			var sc := rng.randf_range(0.95, 1.05)
-			b = b * Basis.from_scale(Vector3(sc, sc * rng.randf_range(0.88, 0.93), 0.7))
+			# Uneven heights, all well under the canopy's grow light (marcos: touching it "seria
+			# medio anti natural").
+			b = b * Basis.from_scale(Vector3(sc, sc * rng.randf_range(wall_height.x, wall_height.y), 0.6))
 			out.append([WALL_KEY, Transform3D(b, pos), run["name"]])
 
 		var n_front := maxi(3, int(round(length / plant_step)) + 1)
+		var prev := ""
+		var last_seen := {}
 		for i in n_front:
-			var key := SHELF_SPECIES[i % SHELF_SPECIES.size()]
+			# A loose, natural mix: never the same plant twice in a row, preferring the one
+			# that has waited longest, with a random pick when two have.
+			var key := _next_species(prev, last_seen, i, rng)
+			last_seen[key] = i
+			prev = key
 			var u := lerpf(u0 + 0.24, u1 - 0.24, float(i) / float(n_front - 1)) + rng.randf_range(-0.03, 0.03)
 			var s := rng.randf_range(0.92, 1.05)
 			var pos: Vector3
@@ -182,9 +195,19 @@ func shelf_layout() -> Array:
 				# the lip and spills over the front edge.
 				pos = front.call(u) + into * float(run["hang_d"]) + Vector3.UP * hanging_crown
 				# Kitchen: tips stop above the pink bar; the L has room to spill further.
-				s *= float(run["hang_scale"])
+				# Some spill further than others.
+				s *= float(run["hang_scale"]) * rng.randf_range(0.62, 1.0)
 			out.append([key, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), pos), run["name"]])
 	return out
+
+
+static func _next_species(prev: String, last_seen: Dictionary, i: int, rng: RandomNumberGenerator) -> String:
+	var options := SHELF_SPECIES.filter(func(k): return k != prev)
+	options.sort_custom(func(a, b): return int(last_seen.get(a, -99)) < int(last_seen.get(b, -99)))
+	# Usually the one waiting longest; now and then the other, so the rhythm isn't mechanical.
+	if options.size() > 1 and rng.randf() < 0.3:
+		return options[1]
+	return options[0]
 
 
 func _rebuild() -> void:

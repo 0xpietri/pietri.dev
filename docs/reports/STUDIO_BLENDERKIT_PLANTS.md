@@ -103,3 +103,17 @@ shelf from deck to soffit in two layers, hanging plants grow out of the trough a
 little, nothing goes through the leaning back wall; tree between door and fridge with ≥ 1 m to
 stand, dark earth in the pot). Pictures: `docs/reports/studio/plants-below.webp`,
 `plants-below-l.webp`, `kitchen-wide-plants.webp`, `hydro-wide-plants.webp`, `olive-tree.webp`.
+
+## Follow-up 4: room under the light, a looser mix
+
+marcos: "que no lleguen hasta tocar la luz de arriba por que seria medio anti natural pero si que
+caigan para abajo algunas plantas. trata de combinar las plantas para que se vea real y lindo".
+
+- The leaf wall now grows to uneven heights between ~2.88 and 2.96 m (`Greenery.wall_height`,
+  0.50–0.64 of the model), leaving a clear gap under the canopy's grow light (soffit 3.015).
+- The front row no longer repeats a fixed hydrangea / ivy / roses cycle: it never repeats a
+  plant twice in a row, usually picks the one that has waited longest and sometimes the other.
+- Hanging plants spill by different amounts (0.62–1.0 of their size): some fall further, some
+  barely peek over the edge.
+
+Tests: 813 passed, 0 failed (wall and all plants stop at ≤ 2.97 m). Pictures updated.

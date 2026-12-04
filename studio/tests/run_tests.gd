@@ -1563,8 +1563,9 @@ func _greenery_on_shelf_and_by_fridge(room: Room, studio: Node) -> void:
 		var span := Vector2(-2.84, 2.84) if run_name == "Kitchen" else Vector2(1.68, 3.36)
 		_check(lo <= span.x + 0.05 and hi >= span.y - 0.05,
 			"%s: the leaf wall runs the whole shelf (%.2f..%.2f)" % [run_name, lo, hi])
-		_check(absf(bottom - 2.69) <= 0.03 and top >= 3.0,
-			"%s: the leaf wall fills deck to soffit (y %.3f..%.3f)" % [run_name, bottom, top])
+		# "que no lleguen hasta tocar la luz de arriba": a clear gap under the canopy light.
+		_check(absf(bottom - 2.69) <= 0.03 and top >= 2.85 and top <= 2.97,
+			"%s: the leaf wall grows from the deck but stops short of the light (y %.3f..%.3f)" % [run_name, bottom, top])
 		_check(walls.size() >= int((span.y - span.x) / g.wall_step) * 2,
 			"%s: the leaf wall is two staggered layers (%d pieces)" % [run_name, walls.size()])
 
@@ -1601,7 +1602,7 @@ func _greenery_on_shelf_and_by_fridge(room: Room, studio: Node) -> void:
 					"%s spills a little over the edge (bottom=%.3f)" % [name, box.position.y])
 			elif name.begins_with("hydrangea"):
 				_check(absf(box.position.y - 2.69) <= 0.02, "%s stands on the trough deck" % name)
-			_check(box.end.y <= 3.10, "%s stays under the canopy (top=%.3f)" % [name, box.end.y])
+			_check(box.end.y <= 2.97, "%s stays clear of the canopy light (top=%.3f)" % [name, box.end.y])
 
 	for plant in shelf.get_children():
 		for node in (plant as Node3D).find_children("*", "MeshInstance3D", true, false):
