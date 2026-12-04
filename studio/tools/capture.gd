@@ -26,6 +26,9 @@ const SHOTS := {
 	"hydro-front": [Vector3(0.30, 1.45, 1.35), Vector3(-1.5, -111.2, 0.0), 64.0],
 	"hydro-tank": [Vector3(1.15, 1.02, 2.65), Vector3(-8.0, -94.0, 0.0), 56.0],
 	"hydro-plants": [Vector3(1.65, 1.85, 2.40), Vector3(-4.0, -90.0, 0.0), 48.0],
+	"mate-close": [Vector3(1.06, 1.24, 3.44), Vector3(-6.0, -170.0, 0.0), 42.0],
+	"mate-detail": [Vector3(0.88, 1.38, 3.55), Vector3(-21.5, -150.5, 0.0), 40.0],
+	"mate-led": [Vector3(0.76, 1.25, 3.92), Vector3(-5.8, -105.6, 0.0), 42.0],
 }
 
 

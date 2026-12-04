@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_kitchen_floats_under_back_window(room, studio)
 	_bar_stools_face_across_desayunador(room, studio)
 	_hydroponics_stands_opposite_desayunador(room, studio)
+	_mate_set_sits_on_desayunador(room, studio)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -1328,3 +1329,158 @@ func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
 	for i in range(1, band_ys.size()):
 		_check(band_ys[i] - band_ys[i - 1] > 0.25,
 			"grow bar %d separated from bar %d (%.3f m)" % [i, i - 1, band_ys[i] - band_ys[i - 1]])
+
+
+## marcos (2026-12-03): clean unbranded Stanley-style thermos (with handle + opposite curved OLED)
+## and brushed-aluminum calabaza mate with yerba, ornate silver bombilla & subtle steam on desayunador.
+func _mate_set_sits_on_desayunador(room: Room, studio: Node) -> void:
+	var mate_set := studio.get_node_or_null("Furniture/MateSet") as MateSet
+	_check(mate_set != null, "MateSet exists under Furniture/MateSet")
+	if mate_set == null:
+		return
+
+	var model_root := mate_set.get_node_or_null("Model")
+	_check(model_root != null, "MateSet has Model child")
+	if model_root == null:
+		return
+
+	var by_name := {}
+	for node in model_root.find_children("*", "MeshInstance3D", true, false):
+		by_name[node.name] = node as MeshInstance3D
+
+	var required := [
+		"TermoBody", "TermoHandle", "TermoSteel", "TermoScreen",
+		"MateMetal", "MateCalabaza", "MateYerba", "MateBombilla",
+	]
+	for req in required:
+		_check(by_name.has(req), "MateSet has mesh %s" % req)
+	var steam := mate_set.get_node_or_null("MateSteam") as MeshInstance3D
+	_check(steam != null, "MateSet has procedural MateSteam")
+	for req in required:
+		if not by_name.has(req):
+			return
+
+	# Check shaders & textures
+	var tb_mat := (by_name["TermoBody"] as MeshInstance3D).material_override as ShaderMaterial
+	var th_mat := (by_name["TermoHandle"] as MeshInstance3D).material_override as ShaderMaterial
+	_check(tb_mat != null and tb_mat.shader.resource_path.ends_with("inked_furniture.gdshader"),
+		"TermoBody uses inked_furniture shader")
+	_check(th_mat != null and th_mat == tb_mat, "TermoHandle shares TermoBody matte shader")
+
+	for mname in ["TermoSteel", "MateMetal", "MateBombilla"]:
+		var sm := (by_name[mname] as MeshInstance3D).material_override as ShaderMaterial
+		_check(sm != null and sm.shader.resource_path.ends_with("spun_metal.gdshader"),
+			"%s uses spun_metal shader" % mname)
+		if sm != null:
+			var alb := sm.get_shader_parameter(&"albedo_tex") as Texture2D
+			var ao := sm.get_shader_parameter(&"ao_tex") as Texture2D
+			_check(alb != null and alb.resource_path.ends_with("pipe_metal_albedo.webp"),
+				"%s uses pipe_metal_albedo.webp" % mname)
+			_check(ao != null and ao.resource_path.ends_with("mate_set_ao.webp"),
+				"%s uses mate_set_ao.webp" % mname)
+
+	var cal_mat := (by_name["MateCalabaza"] as MeshInstance3D).material_override as ShaderMaterial
+	_check(cal_mat != null and cal_mat.shader.resource_path.ends_with("mate_organic.gdshader"),
+		"MateCalabaza uses mate_organic shader")
+	if cal_mat != null:
+		var ctex := cal_mat.get_shader_parameter(&"albedo_tex") as Texture2D
+		_check(ctex != null and ctex.resource_path.ends_with("calabaza_albedo.webp"),
+			"MateCalabaza uses calabaza_albedo.webp")
+
+	var yerba_mat := (by_name["MateYerba"] as MeshInstance3D).material_override as ShaderMaterial
+	_check(yerba_mat != null and yerba_mat.shader.resource_path.ends_with("mate_organic.gdshader"),
+		"MateYerba uses mate_organic shader")
+	if yerba_mat != null:
+		var ytex := yerba_mat.get_shader_parameter(&"albedo_tex") as Texture2D
+		var ynrm := yerba_mat.get_shader_parameter(&"normal_tex") as Texture2D
+		_check(ytex != null and ytex.resource_path.ends_with("yerba_albedo.webp"),
+			"MateYerba uses yerba_albedo.webp")
+		_check(ynrm != null and ynrm.resource_path.ends_with("yerba_normal.webp"),
+			"MateYerba uses yerba_normal.webp")
+
+	var scr_mi := by_name["TermoScreen"] as MeshInstance3D
+	var scr_mat := scr_mi.material_override as ShaderMaterial
+	_check(scr_mat != null and scr_mat.shader.resource_path.ends_with("termo_led.gdshader"),
+		"TermoScreen uses termo_led shader")
+	if scr_mat != null:
+		var ltex := scr_mat.get_shader_parameter(&"screen_tex") as Texture2D
+		_check(ltex != null and ltex.resource_path.ends_with("termo_led.webp"),
+			"TermoScreen displays termo_led.webp")
+
+	if steam != null:
+		var st_mat := steam.material_override as ShaderMaterial
+		_check(st_mat != null and st_mat.shader.resource_path.ends_with("mate_steam.gdshader"),
+			"MateSteam uses mate_steam shader")
+		_check(steam.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+			"MateSteam casts no shadows")
+		_check(mate_set.steam_opacity > 0.0 and mate_set.steam_opacity <= 0.30,
+			"MateSteam opacity is subtle (%.2f)" % mate_set.steam_opacity)
+
+	# Geometry bounds & grounding on desayunador (y = 1.050 m)
+	var tb_box := _mesh_world_aabb(by_name["TermoBody"] as MeshInstance3D)
+	var ts_box := _mesh_world_aabb(by_name["TermoSteel"] as MeshInstance3D)
+	var th_box := _mesh_world_aabb(by_name["TermoHandle"] as MeshInstance3D)
+	var scr_box := _mesh_world_aabb(scr_mi)
+	var termo_box := tb_box.merge(ts_box).merge(th_box).merge(scr_box)
+
+	var mm_box := _mesh_world_aabb(by_name["MateMetal"] as MeshInstance3D)
+	var mc_box := _mesh_world_aabb(by_name["MateCalabaza"] as MeshInstance3D)
+	var my_box := _mesh_world_aabb(by_name["MateYerba"] as MeshInstance3D)
+	var mb_box := _mesh_world_aabb(by_name["MateBombilla"] as MeshInstance3D)
+	var mate_box := mm_box.merge(mc_box).merge(my_box).merge(mb_box)
+
+	_check(absf(ts_box.position.y - 1.050) < 0.004,
+		"thermos rests flush on desayunador at y=1.050 (min_y=%.4f)" % ts_box.position.y)
+	_check(absf(mm_box.position.y - 1.050) < 0.004,
+		"mate rests flush on desayunador at y=1.050 (min_y=%.4f)" % mm_box.position.y)
+	_check(termo_box.size.y >= 0.29 and termo_box.size.y <= 0.33,
+		"thermos height %.3f m is Stanley-scale" % termo_box.size.y)
+	_check(mm_box.size.y >= 0.095 and mm_box.size.y <= 0.120,
+		"mate cup height %.3f m matches real scale" % mm_box.size.y)
+	_check(mb_box.end.y - 1.050 >= 0.16 and mb_box.end.y - 1.050 <= 0.21,
+		"bombilla protrudes naturally above rim (%.3f m above bar)" % (mb_box.end.y - 1.050))
+
+	# Verify exact 180-degree opposition of TermoHandle & TermoScreen around TermoBody XZ center,
+	# and natural sideways orientation (LED NOT facing straight toward room center -Z).
+	var body_cx := (tb_box.position.x + tb_box.end.x) * 0.5
+	var body_cz := (tb_box.position.z + tb_box.end.z) * 0.5
+	var scr_dir := Vector2((scr_box.position.x + scr_box.end.x) * 0.5 - body_cx,
+		(scr_box.position.z + scr_box.end.z) * 0.5 - body_cz).normalized()
+	var hnd_dir := Vector2((th_box.position.x + th_box.end.x) * 0.5 - body_cx,
+		(th_box.position.z + th_box.end.z) * 0.5 - body_cz).normalized()
+	_check(scr_dir.dot(hnd_dir) < -0.95,
+		"TermoHandle and TermoScreen sit 180 deg opposite (dot=%.3f)" % scr_dir.dot(hnd_dir))
+	_check(absf(scr_dir.x) > 0.70,
+		"TermoScreen has natural sideways tabletop yaw, not facing camera (dir=(%.2f, %.2f))" % [scr_dir.x, scr_dir.y])
+
+	# Verify both fit inside desayunador bounds, stay separated from each other, and clear back window.
+	var combined := termo_box.merge(mate_box)
+	_check(combined.position.x >= 0.45 and combined.end.x <= 2.32
+		and combined.position.z >= 3.76 and combined.end.z <= 4.30,
+		"MateSet sits squarely on desayunador surface (x=[%.2f, %.2f], z=[%.2f, %.2f])" % [
+			combined.position.x, combined.end.x, combined.position.z, combined.end.z])
+	_check(mate_box.end.x < termo_box.position.x - 0.01,
+		"mate and thermos do not intersect (mate max_x=%.3f < termo min_x=%.3f)" % [
+			mate_box.end.x, termo_box.position.x])
+
+	if steam != null:
+		var st_pos := steam.global_position
+		var my_cx := (my_box.position.x + my_box.end.x) * 0.5
+		var my_cz := (my_box.position.z + my_box.end.z) * 0.5
+		_check(Vector2(st_pos.x - my_cx, st_pos.z - my_cz).length() < 0.015
+			and st_pos.y >= my_box.position.y and st_pos.y <= my_box.end.y + 0.02,
+			"MateSteam rises directly from MateYerba")
+
+	var bb := room.bay(&"back")
+	var back_wall_z: float = room.size.z * 0.5 + bb.out
+	var min_clear := INF
+	for mname in required:
+		var mi := by_name[mname] as MeshInstance3D
+		var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var xf := mi.global_transform
+		for p in verts:
+			var wp := xf * p
+			var gz: float = back_wall_z - maxf(wp.y - bb.sill, 0.0) * tan(bb.tilt)
+			min_clear = minf(min_clear, gz - wp.z)
+	_check(min_clear >= 0.08,
+		"MateSet clears slanted 20-deg back window cleanly (min_clear=%.3f m)" % min_clear)

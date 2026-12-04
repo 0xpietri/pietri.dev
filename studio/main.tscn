@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://room/room.gd" id="1_room"]
 [ext_resource type="Script" path="res://lights/light_rig.gd" id="2_rig"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://furniture/kitchen.tscn" id="10_kitchen"]
 [ext_resource type="PackedScene" path="res://furniture/stool.tscn" id="11_stool"]
 [ext_resource type="PackedScene" path="res://furniture/hydroponics.tscn" id="12_hydro"]
+[ext_resource type="PackedScene" path="res://furniture/mate_set.tscn" id="13_mate"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("6_sky")
@@ -77,6 +78,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.62, 0, 3.38)
 
 [node name="Hydroponics" parent="Furniture" instance=ExtResource("12_hydro")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.0, 0, 2.696)
+
+[node name="MateSet" parent="Furniture" instance=ExtResource("13_mate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.16, 1.05, 4.02)
 
 [node name="Lights" type="Node3D" parent="."]
 script = ExtResource("2_rig")
