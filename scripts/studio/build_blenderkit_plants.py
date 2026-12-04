@@ -101,6 +101,48 @@ PLANTS = {
         tex=1024,
         origin="top_back",
     ),
+    # --- Planter look (2026-12-04, after marcos's reference: broad-leaf plants in a planter) ---
+    # Pothos mound without its terracotta pot, to sit in the shelf's planter.
+    "pothos_bush": dict(
+        id="05eab442-5217-4cb3-af52-8cb8f82ad4c2",
+        source="gltf_godot",
+        mesh=None,
+        keep_meshes=("Houseplant",),
+        crop=None,
+        height=0.24,
+        keep_islands=1.0,
+        collapse=0.6,
+        tex=1024,
+        origin="bottom",
+    ),
+    # Golden pothos (broad trailing leaves), without its bowl, stand and compost.
+    "golden_pothos": dict(
+        id="0e2784bc-8213-4cf9-882b-bbb75bd7ae14",
+        source="gltf_godot",
+        mesh=None,
+        drop_materials=("Wood Rough", "orange bowl", "compost"),
+        crop=None,
+        height=0.26,
+        keep_islands=1.0,
+        collapse=1.0,
+        tex=1024,
+        origin="bottom",
+    ),
+    # Long trailing ivy from the hanging basket, without basket and wire: the vines below its rim.
+    "trailing_vine": dict(
+        id="d487f617-ac53-4689-b65d-b78bc02daca3",
+        # The bakes are broken (black): use the .blend, whose leaves scatter by geometry nodes.
+        source="blend",
+        objects=["plant.000"],
+        mesh=None,
+        drop_materials=("pot", "dirt", "metal"),
+        crop=(-9.0, 9.0, -9.0, 9.0, -9.0, -0.50),
+        height=0.62,
+        keep_islands=1.0,
+        collapse=1.0,
+        tex=1024,
+        origin="top_center",
+    ),
     # Potted olive tree (already light: ~90k faces) for the floor by the fridge.
     "olive_tree": dict(
         id="c6fe876b-4d09-4c10-9f03-4f004d0e1e7d",
@@ -147,7 +189,8 @@ def reset_scene() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def import_single_mesh(path: Path, mesh_index: int | None, names: list[str] | None = None) -> bpy.types.Object:
+def import_single_mesh(path: Path, mesh_index: int | None, names: list[str] | None = None,
+                       keep_meshes: tuple[str, ...] = ()) -> bpy.types.Object:
     if path.suffix == ".blend":
         # Append only the named objects (no scripts run: Blender is started with autoexec off).
         with bpy.data.libraries.load(str(path), link=False) as (src, dst):
@@ -167,12 +210,21 @@ def import_single_mesh(path: Path, mesh_index: int | None, names: list[str] | No
         if o not in scene_objs:
             bpy.data.objects.remove(o, do_unlink=True)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    if keep_meshes:
+        for o in meshes:
+            if not any(k in o.name for k in keep_meshes):
+                bpy.data.objects.remove(o, do_unlink=True)
+        meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     if mesh_index is not None:
         keep = meshes[mesh_index]
         for o in meshes:
             if o is not keep:
                 bpy.data.objects.remove(o, do_unlink=True)
         meshes = [keep]
+    # Joined meshes share UV layers by name: give each mesh only the layer its textures read,
+    # all called "UVMap", or particle-built plants (golden pothos) lose their leaf UVs.
+    for o in meshes:
+        _single_uv_layer(o)
     # Unparent with world transform kept, apply transforms, join.
     for o in meshes:
         mw = o.matrix_world.copy()
@@ -189,6 +241,25 @@ def import_single_mesh(path: Path, mesh_index: int | None, names: list[str] | No
     if len(meshes) > 1:
         bpy.ops.object.join()
     return bpy.context.view_layer.objects.active
+
+
+def _single_uv_layer(o: bpy.types.Object) -> None:
+    me = o.data
+    if not me.uv_layers:
+        return
+    used = None
+    for m in me.materials:
+        if m is None or m.node_tree is None:
+            continue
+        for node in m.node_tree.nodes:
+            if node.type == "UVMAP" and node.uv_map in me.uv_layers:
+                used = used or node.uv_map
+                node.uv_map = "UVMap"
+    keep = used or next((u.name for u in me.uv_layers if u.active_render), me.uv_layers[0].name)
+    for uv in list(me.uv_layers):
+        if uv.name != keep:
+            me.uv_layers.remove(uv)
+    me.uv_layers[0].name = "UVMap"
 
 
 def _upstream_image(sock: bpy.types.NodeSocket, depth: int = 0) -> bpy.types.Image | None:
@@ -264,7 +335,7 @@ def flatten_materials(obj: bpy.types.Object, colors: dict[str, str] | None = Non
             t = nt.nodes.new("ShaderNodeTexImage")
             t.image = color_img
             nt.links.new(t.outputs["Color"], p.inputs["Base Color"])
-            if color_img.channels == 4 and (alpha_img is not None or "Leaf" in color_img.name or "leaf" in color_img.name):
+            if color_img.channels == 4 and (alpha_img is not None or _has_cutout(color_img)):
                 nt.links.new(t.outputs["Alpha"], p.inputs["Alpha"])
         else:
             p.inputs["Base Color"].default_value = (*flat, 1.0)
@@ -282,6 +353,30 @@ def flatten_materials(obj: bpy.types.Object, colors: dict[str, str] | None = Non
             if uv.name != keep:
                 me.uv_layers.remove(uv)
         me.uv_layers[0].name = "UVMap"
+
+
+def drop_materials(obj: bpy.types.Object, names: tuple[str, ...]) -> None:
+    """Delete the faces wearing any material whose name contains one of `names` (pots, stands)."""
+    if not names:
+        return
+    me = obj.data
+    idx = [i for i, m in enumerate(me.materials) if m and any(n in m.name for n in names)]
+    if not idx:
+        return
+    mi = np.empty(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("material_index", mi)
+    _delete_faces(me, np.isin(mi, idx))
+
+
+def _has_cutout(img: bpy.types.Image) -> bool:
+    """True when a colour texture carries a real cut-out in its alpha (leaf cards)."""
+    w, h = img.size
+    if w * h == 0:
+        return False
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    a = px[3::4]
+    return float((a < 0.5).mean()) > 0.02
 
 
 def _srgb_to_lin(c: float) -> float:
@@ -403,6 +498,8 @@ def normalize(obj: bpy.types.Object, height: float, origin: str) -> None:
     s = height / float(hi[2] - lo[2])
     if origin == "bottom":
         pivot = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, co[:, 2].min()])
+    elif origin == "top_center":
+        pivot = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, co[:, 2].max()])
     elif origin == "bottom_back":  # centre x, back (wall side, +Y), bottom
         pivot = np.array([(lo[0] + hi[0]) / 2, co[:, 1].max(), co[:, 2].min()])
     else:  # top_back: centre x, back (wall side, +Y) and top
@@ -431,9 +528,10 @@ def shrink_textures(obj: bpy.types.Object, px: int) -> None:
 def build(key: str, spec: dict) -> None:
     reset_scene()
     src = fetch(spec["id"], spec["source"])
-    obj = import_single_mesh(src, spec["mesh"], spec.get("objects"))
+    obj = import_single_mesh(src, spec["mesh"], spec.get("objects"), spec.get("keep_meshes", ()))
     obj.name = key
     flatten_materials(obj, spec.get("colors"))
+    drop_materials(obj, spec.get("drop_materials", ()))
     before = len(obj.data.polygons)
     if spec["crop"]:
         crop(obj, spec["crop"])

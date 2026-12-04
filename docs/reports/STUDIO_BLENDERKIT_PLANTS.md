@@ -117,3 +117,28 @@ caigan para abajo algunas plantas. trata de combinar las plantas para que se vea
   barely peek over the edge.
 
 Tests: 813 passed, 0 failed (wall and all plants stop at ≤ 2.97 m). Pictures updated.
+
+## Follow-up 5: trial piece of a planter look (marcos's reference picture)
+
+marcos didn't like the ivy wall and sent a reference (a hydroponic wall of broad-leaf pothos,
+coleus and philodendron in planters, a few long trailing vines): "como podriamos generar algo
+parecido a esto sin que se vea mal de abajo? ... hace un pedazo solamente a ver como queda".
+
+- New free BlenderKit models (Royalty Free, local only like the rest): `pothos_bush` (Pothos
+  Houseplant, Ken Xie, `05eab442-…`, without its terracotta pot, 52 k faces), `golden_pothos`
+  (Golden pothos house plant, Sharif Miah, `0e2784bc-…`, without bowl/stand/compost, 13 k) and
+  `trailing_vine` (Hanging Plant, Davide Tirindelli, `d487f617-…`, from its `.blend` because the
+  bakes are black, only the vines below the basket rim, 0.62 m, 7 k). No free coleus exists, so
+  one pothos mound in four is tinted burgundy as the accent.
+- Build script: per-mesh single UV layer before joining (particle-built plants lost their leaf
+  UVs), alpha linked whenever a colour texture has a real cut-out, `keep_meshes` /
+  `drop_materials` to leave pots and stands out.
+- `Greenery.style = "planter"` (default now; `"wall"` keeps the previous look): only the trial
+  piece, the corner (kitchen x 1.0–2.84, L z 2.45–3.36). A soil bed with moss patches on the
+  deck, a planter board (`#585c82`) rising 6 cm above the deck at the front edge to hide the
+  bases from below, two rows of pothos mounds (wide and low, all tops ≤ 2.97 m, clear of the
+  light), and long vines only at the piece's ends and at the corner.
+- New capture shots `planter-below`, `planter-front`.
+
+Tests: 583 passed, 0 failed (planter checks: bed and board on both runs, plants inside the piece,
+on the soil and under the light, vines falling long from the planter, a few burgundy accents).

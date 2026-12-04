@@ -18,7 +18,8 @@ const PAINT_TEX := preload("res://assets/desk/desk_paint.webp")
 const ASSET_DIR := "res://assets/blenderkit/"
 const SHELF_SPECIES: Array[String] = ["hydrangea", "hanging_ivy", "climbing_roses"]
 const WALL_KEY := "ivy_wall"
-const ALL_KEYS: Array[String] = ["hydrangea", "hanging_ivy", "climbing_roses", "ivy_wall", "olive_tree"]
+const ALL_KEYS: Array[String] = ["hydrangea", "hanging_ivy", "climbing_roses", "ivy_wall", "olive_tree",
+	"pothos_bush", "golden_pothos", "trailing_vine"]
 
 const DECK_Y := 2.69  # top of both troughs
 const SOFFIT_Y := 3.015  # underside of the canopy
@@ -45,6 +46,27 @@ static func runs() -> Array:
 	]
 
 @export_group("Shelf")
+## "planter" (marcos's reference, 2026-12-04): broad-leaf pothos mounds planted in a soil bed
+## behind a planter board, a few burgundy accents, and long ivy vines only at the ends and the
+## corner. "wall": the earlier ivy wall with hydrangeas, hanging ivy and roses.
+@export_enum("planter", "wall") var style := "planter":
+	set(v):
+		style = v
+		_rebuild()
+## Trial piece of the planter look (marcos: "hace un pedazo solamente"): the kitchen run from
+## x = planter_kitchen.x to .y and the pecera's L from z = planter_l.x to .y (the corner).
+@export var planter_kitchen := Vector2(1.0, 2.84):
+	set(v):
+		planter_kitchen = v
+		_rebuild()
+@export var planter_l := Vector2(2.45, 3.36):
+	set(v):
+		planter_l = v
+		_rebuild()
+@export var planter_board_color := Color("#585c82"):
+	set(v):
+		planter_board_color = v
+		_rebuild()
 @export var show_shelf_plants := true:
 	set(v):
 		show_shelf_plants = v
@@ -219,7 +241,9 @@ func _rebuild() -> void:
 	if not assets_present():
 		return
 
-	if show_shelf_plants:
+	if show_shelf_plants and style == "planter":
+		_build_planter()
+	elif show_shelf_plants:
 		var shelf := Node3D.new()
 		shelf.name = "ShelfPlants"
 		add_child(shelf)
@@ -238,6 +262,132 @@ func _rebuild() -> void:
 		tree.name = "OliveTree"
 		tree.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(tree_yaw_deg)), tree_position)
 		add_child(tree)
+
+
+## Every planter piece: [key, transform, run name, tint]. Pothos mounds (two kinds) every
+## ~0.22 m, one in four tinted burgundy as the reference's coleus accents; long ivy vines at the
+## piece's ends and right at the corner, short enough in the kitchen to clear the counter view.
+func planter_layout() -> Array:
+	var out := []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026_12_05
+	for run in runs():
+		var rng_range: Vector2 = planter_kitchen if run["name"] == "Kitchen" else planter_l
+		var into: Vector3 = run["into"]
+		var front: Callable = run["front"]
+		var face_yaw := atan2(-into.x, -into.z)
+		var u0 := rng_range.x
+		var u1 := rng_range.y
+		# Two rows of mounds for fullness: a fuller back row, a lower front row offset by half
+		# a step whose leaves spill over the board. Every top stays under the canopy light.
+		var step := 0.18
+		var n := maxi(2, int(round((u1 - u0 - 0.3) / step)) + 1)
+		var k := 0
+		var prev := ""
+		for row in 2:
+			var d: float = (0.15 if row == 0 else 0.05) if run["name"] == "Kitchen" else (0.27 if row == 0 else 0.13)
+			var row_scale: float = 1.0 if row == 0 else 0.82
+			for i in (n if row == 0 else n - 1):
+				var t := (float(i) + (0.0 if row == 0 else 0.5)) / float(n - 1)
+				var u := lerpf(u0 + 0.15, u1 - 0.15, t) + rng.randf_range(-0.03, 0.03)
+				var key := "golden_pothos" if prev == "pothos_bush" and rng.randf() < 0.7 else "pothos_bush"
+				prev = key
+				k += 1
+				var tint := Color.WHITE
+				if key == "pothos_bush" and k % 4 == 2:
+					tint = Color(0.95, 0.32, 0.42)  # burgundy accent, like the reference's coleus
+				var pos: Vector3 = front.call(u) + into * (d + rng.randf_range(-0.02, 0.02)) + Vector3.UP * 0.02
+				var yaw := face_yaw + rng.randf_range(-PI, PI)
+				var sc := row_scale * rng.randf_range(0.88, 1.0)
+				if key == "golden_pothos":
+					sc *= 0.8  # it is a little taller than the mound pothos
+				# Pothos spreads wide and low: widen the mounds rather than raise them.
+				var b := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sc * 1.25, sc, sc * 1.25))
+				out.append([key, Transform3D(b, pos), run["name"], tint])
+		# Long vines: both ends of the piece, plus the corner itself on the L.
+		var vine_us := [u0 + 0.12, u1 - 0.1] if run["name"] == "Kitchen" else [u1 - 0.12, (u0 + u1) * 0.5]
+		for u in vine_us:
+			var pos: Vector3 = front.call(u) + into * 0.03 + Vector3.UP * 0.05
+			var sc := rng.randf_range(0.8, 1.15)
+			out.append(["trailing_vine", Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * sc), pos), run["name"], Color.WHITE])
+	return out
+
+
+func _build_planter() -> void:
+	var shelf := Node3D.new()
+	shelf.name = "ShelfPlants"
+	add_child(shelf)
+	var bed := Node3D.new()
+	bed.name = "PlanterBed"
+	add_child(bed)
+	var soil_mat := StandardMaterial3D.new()
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.08
+	var tex := NoiseTexture2D.new()
+	tex.noise = noise
+	tex.seamless = true
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.12, 0.08, 0.06))
+	ramp.set_color(1, Color(0.22, 0.26, 0.12))  # moss patches
+	tex.color_ramp = ramp
+	soil_mat.albedo_texture = tex
+	soil_mat.uv1_triplanar = true
+	soil_mat.uv1_scale = Vector3(4, 4, 4)
+	soil_mat.roughness = 1.0
+	var board_mat := StandardMaterial3D.new()
+	board_mat.albedo_color = planter_board_color
+	board_mat.roughness = 0.8
+	for run in runs():
+		var r: Vector2 = planter_kitchen if run["name"] == "Kitchen" else planter_l
+		var axis: Vector3 = run["axis"]
+		var into: Vector3 = run["into"]
+		var front: Callable = run["front"]
+		var mid: Vector3 = front.call((r.x + r.y) * 0.5)
+		var length := r.y - r.x
+		var depth: float = float(run["wall_d"]) - 0.03
+		# Soil bed on the deck, from just behind the board to the backing.
+		var soil := MeshInstance3D.new()
+		soil.name = "Soil%s" % run["name"]
+		var sm := BoxMesh.new()
+		sm.size = axis * length + into * depth + Vector3.UP * 0.035
+		sm.size = sm.size.abs()
+		soil.mesh = sm
+		soil.material_override = soil_mat
+		soil.position = mid + into * (0.02 + depth * 0.5) + Vector3.UP * 0.0175
+		bed.add_child(soil)
+		# Planter board along the front edge, hiding the plants' bases from below.
+		var board := MeshInstance3D.new()
+		board.name = "Board%s" % run["name"]
+		var bm := BoxMesh.new()
+		bm.size = (axis * length + into * 0.02 + Vector3.UP * 0.085).abs()
+		board.mesh = bm
+		board.material_override = board_mat
+		board.position = mid + into * 0.01 + Vector3.UP * 0.0325
+		bed.add_child(board)
+
+	var counts := {}
+	for e in planter_layout():
+		var key: String = e[0]
+		counts[key] = int(counts.get(key, 0)) + 1
+		var inst := _instance(key)
+		inst.name = "%s_%d" % [key, counts[key]]
+		inst.transform = e[1]
+		inst.set_meta(&"run", e[2])
+		var tint: Color = e[3]
+		if tint != Color.WHITE:
+			_tint(inst, tint)
+		shelf.add_child(inst)
+
+
+func _tint(root: Node3D, tint: Color) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(s) as BaseMaterial3D
+			if m != null:
+				m = m.duplicate() as BaseMaterial3D
+				m.albedo_color = m.albedo_color * tint
+				mi.set_surface_override_material(s, m)
 
 
 func _instance(key: String) -> Node3D:

@@ -1527,6 +1527,56 @@ func _greenery_on_shelf_and_by_fridge(room: Room, studio: Node) -> void:
 	_check(shelf != null, "ShelfPlants exists")
 	if shelf == null:
 		return
+	if g.style == "planter":
+		_planter_trial(g, shelf)
+	else:
+		_wall_style_shelf(g, shelf, room)
+	_olive_tree_checks(g)
+
+
+## marcos (2026-12-04), after his reference picture: "como podriamos generar algo parecido a
+## esto sin que se vea mal de abajo? ... hace un pedazo solamente". Broad-leaf pothos planted
+## in a soil bed behind a planter board, burgundy accents, long vines only at the ends/corner.
+func _planter_trial(g: Greenery, shelf: Node3D) -> void:
+	var bed := g.get_node_or_null("PlanterBed") as Node3D
+	_check(bed != null and bed.get_node_or_null("SoilKitchen") != null and bed.get_node_or_null("SoilPeceraL") != null
+		and bed.get_node_or_null("BoardKitchen") != null and bed.get_node_or_null("BoardPeceraL") != null,
+		"the trial piece has a soil bed and a planter board on both runs")
+	if bed != null:
+		for b in ["BoardKitchen", "BoardPeceraL"]:
+			var box := (bed.get_node(b) as MeshInstance3D).get_aabb()
+			box = (bed.get_node(b) as MeshInstance3D).global_transform * box
+			_check(box.end.y >= 2.75 and box.position.y <= 2.70,
+				"%s rises above the deck to hide the plants' bases (y %.3f..%.3f)" % [b, box.position.y, box.end.y])
+	var keys := {}
+	var accents := 0
+	for plant in shelf.get_children():
+		var name := String(plant.name)
+		var key := name.rsplit("_", true, 1)[0]
+		keys[key] = true
+		var box := _all_surfaces_world_aabb(plant as Node3D)
+		var run := String(plant.get_meta(&"run"))
+		var r: Vector2 = g.planter_kitchen if run == "Kitchen" else g.planter_l
+		var u := (plant as Node3D).global_position.x if run == "Kitchen" else (plant as Node3D).global_position.z
+		_check(u >= r.x - 0.01 and u <= r.y + 0.01, "%s stays in the trial piece (%s u=%.2f)" % [name, run, u])
+		_check(box.end.y <= 2.97, "%s stays clear of the canopy light (top=%.3f)" % [name, box.end.y])
+		if key == "trailing_vine":
+			_check(box.end.y >= 2.72 and box.position.y < 2.40,
+				"%s grows from the planter and falls long (y %.3f..%.3f)" % [name, box.position.y, box.end.y])
+		else:
+			_check(absf((plant as Node3D).global_position.y - 2.71) <= 0.02,
+				"%s is planted in the soil bed (y=%.3f)" % [name, (plant as Node3D).global_position.y])
+			for node in (plant as Node3D).find_children("*", "MeshInstance3D", true, false):
+				var m := (node as MeshInstance3D).get_surface_override_material(0) as BaseMaterial3D
+				if m != null and m.albedo_color.r > m.albedo_color.g * 1.8:
+					accents += 1
+					break
+	_check(keys.has("pothos_bush") and keys.has("golden_pothos") and keys.has("trailing_vine"),
+		"the piece mixes pothos mounds, golden pothos and trailing vines (%s)" % str(keys.keys()))
+	_check(accents >= 2, "a few burgundy accents among the green (%d)" % accents)
+
+
+func _wall_style_shelf(g: Greenery, shelf: Node3D, room: Room) -> void:
 	var by_run := {"Kitchen": [], "PeceraL": []}
 	for plant in shelf.get_children():
 		by_run[String(plant.get_meta(&"run"))].append(plant)
@@ -1616,6 +1666,9 @@ func _greenery_on_shelf_and_by_fridge(room: Room, studio: Node) -> void:
 			_check(not g.lofi_look and ok,
 				"%s keeps its own BlenderKit materials, double-sided, leaves cut out" % plant.name)
 
+
+
+func _olive_tree_checks(g: Greenery) -> void:
 	# Tree: on the floor against the -X wall, between the door and the fridge, across from the
 	# pecera, facing it, with earth in the pot.
 	var tree := g.get_node_or_null("OliveTree") as Node3D
