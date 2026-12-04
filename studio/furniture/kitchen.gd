@@ -115,6 +115,14 @@ const ORNAMENTAL_CRIMSON_TEX := preload("res://assets/hydroponics/cards/ornament
 	set(v):
 		cyan_glow = v
 		_apply_materials()
+@export_range(0.0, 2.0, 0.05) var riser_glow := 0.85:
+	set(v):
+		riser_glow = v
+		_apply_materials()
+@export_range(0.1, 1.15, 0.02) var fridge_glow := 0.92:
+	set(v):
+		fridge_glow = v
+		_apply_materials()
 @export_range(0.1, 6.0, 0.1) var pink_glow := 1.9:
 	set(v):
 		pink_glow = v
@@ -133,6 +141,8 @@ var _top_mat: ShaderMaterial
 var _metal_mat: ShaderMaterial
 var _glass_mat: StandardMaterial3D
 var _cyan_mat: StandardMaterial3D
+var _riser_mat: StandardMaterial3D
+var _fridge_glow_mat: StandardMaterial3D
 var _pink_mat: StandardMaterial3D
 var _upper_light_mat: StandardMaterial3D
 var _card_mats: Dictionary = {}
@@ -190,6 +200,11 @@ func _ensure_lights() -> void:
 	]
 	for spec in under_specs:
 		_upsert_omni(spec[0], spec[1], Color("#7ff8ff"), spec[3], spec[2], 0.25, 0.20, 1.4)
+
+	# Discreet cool-ice zero-specular wash on the tall fridge front & gola bars.
+	_upsert_omni("FridgeLight", Vector3(-2.46, 1.48, -0.76), Color("#b8f4ff"), 0.06, 1.15, 0.0, 0.0, 1.35)
+	# Soft cyan fill from the counter-attached end-riser cove.
+	_upsert_omni("RiserGlow", Vector3(0.30, 0.973, -0.35), Color("#7ff8ff"), 0.08, 0.65, 0.0, 0.0, 1.4)
 
 	var upper_count := 15
 	for c in get_children():
@@ -291,6 +306,14 @@ func _apply_materials() -> void:
 	var gmat := _glass_material()
 
 	_cyan_mat = _glow_material(_cyan_mat, Color("#7ff8ff"), cyan_glow)
+	_riser_mat = _glow_material(_riser_mat, Color("#7ff8ff"), riser_glow)
+	_riser_mat.metallic_specular = 0.0
+	if _fridge_glow_mat == null:
+		_fridge_glow_mat = StandardMaterial3D.new()
+	_fridge_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_fridge_glow_mat.emission_enabled = false
+	_fridge_glow_mat.metallic_specular = 0.0
+	_fridge_glow_mat.albedo_color = Color("#98f6ff") * minf(fridge_glow, 1.15)
 	_pink_mat = _glow_material(_pink_mat, Color("#ff6fb0"), pink_glow)
 	_upper_light_mat = _glow_material(_upper_light_mat, Color("#ffe6f7"), upper_bar_glow)
 
@@ -318,6 +341,14 @@ func _apply_materials() -> void:
 				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 			"GlowCyan":
 				mi.material_override = _cyan_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			"GlowRiser":
+				mi.material_override = _riser_mat
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			"GlowFridge":
+				mi.material_override = _fridge_glow_mat
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			"GlowPink":

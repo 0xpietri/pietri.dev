@@ -19,6 +19,9 @@ uniform float tile_m = 0.16;
 uniform float metallic : hint_range(0.0, 1.0) = 0.93;
 uniform float roughness_min : hint_range(0.05, 1.0) = 0.15;
 uniform float roughness_max : hint_range(0.05, 1.0) = 0.33;
+uniform float anodized_metallic : hint_range(0.0, 1.0) = 0.04;
+uniform float anodized_roughness : hint_range(0.05, 1.0) = 0.90;
+uniform float anodized_specular : hint_range(0.0, 1.0) = 0.10;
 uniform float anisotropy_amount : hint_range(0.0, 1.0) = 0.72;
 uniform float normal_strength : hint_range(0.0, 2.0) = 0.18;
 uniform float ao_strength : hint_range(0.0, 1.0) = 0.50;
@@ -57,13 +60,13 @@ void fragment() {
 
 	vec3 zone_col = mix(metal_color, anodized_color, w_anod);
 	zone_col = mix(zone_col, dark_color, w_dark);
-	float zone_met = mix(metallic, 0.04, w_anod);
+	float zone_met = mix(metallic, anodized_metallic, w_anod);
 	zone_met = mix(zone_met, 0.10, w_dark);
-	float zone_rough = mix(base_rough, 0.90, w_anod);
+	float zone_rough = mix(base_rough, anodized_roughness, w_anod);
 	zone_rough = mix(zone_rough, 0.88, w_dark);
 
 	float ao = texture(ao_tex, UV).r;
-	vec3 c = zone_col * mix(detail, vec3(1.0), clamp(w_anod * 0.90 + w_dark * 0.75, 0.0, 1.0));
+	vec3 c = zone_col * mix(detail, vec3(1.0), clamp(w_anod * (1.0 - anodized_metallic) * 0.90 + w_dark * 0.75, 0.0, 1.0));
 	c *= mix(1.0, ao, ao_strength);
 
 	// Horizontal brushed-metal tangent in view space for Godot 4 anisotropic highlights.
@@ -76,7 +79,7 @@ void fragment() {
 	vec3 bin_ortho = normalize(cross(NORMAL, tan_ortho));
 
 	vec2 nm = texture(normal_tex, uv_brush).xy * 2.0 - 1.0;
-	float groove_weight = normal_strength * (1.0 - w_anod) * (1.0 - w_dark);
+	float groove_weight = normal_strength * mix(1.0, anodized_metallic, w_anod) * (1.0 - w_dark);
 	NORMAL = normalize(NORMAL + (tan_ortho * nm.x + bin_ortho * nm.y) * groove_weight);
 	TANGENT = normalize(tan_ortho - NORMAL * dot(NORMAL, tan_ortho));
 	BINORMAL = normalize(cross(NORMAL, TANGENT));
@@ -92,7 +95,7 @@ void fragment() {
 	ALBEDO = mix(c, ink_color, k);
 	METALLIC = zone_met * (1.0 - k);
 	ROUGHNESS = mix(zone_rough, 0.96, k);
-	SPECULAR = mix(mix(0.75, 0.10, w_anod), 0.25, w_dark) * (1.0 - k);
-	ANISOTROPY = anisotropy_amount * (1.0 - k) * (1.0 - w_anod) * (1.0 - w_dark);
+	SPECULAR = mix(mix(0.75, anodized_specular, w_anod), 0.25, w_dark) * (1.0 - k);
+	ANISOTROPY = anisotropy_amount * (1.0 - k) * mix(1.0, anodized_metallic, w_anod) * (1.0 - w_dark);
 	ANISOTROPY_FLOW = vec2(1.0, 0.0);
 }

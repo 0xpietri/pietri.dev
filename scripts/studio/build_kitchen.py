@@ -567,7 +567,7 @@ def add_u_strip_rounded(
 
 
 def build_cabinet_body() -> bpy.types.Object:
-    """Floating tall fridge (-X), slimmed counter, glass-cut pecera cradle, and ceiling-integrated upper bay."""
+    """Floating tall fridge (-X), slimmed counter, fold-up desayunador frame, and ceiling-integrated upper bay."""
     parts: list[tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem, float]] = []
 
     def add_box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, zone: float = 0.0, bw: float = BEVEL_WIDTH) -> None:
@@ -593,9 +593,9 @@ def build_cabinet_body() -> bpy.types.Object:
     add_box(-2.980, -2.350, 0.015, 0.595, 0.215, 1.050, zone=0.0)
     # Upper 20-deg slanted carcase (bz in [1.050, 2.000], back slopes along wall + 1.8 cm).
     add_slanted(-2.980, -2.350, 0.018, by_wall(2.000) + 0.018, 0.595, 1.050, 2.000, zone=0.0)
-    # Two deep lower drawers + one tall upper door covering the 20-deg zone.
-    add_front(-2.974, -2.356, 0.198, 0.610, y1=0.635)
-    add_front(-2.974, -2.356, 0.620, 1.038, y1=0.635)
+    # Two deep lower drawers (clean 18 mm gap at 0.606..0.624) + one tall upper door covering the 20-deg zone.
+    add_front(-2.974, -2.356, 0.198, 0.606, y1=0.635)
+    add_front(-2.974, -2.356, 0.624, 1.038, y1=0.635)
     add_front(-2.974, -2.356, 1.072, 1.995, y1=0.638)
 
     # 2. Slimmed main floating counter (bx in [-2.350, +0.400], bz in [0.215, 0.860]).
@@ -630,7 +630,7 @@ def build_cabinet_body() -> bpy.types.Object:
     parts.append((dcav, dcz, 0.0005))
 
     # 3. Slim dark underside stiffening frame + wall-hinge rail beneath the fold-up desayunador.
-    add_box(0.415, 2.365, 0.015, 0.048, 0.955, 0.990, zone=1.0, bw=0.003)
+    add_box(0.412, 2.365, 0.015, 0.048, 0.955, 0.990, zone=1.0, bw=0.003)
     for rx in (0.640, 1.380, 2.120):
         add_box(rx - 0.018, rx + 0.018, 0.048, 0.585, 0.968, 0.990, zone=1.0, bw=0.002)
 
@@ -642,8 +642,8 @@ def build_cabinet_body() -> bpy.types.Object:
     add_slanted(-2.980, 3.000, by_wall(3.050) + 0.012, by_wall(3.200) + 0.012, uf, 3.050, 3.200, zone=1.0)
     add_box(-2.980, 3.000, ul, uf, 3.015, 3.050, zone=1.0)
     add_slanted(-2.935, 3.000, by_wall(3.015) + 0.012, by_wall(3.050) + 0.012, ul, 3.015, 3.050, zone=0.5)
-    # 4b. Bottom floating shelf — exact symmetric mirror of top canopy (bz in [2.430, 2.615], ZERO brackets below!).
-    add_slanted(-2.980, 3.000, by_wall(2.430) + 0.012, by_wall(2.580) + 0.012, uf, 2.430, 2.580, zone=1.0)
+    # 4b. Bottom floating shelf — slimmed 7 cm bottom slab (bz in [2.510, 2.615], ZERO brackets below!).
+    add_slanted(-2.980, 3.000, by_wall(2.510) + 0.012, by_wall(2.580) + 0.012, uf, 2.510, 2.580, zone=1.0)
     add_box(-2.980, 3.000, ul, uf, 2.580, 2.615, zone=1.0)
     add_slanted(-2.935, 3.000, by_wall(2.580) + 0.012, by_wall(2.615) + 0.012, ul, 2.580, 2.615, zone=0.5)
     # 4c. Outer side framing pillar ONLY on -X wall (the +X end opens into Hydroponics L-extension).
@@ -662,13 +662,14 @@ def build_cabinet_body() -> bpy.types.Object:
 
 
 def build_countertop() -> bpy.types.Object:
-    """Main countertop with sink cutout, stretched desayunador wing, and empty upper NFT trough."""
+    """Main countertop with sink cutout, relocated fold-up desayunador bar, and empty upper NFT trough."""
     parts: list[tuple[bmesh.types.BMesh, bmesh.types.BMLayerItem, float]] = []
 
-    # 1. Main countertop (bx in [-2.350, +0.400], by in [0.012, 0.660], bz in [0.860, 0.900])
-    # with sink cutout shifted forward to by in [0.155, 0.575] so faucet clears lowered 1.05 m window.
+    # 1. Main countertop (bx in [-2.350, +0.397], by in [0.012, 0.660], bz in [0.860, 0.900])
+    # with sink cutout shifted forward to by in [0.155, 0.575] so faucet clears lowered 1.05 m window,
+    # leaving a crisp 3 mm fold reveal before the independent desayunador at bx = 0.400.
     main_top, mtz = make_slab_with_hole_bm(
-        (-2.350, -0.610, -0.090, 0.400),
+        (-2.350, -0.610, -0.090, 0.397),
         (0.012, 0.155, 0.575, 0.660),
         0.860,
         0.900,
@@ -680,6 +681,17 @@ def build_countertop() -> bpy.types.Object:
     # Occupies the vacated pecera bay at stepped bar height and counter depth, open underneath for stools & corner drawers.
     bar_top, btz = make_box_bm(0.400, 2.376, 0.015, 0.660, 0.990, 1.050, zone=0.0)
     parts.append((bar_top, btz, BEVEL_WIDTH))
+
+    # 2b. Counter-attached vertical end-riser (bx in [0.352, 0.397], bz in [0.900, 1.050])
+    # flush with the fold-up bar height across a 3 mm reveal and holding a sculpted -X/+Y cove LED pocket.
+    for rbox, rzone, rbw in [
+        ((0.352, 0.397, 0.012, 0.660, 0.900, 0.928), 0.0, 0.0025),
+        ((0.352, 0.397, 0.012, 0.660, 1.018, 1.050), 0.0, 0.0025),
+        ((0.366, 0.397, 0.012, 0.644, 0.928, 1.018), 0.5, 0.0020),
+        ((0.352, 0.366, 0.012, 0.048, 0.928, 1.018), 0.5, 0.0020),
+    ]:
+        rbm, rzl = make_box_bm(*rbox, zone=rzone)
+        parts.append((rbm, rzl, rbw))
 
     # 3. Empty satin hydroponic NFT trough inside the upper bay's lower recessed deck (bz in [2.615, 2.690]).
     # Extends to bx = +2.905 to miter cleanly with Hydroponics' top L-bay trough at wz = 3.561.
@@ -703,17 +715,25 @@ def build_brushed_metal() -> bpy.types.Object:
         bm, zl = make_box_bm(x0, x1, y0, y1, z0, z1, zone=zone)
         parts.append((bm, zl, bw))
 
-    # 1. Brushed-titanium stepped riser bracket + rear pivot rail under fold-up desayunador.
-    add_box(0.400, 0.418, 0.018, 0.140, 0.900, 0.990, zone=0.8)
-    add_box(0.400, 2.374, 0.015, 0.042, 0.946, 0.960, zone=0.8)
+    # 1. Brushed-titanium counter-attached end-riser cove backing & trim + rear pivot rail under fold-up desayunador.
+    add_box(0.404, 2.374, 0.015, 0.042, 0.946, 0.960, zone=0.8)
+    add_box(0.362, 0.366, 0.050, 0.648, 0.929, 1.017, zone=0.8, bw=0.001)
+    add_box(0.362, 0.395, 0.644, 0.648, 0.929, 1.017, zone=0.8, bw=0.001)
+    for rtrim in [
+        (0.355, 0.362, 0.050, 0.654, 1.011, 1.017),
+        (0.355, 0.362, 0.050, 0.654, 0.929, 0.935),
+        (0.355, 0.396, 0.648, 0.656, 1.011, 1.017),
+        (0.355, 0.396, 0.648, 0.656, 0.929, 0.935),
+    ]:
+        add_box(*rtrim, zone=0.8, bw=0.0008)
 
     # 2. Rear wall-anchor brackets under floating main counter & fridge belly.
     for bx in (-2.65, -1.75, -0.35):
         add_box(bx - 0.032, bx + 0.032, 0.015, 0.210, 0.175, 0.215, zone=0.8)
 
-    # 3. Fridge horizontal gola channels & vertical edge handle.
-    add_box(-2.974, -2.356, 0.596, 0.625, 0.610, 0.620, zone=0.0)
-    add_box(-2.974, -2.356, 0.596, 0.628, 1.038, 1.072, zone=0.8)
+    # 3. Fridge horizontal gola channels (recessed behind fixed chill bars) & vertical edge handle.
+    add_box(-2.974, -2.356, 0.596, 0.622, 0.606, 0.624, zone=0.0)
+    add_box(-2.974, -2.356, 0.596, 0.624, 1.038, 1.072, zone=0.8)
     add_box(-2.362, -2.346, 0.618, 0.650, 1.150, 1.650, zone=0.0)
 
     # 4. Countertop gola channels & vertical module dividers.
@@ -825,12 +845,11 @@ def build_glass_appliances() -> bpy.types.Object:
 
 
 def build_glow_cyan() -> bpy.types.Object:
-    """Under-belly float LED, fold-up desayunador underside LED hairline, appliance hairlines, fridge chill bar."""
+    """Under-belly float LED, fold-up desayunador underside LED hairline, and appliance hairlines."""
     bm = bmesh.new()
     strips = [
         (-2.940, 0.380, 0.538, 0.556, 0.178, 0.183),
-        (0.430, 2.345, 0.632, 0.648, 0.985, 0.990),
-        (-2.940, -2.380, 0.620, 0.628, 1.052, 1.058),
+        (0.422, 2.345, 0.632, 0.648, 0.985, 0.990),
         (-0.010, 0.360, 0.620, 0.628, 0.843, 0.848),
         (-1.820, -1.680, 0.634, 0.638, 0.805, 0.812),
     ]
@@ -842,6 +861,35 @@ def build_glow_cyan() -> bpy.types.Object:
     add_flat_ring(bm, -0.350, 0.148, 0.901, 0.020, 0.025, segs=32, thickness=0.0025)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return create_mesh_object("GlowCyan", bm, ensure_col=False)
+
+
+def build_glow_riser() -> bpy.types.Object:
+    """Recessed L-wrapped cyan cove LED strips inside the counter-attached end-riser."""
+    bm = bmesh.new()
+    for box in [
+        (0.356, 0.362, 0.056, 0.651, 0.966, 0.980),
+        (0.356, 0.394, 0.648, 0.654, 0.966, 0.980),
+    ]:
+        sub, _ = make_box_bm(*box)
+        append_bmesh(bm, sub, with_col=False)
+        sub.free()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return create_mesh_object("GlowRiser", bm, ensure_col=False)
+
+
+def build_glow_fridge() -> bpy.types.Object:
+    """Strictly 2 fixed, proud non-overlapping LED chill bars in the tall fridge gola channels."""
+    bm = bmesh.new()
+    strips = [
+        (-2.940, -2.380, 0.630, 0.638, 1.050, 1.060),
+        (-2.940, -2.380, 0.628, 0.636, 0.610, 0.620),
+    ]
+    for box in strips:
+        sub, _ = make_box_bm(*box)
+        append_bmesh(bm, sub, with_col=False)
+        sub.free()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return create_mesh_object("GlowFridge", bm, ensure_col=False)
 
 
 def build_glow_pink() -> bpy.types.Object:
@@ -985,6 +1033,8 @@ def main() -> None:
     metal = build_brushed_metal()
     glass = build_glass_appliances()
     cyan = build_glow_cyan()
+    riser_glow = build_glow_riser()
+    fridge_glow = build_glow_fridge()
     pink = build_glow_pink()
 
     upper_light = build_upper_grow_light()
@@ -993,7 +1043,7 @@ def main() -> None:
     smart_uv_and_remap(top, 0.505, 0.995, 0.005, 0.495)
     smart_uv_and_remap(metal, 0.505, 0.995, 0.505, 0.995)
 
-    non_ao = [cyan, pink, upper_light]
+    non_ao = [glass, cyan, riser_glow, fridge_glow, pink, upper_light]
     for obj in non_ao:
         obj.hide_render = True
     bake_shared_ao([body, top, metal])
@@ -1001,7 +1051,7 @@ def main() -> None:
         obj.hide_render = False
 
     convert_ao_to_webp()
-    all_objs = [body, top, metal, glass, cyan, pink, upper_light]
+    all_objs = [body, top, metal, glass, cyan, riser_glow, fridge_glow, pink, upper_light]
     verify_and_log(all_objs, {"CabinetBody", "Countertop", "BrushedMetal"})
 
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_PATH))

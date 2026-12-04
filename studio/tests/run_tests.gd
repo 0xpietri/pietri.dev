@@ -271,8 +271,8 @@ func _wall_bars_sit_under_the_windows(room: Room, rig: LightRig) -> void:
 			_check(absf(absf(bar.global_position.z) - wall_z) < 0.05, "front bar on the bay's low wall")
 			_check(out.dot(Vector3(0, 0, 1)) > 0.9, "front bar lights the room")
 		else:
-			_check(y >= 2.35 and y <= 2.43,
-				"back bar sits cleanly underneath floating upper shelf (y=%.3f m)" % y)
+			_check(y >= 2.43 and y <= 2.51,
+				"back bar sits cleanly underneath slimmed floating upper shelf (y=%.3f m)" % y)
 			_check(out.dot(Vector3.DOWN) > 0.95, "back bar shines downward under upper shelf")
 
 
@@ -706,11 +706,11 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 
 	var required := [
 		"CabinetBody", "Countertop", "BrushedMetal",
-		"GlassAppliances", "GlowCyan", "GlowPink", "UpperGrowLight",
+		"GlassAppliances", "GlowCyan", "GlowRiser", "GlowFridge", "GlowPink", "UpperGrowLight",
 	]
 	for req in required:
 		_check(by_name.has(req), "kitchen has mesh %s" % req)
-	for forbidden in ["TechMetal", "TankGlass", "TankWater", "Aquascape", "TankLight"]:
+	for forbidden in ["TechMetal", "TankGlass", "TankWater", "Aquascape", "TankLight", "UpperTrough"]:
 		_check(not by_name.has(forbidden), "kitchen %s was removed/relocated" % forbidden)
 	_check(kitchen.get_node_or_null("FishSchool") == null and kitchen.get_node_or_null("TankPlants") == null,
 		"kitchen FishSchool and TankPlants were relocated to Hydroponics")
@@ -755,13 +755,13 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 	var top_box := _mesh_world_aabb(by_name["Countertop"])
 	var metal_box := _mesh_world_aabb(by_name["BrushedMetal"])
 	var combined := body_box.merge(top_box).merge(metal_box)
-	for req in ["GlassAppliances", "GlowCyan", "GlowPink", "UpperGrowLight"]:
+	for req in ["GlassAppliances", "GlowCyan", "GlowRiser", "GlowFridge", "GlowPink", "UpperGrowLight"]:
 		combined = combined.merge(_mesh_world_aabb(by_name[req]))
 
 	_check(combined.position.y >= 0.16,
 		"entire kitchen floats with >= 16 cm open air below (min_y=%.3f m)" % combined.position.y)
 
-	# Check tall fridge (~2.00 m on -X), open +X corner above pecera, and ceiling-integrated upper bay.
+	# Check tall fridge (~2.00 m on -X), open +X/-X mid bays, and restored ceiling-integrated upper bay.
 	var fridge_max_y := 0.0
 	var left_mid_gap_clear := true
 	var right_mid_gap_clear := true
@@ -776,15 +776,15 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 			var wp := xf * p
 			if wp.x <= -2.35 and wp.y < 2.20:
 				fridge_max_y = maxf(fridge_max_y, wp.y)
-			if wp.y >= 2.02 and wp.y <= 2.42:
+			if wp.y >= 2.02 and wp.y <= 2.50:
 				if mname == "BrushedMetal" or wp.x < -2.35 or wp.x > 2.35:
 					if wp.x < -2.35:
 						right_mid_gap_clear = false
 					if wp.x > 2.35:
 						left_mid_gap_clear = false
-			if wp.y >= 2.02 and wp.y <= 2.42 and mname == "BrushedMetal" and absf(wp.x) < 2.35:
+			if wp.y >= 2.02 and wp.y <= 2.50 and mname == "BrushedMetal" and absf(wp.x) < 2.35:
 				left_mid_gap_clear = false
-			if wp.y >= 2.40:
+			if wp.y >= 2.48:
 				upper_shelf_min_y = minf(upper_shelf_min_y, wp.y)
 				upper_bay_max_y = maxf(upper_bay_max_y, wp.y)
 				upper_bay_min_z = minf(upper_bay_min_z, wp.z)
@@ -792,8 +792,8 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 		"tall fridge reaches ~2.00 m (%.3f m)" % fridge_max_y)
 	_check(right_mid_gap_clear and left_mid_gap_clear,
 		"upper side bays stay open and upper shelf floats with zero visible brackets")
-	_check(upper_shelf_min_y >= 2.42 and upper_shelf_min_y <= 2.45,
-		"upper floating shelf sits cleanly at ~2.43 m (min_y=%.3f m)" % upper_shelf_min_y)
+	_check(upper_shelf_min_y >= 2.50 and upper_shelf_min_y <= 2.53,
+		"slimmed upper floating shelf sits cleanly at ~2.51 m (min_y=%.3f m)" % upper_shelf_min_y)
 	_check(upper_bay_max_y >= 3.19,
 		"upper hydroponic bay integrates flush into ceiling (max_y=%.3f m)" % upper_bay_max_y)
 	_check(upper_bay_min_z >= 3.505,
@@ -801,8 +801,9 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 	_check(absf(body_box.position.x - (-2.98)) < 0.02 and absf(body_box.end.x - 3.00) < 0.02,
 		"upper bay spans to +3.00 wall for L-junction [%.2f, %.2f]" % [body_box.position.x, body_box.end.x])
 	var upper_grow_box := _mesh_world_aabb(by_name["UpperGrowLight"])
-	_check(absf(upper_grow_box.end.x - 2.788) < 0.015,
-		"Kitchen UpperGrowLight miters cleanly at x=2.788 (%.3f m)" % upper_grow_box.end.x)
+	_check(upper_grow_box.position.y >= 2.98 and absf(upper_grow_box.end.x - 2.788) < 0.015,
+		"Kitchen UpperGrowLight sits inside ceiling soffit at y~2.99 and miters at x=2.788 (%.3f, %.3f)" % [
+			upper_grow_box.position.y, upper_grow_box.end.x])
 
 	var hw := room.size.x * 0.5
 	var bb := room.bay(&"back")
@@ -820,7 +821,7 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 	var top_verts: PackedVector3Array = (by_name["Countertop"] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for p in top_verts:
 		var wp := top_xf * p
-		if wp.y < 1.50 and wp.x >= 0.405:
+		if wp.y < 1.50 and wp.x >= 0.400:
 			bar_max_y = maxf(bar_max_y, wp.y)
 			bar_min_y = minf(bar_min_y, wp.y)
 			bar_min_z = minf(bar_min_z, wp.z)
@@ -829,6 +830,14 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 		"relocated desayunador keeps stepped height y=[%.3f, %.3f]" % [bar_min_y, bar_max_y])
 	_check(bar_min_z >= 3.70 and absf(bar_max_x - 2.376) < 0.02,
 		"relocated desayunador keeps counter depth along back wall (min_z=%.3f, max_x=%.3f)" % [bar_min_z, bar_max_x])
+
+	var has_riser_step := false
+	for p in top_verts:
+		var wp := top_xf * p
+		if wp.x >= 0.350 and wp.x <= 0.399 and wp.y >= 0.900 and wp.y <= 1.052:
+			has_riser_step = true
+			break
+	_check(has_riser_step, "counter-attached end-riser sits cleanly on main counter x=[0.352, 0.397] clear of fold-up bar")
 
 	var open_under_bar := true
 	for mname in ["CabinetBody", "BrushedMetal"]:
@@ -859,12 +868,33 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 
 	var pink_box := _mesh_world_aabb(by_name["GlowPink"])
 	var cyan_box := _mesh_world_aabb(by_name["GlowCyan"])
+	var riser_glow_mi := by_name["GlowRiser"] as MeshInstance3D
+	var riser_glow_box := _mesh_world_aabb(riser_glow_mi)
+	var riser_glow_mat := riser_glow_mi.material_override as StandardMaterial3D
+	var fridge_glow_mi := by_name["GlowFridge"] as MeshInstance3D
+	var fridge_glow_box := _mesh_world_aabb(fridge_glow_mi)
+	var fridge_glow_mat := fridge_glow_mi.material_override as StandardMaterial3D
 	_check(pink_box.position.x > -2.35 + 0.30,
 		"domino cooktop sits cleanly inward from tall fridge (min_x=%.3f)" % pink_box.position.x)
 	_check(pink_box.size.z > pink_box.size.x * 1.4,
 		"2-burner domino cooktop runs inline front-to-back (%.3f x %.3f m)" % [pink_box.size.x, pink_box.size.z])
-	_check(cyan_box.end.y <= 1.16,
-		"cyan LEDs stay within lower/fridge zones (cyan max_y=%.3f)" % cyan_box.end.y)
+	_check(cyan_box.end.y <= 1.02,
+		"counter cyan LEDs stay within counter/bar zones (cyan max_y=%.3f)" % cyan_box.end.y)
+	_check(riser_glow_box.position.x >= 0.352 and riser_glow_box.end.x <= 0.398 and riser_glow_box.position.y >= 0.96 and riser_glow_box.end.y <= 0.99,
+		"GlowRiser LED sits inside counter-attached end-riser cove (x=[%.3f, %.3f], y=[%.3f, %.3f])" % [
+			riser_glow_box.position.x, riser_glow_box.end.x, riser_glow_box.position.y, riser_glow_box.end.y])
+	_check(riser_glow_mat != null and riser_glow_mat.emission_enabled and riser_glow_mat.emission_energy_multiplier <= 1.1 and is_zero_approx(riser_glow_mat.metallic_specular),
+		"GlowRiser uses soft non-blooming cyan material (emission=%.2f)" % [riser_glow_mat.emission_energy_multiplier if riser_glow_mat != null else -1.0])
+	_check(fridge_glow_mat != null and fridge_glow_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+		and not fridge_glow_mat.emission_enabled and is_zero_approx(fridge_glow_mat.metallic_specular),
+		"GlowFridge uses steady unshaded non-blooming material so it never flickers")
+	var fridge_arr := fridge_glow_mi.mesh.surface_get_arrays(0)
+	var fridge_tris: int = (fridge_arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	_check(fridge_tris == 24,
+		"GlowFridge has strictly 2 solid fixed chill bars (24 triangles, got %d)" % fridge_tris)
+	_check(fridge_glow_box.position.x >= -2.98 and fridge_glow_box.end.x <= -2.34 and fridge_glow_box.end.y <= 1.10,
+		"GlowFridge 2 chill bars stay inside tall fridge gola zones (x=[%.2f, %.2f], max_y=%.2f)" % [
+			fridge_glow_box.position.x, fridge_glow_box.end.x, fridge_glow_box.end.y])
 
 	# UpperPlants hidden by default; lights clean & zero-specular.
 	var upper_plants := kitchen.get_node_or_null("UpperPlants") as Node3D
@@ -873,6 +903,8 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 	var upper_lights := []
 	var tank_lights := []
 	var under_lights := []
+	var fridge_light: OmniLight3D = kitchen.get_node_or_null("FridgeLight") as OmniLight3D
+	var riser_light: OmniLight3D = kitchen.get_node_or_null("RiserGlow") as OmniLight3D
 	for c in kitchen.get_children():
 		if c is OmniLight3D:
 			var ol := c as OmniLight3D
@@ -882,6 +914,10 @@ func _kitchen_floats_under_back_window(room: Room, studio: Node) -> void:
 				tank_lights.append(ol)
 			elif ol.name.begins_with("UnderGlow") or ol.name == "BarGlow":
 				under_lights.append(ol)
+	_check(fridge_light != null and fridge_light.light_energy > 0.0 and fridge_light.light_energy <= 0.12 and is_zero_approx(fridge_light.light_specular),
+		"FridgeLight provides discreet zero-specular accent wash")
+	_check(riser_light != null and riser_light.light_energy > 0.0 and riser_light.light_energy <= 0.15 and is_zero_approx(riser_light.light_specular),
+		"RiserGlow provides gentle zero-specular cyan accent at the cascade riser")
 	_check(upper_lights.size() >= 12 and upper_lights.all(func(l): return is_zero_approx(l.light_specular)),
 		"upper bay uses >= 12 zero-specular wash lights for smooth illumination (%d)" % upper_lights.size())
 	_check(tank_lights.is_empty() and under_lights.size() == 4,
@@ -989,13 +1025,15 @@ func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
 		by_name[node.name] = node as MeshInstance3D
 
 	var required := [
-		"CabinetBody", "TechMetal", "BackPanel", "Troughs", "BrushedMetal",
-		"GrowLights", "GlowCyan", "HoloBeams",
+		"CabinetBody", "TechMetal", "Troughs", "HydroPipe", "BrushedMetal",
+		"GrowLights", "GlowCyan",
 		"HoloPanel0", "HoloPanel1", "HoloPanel2", "HoloPanel3",
 		"Aquascape", "TankGlass", "TankWater", "TankLight",
 	]
 	for req in required:
 		_check(by_name.has(req), "hydroponics has mesh %s" % req)
+	for forbidden in ["BackPanel", "HoloBeams"]:
+		_check(not by_name.has(forbidden), "hydroponics %s was removed" % forbidden)
 	for req in required:
 		if not by_name.has(req):
 			return
@@ -1008,7 +1046,7 @@ func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
 		and water_mat.shader.code.contains("unshaded"),
 		"hydroponics TankWater uses unshaded aquarium_water shader")
 
-	for name in ["CabinetBody", "BackPanel", "Troughs"]:
+	for name in ["CabinetBody", "Troughs"]:
 		var mat := (by_name[name] as MeshInstance3D).material_override as ShaderMaterial
 		_check(mat != null and mat.shader.resource_path.ends_with("inked_furniture.gdshader"),
 			"%s uses inked_furniture shader" % name)
@@ -1032,6 +1070,27 @@ func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
 			_check(ao != null and ao.resource_path.ends_with("hydroponics_ao.webp"),
 				"hydroponics %s uses hydroponics_ao.webp" % mname)
 
+	var pipe_mi := by_name["HydroPipe"] as MeshInstance3D
+	var pipe_mat := pipe_mi.material_override as ShaderMaterial
+	_check(pipe_mat != null and pipe_mat.shader.resource_path.ends_with("brushed_metal.gdshader"),
+		"HydroPipe uses brushed_metal shader")
+	if pipe_mat != null:
+		var p_alb := pipe_mat.get_shader_parameter(&"albedo_tex") as Texture2D
+		var p_rgh := pipe_mat.get_shader_parameter(&"roughness_tex") as Texture2D
+		var p_nrm := pipe_mat.get_shader_parameter(&"normal_tex") as Texture2D
+		var p_ao := pipe_mat.get_shader_parameter(&"ao_tex") as Texture2D
+		_check(p_alb != null and p_alb.resource_path.ends_with("pipe_metal_albedo.webp"),
+			"HydroPipe wears FLUX pipe_metal_albedo.webp")
+		_check(p_rgh != null and p_rgh.resource_path.ends_with("pipe_metal_roughness.webp"),
+			"HydroPipe uses pipe_metal_roughness.webp")
+		_check(p_nrm != null and p_nrm.resource_path.ends_with("pipe_metal_normal.webp"),
+			"HydroPipe uses pipe_metal_normal.webp")
+		_check(p_ao != null and p_ao.resource_path.ends_with("hydroponics_ao.webp"),
+			"HydroPipe uses hydroponics_ao.webp")
+		_check(float(pipe_mat.get_shader_parameter(&"metallic")) >= 0.85
+			and float(pipe_mat.get_shader_parameter(&"anodized_metallic")) >= 0.70,
+			"HydroPipe has shiny metallic aluminum finish")
+
 	for hname in ["HoloPanel0", "HoloPanel1", "HoloPanel2", "HoloPanel3"]:
 		var hmat := (by_name[hname] as MeshInstance3D).material_override as ShaderMaterial
 		_check(hmat != null and hmat.shader.resource_path.ends_with("hologram_screen.gdshader"),
@@ -1041,9 +1100,17 @@ func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
 			_check(stex != null and stex.resource_path.contains("/hydroponics/holo_") and stex.resource_path.ends_with(".webp"),
 				"%s wears hydroponic telemetry WebP" % hname)
 
-	var bmat := (by_name["HoloBeams"] as MeshInstance3D).material_override as ShaderMaterial
-	_check(bmat != null and bmat.shader.resource_path.ends_with("hologram_beam.gdshader"),
-		"HoloBeams uses hologram_beam shader")
+	# Verify zero cyan LED strips exist on the sloped holographic console.
+	var cyan_mi := by_name["GlowCyan"] as MeshInstance3D
+	var cyan_xf := cyan_mi.global_transform
+	var cyan_verts: PackedVector3Array = cyan_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var has_console_led := false
+	for p in cyan_verts:
+		var wp := cyan_xf * p
+		if wp.y >= 1.05 and wp.y <= 1.39 and wp.z < 3.72:
+			has_console_led = true
+			break
+	_check(not has_console_led, "holo console has zero bottom LED strips under holograms")
 
 	# Verify shelf plants are hidden by default (furniture-only).
 	var shelf_plants := hydro.get_node_or_null("ShelfPlants") as Node3D
@@ -1058,20 +1125,33 @@ func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
 	var body_box := _mesh_world_aabb(by_name["CabinetBody"])
 	var tech_box := _mesh_world_aabb(by_name["TechMetal"])
 	var trough_box := _mesh_world_aabb(by_name["Troughs"])
+	var pipe_box := _mesh_world_aabb(pipe_mi)
 	var glass_box := _mesh_world_aabb(by_name["TankGlass"])
 
 	_check(combined.position.y >= 0.16,
 		"integrated hydroponics floats with >= 16 cm open air below (min_y=%.3f)" % combined.position.y)
 	_check(body_box.end.y >= 3.19,
-		"top L-bay shelf reaches ceiling flush at 3.20 m (max_y=%.3f m)" % body_box.end.y)
+		"ceiling-integrated upper bay reaches ceiling flush at 3.20 m (max_y=%.3f m)" % body_box.end.y)
 	_check(absf(combined.end.x - hw) < 0.015,
 		"hydroponics sits flush against +X wall (max_x=%.3f vs %.3f)" % [combined.end.x, hw])
-	_check(absf(combined.position.z - 1.884) < 0.02,
-		"hydroponics front line aligns with mesa voladora at z=1.884 (min_z=%.3f)" % combined.position.z)
-	_check(absf(body_box.end.z - 3.723) < 0.02,
-		"pecera cradle meets corner technical block at z=3.723 (max_z=%.3f)" % body_box.end.z)
-	_check(glass_box.position.z >= 1.88 and glass_box.end.z <= 3.71 and glass_box.position.y >= 0.34 and absf(glass_box.end.y - 1.05) < 0.02,
-		"relocated pecera fits cleanly under diagonal holo console (z=[%.3f, %.3f], y=[%.3f, %.3f])" % [
+	_check(absf(combined.position.z - 1.616) < 0.02,
+		"prolonged pecera, console & ceiling upper bay align at z=1.616 (min_z=%.3f)" % combined.position.z)
+	var body_xf := (by_name["CabinetBody"] as MeshInstance3D).global_transform
+	var body_verts: PackedVector3Array = (by_name["CabinetBody"] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var cradle_max_z := -INF
+	var upper_back_max_z := -INF
+	for p in body_verts:
+		var wp := body_xf * p
+		if wp.y < 1.10:
+			cradle_max_z = maxf(cradle_max_z, wp.z)
+		if wp.y >= 2.61 and wp.y <= 3.02 and wp.x >= 2.97:
+			upper_back_max_z = maxf(upper_back_max_z, wp.z)
+	_check(absf(cradle_max_z - 3.723) < 0.02,
+		"pecera cradle meets corner technical block at z=3.723 (max_z=%.3f)" % cradle_max_z)
+	_check(upper_back_max_z >= 3.78,
+		"upper bay L-corner backing seals cleanly to Kitchen slanted back wall (max_z=%.3f)" % upper_back_max_z)
+	_check(glass_box.position.z >= 1.62 and glass_box.end.z <= 3.71 and glass_box.position.y >= 0.34 and absf(glass_box.end.y - 1.05) < 0.02,
+		"prolonged pecera fits cleanly under diagonal holo console (z=[%.3f, %.3f], y=[%.3f, %.3f])" % [
 			glass_box.position.z, glass_box.end.z, glass_box.position.y, glass_box.end.y])
 	_check(tech_box.end.z >= 4.30 and tech_box.position.x >= 2.35 and absf(tech_box.end.y - 1.39) < 0.02,
 		"reduced matte dark metal module fills back-right corner up to Shelf 0 (z=[%.3f, %.3f], y_max=%.3f)" % [
@@ -1080,13 +1160,82 @@ func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
 		"L-shaped shelves reach back wall (max_z=%.3f) and stop clean of window frame (min_x=%.3f)" % [
 			trough_box.end.z, trough_box.position.x])
 
-	# Verify 4 holographic panels are centered symmetrically over the diagonal console / pecera span [1.884, 3.723].
+	# Verify twin depth-aligned HydroPipe conduits connect console top (y=1.39) to slimmed ceiling upper bay underside (y=2.51),
+	# have ZERO wall brackets touching the +X ship wall (max_x < 2.97), and BOTH branch into all 3 lifted lengthened shelves.
+	_check(pipe_box.position.y <= 1.395 and absf(pipe_box.end.y - 2.511) < 0.015,
+		"twin HydroPipe spans from console top to slimmed upper bay underside (y=[%.3f, %.3f])" % [
+			pipe_box.position.y, pipe_box.end.y])
+	_check(pipe_box.end.x < 2.97,
+		"twin HydroPipe has zero wall brackets touching +X ship wall (max_x=%.3f < 2.97)" % pipe_box.end.x)
+	_check(pipe_box.position.z <= 1.67 and pipe_box.end.z >= 1.825,
+		"twin HydroPipe sits in front corridor and meets lengthened middle shelves (z=[%.3f, %.3f])" % [
+			pipe_box.position.z, pipe_box.end.z])
+
+	var t_xf := (by_name["Troughs"] as MeshInstance3D).global_transform
+	var t_verts: PackedVector3Array = (by_name["Troughs"] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var upper_trough_min_z := INF
+	var mid_troughs_min_z := INF
+	var mid_troughs_min_y := INF
+	for p in t_verts:
+		var wp := t_xf * p
+		if wp.y >= 2.55:
+			upper_trough_min_z = minf(upper_trough_min_z, wp.z)
+		else:
+			mid_troughs_min_z = minf(mid_troughs_min_z, wp.z)
+			mid_troughs_min_y = minf(mid_troughs_min_y, wp.y)
+	_check(upper_trough_min_z <= 1.70 and mid_troughs_min_z <= 1.84 and mid_troughs_min_z >= 1.82,
+		"ceiling bay trough extends to z=%.3f while lengthened middle shelves reach z=%.3f" % [
+			upper_trough_min_z, mid_troughs_min_z])
+	_check(mid_troughs_min_y >= 1.47,
+		"lifted Shelf 0 clears console top cleanly (min_y=%.3f >= 1.47 vs 1.39)" % mid_troughs_min_y)
+
+	var pipe_xf := pipe_mi.global_transform
+	var pipe_verts: PackedVector3Array = pipe_mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var has_pipe_a := false
+	var has_pipe_b := false
+	for p in pipe_verts:
+		var wp := pipe_xf * p
+		if wp.y >= 1.75 and wp.y <= 1.79 and absf(wp.z - 1.711) < 0.035:
+			if absf(wp.x - 2.910) < 0.035:
+				has_pipe_a = true
+			if absf(wp.x - 2.790) < 0.035:
+				has_pipe_b = true
+	_check(has_pipe_a and has_pipe_b,
+		"HydroPipe contains two distinct parallel depth-aligned conduits (A=%s, B=%s)" % [has_pipe_a, has_pipe_b])
+	for sy in [1.521, 1.866, 2.211]:
+		var max_z_a := -INF
+		var max_z_b := -INF
+		for p in pipe_verts:
+			var wp := pipe_xf * p
+			if absf(wp.y - sy) < 0.035:
+				if absf(wp.x - 2.910) < 0.045:
+					max_z_a = maxf(max_z_a, wp.z)
+				if absf(wp.x - 2.790) < 0.045:
+					max_z_b = maxf(max_z_b, wp.z)
+		_check(max_z_a >= 1.825 and max_z_b >= 1.825,
+			"both pipes connect individually to lifted shelf at y=%.3f (max_z_a=%.3f, max_z_b=%.3f)" % [
+				sy, max_z_a, max_z_b])
+
+	# Verify 4 stretched holographic panels start close to left edge (~1.681) and end right at counter cut (~3.711 <= 3.723),
+	# vertically centered on the sloped console face, leaving corner zone [3.74, 3.92] with physical control buttons.
 	var h0 := _mesh_world_aabb(by_name["HoloPanel0"])
 	var h3 := _mesh_world_aabb(by_name["HoloPanel3"])
-	var left_margin := h0.position.z - 1.884
-	var right_margin := 3.723 - h3.end.z
-	_check(absf(left_margin - right_margin) < 0.015,
-		"hologram panels centered symmetrically over pecera console (L=%.3f vs R=%.3f)" % [left_margin, right_margin])
+	_check(h0.position.z <= 1.70 and h3.end.z >= 3.70 and h3.end.z <= 3.723,
+		"holograms shifted left and stretched cleanly to counter cut (z=[%.3f, %.3f])" % [h0.position.z, h3.end.z])
+	var slope_mid_y := (1.050 + 1.390) * 0.5
+	var holo_mid_y := (h0.position.y + h0.end.y) * 0.5
+	_check(absf(holo_mid_y - slope_mid_y) < 0.02,
+		"holograms centered vertically on sloped console (holo_mid=%.3f vs slope_mid=%.3f)" % [holo_mid_y, slope_mid_y])
+
+	var m_xf := (by_name["BrushedMetal"] as MeshInstance3D).global_transform
+	var m_verts: PackedVector3Array = (by_name["BrushedMetal"] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var button_verts := 0
+	for p in m_verts:
+		var wp := m_xf * p
+		if wp.z >= 3.74 and wp.z <= 3.92 and wp.y >= 1.07 and wp.y <= 1.37 and wp.x <= 2.75:
+			button_verts += 1
+	_check(button_verts >= 60,
+		"sloped corner beside breakfast bar has physical control knobs & buttons (%d verts)" % button_verts)
 
 	# Verify submerged TankPlants inside moved +X pecera & animated FishSchool swimming cleanly across 12 s.
 	var tank_plants := hydro.get_node_or_null("TankPlants") as Node3D
@@ -1133,7 +1282,7 @@ func _hydroponics_stands_opposite_desayunador(room: Room, studio: Node) -> void:
 	var bb := room.bay(&"back")
 	var back_wall_z: float = room.size.z * 0.5 + bb.out
 	var min_hydro_clear := INF
-	for mname in ["CabinetBody", "TechMetal", "BackPanel", "Troughs", "BrushedMetal", "GrowLights", "TankGlass"]:
+	for mname in ["CabinetBody", "TechMetal", "Troughs", "HydroPipe", "BrushedMetal", "GrowLights", "TankGlass"]:
 		var mi := by_name[mname] as MeshInstance3D
 		var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		var xf := mi.global_transform

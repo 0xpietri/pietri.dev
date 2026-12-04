@@ -16,12 +16,14 @@ const CARD_SHADER := preload("res://look/foliage_card.gdshader")
 const WATER_SHADER := preload("res://look/aquarium_water.gdshader")
 const FISH_SHADER := preload("res://look/fish.gdshader")
 const HOLO_SHADER := preload("res://look/hologram_screen.gdshader")
-const BEAM_SHADER := preload("res://look/hologram_beam.gdshader")
 
 const PAINT_TEX := preload("res://assets/desk/desk_paint.webp")
 const METAL_ALBEDO_TEX := preload("res://assets/monitors/console_metal_albedo.webp")
 const METAL_ROUGH_TEX := preload("res://assets/monitors/console_metal_roughness.webp")
 const METAL_NORMAL_TEX := preload("res://assets/monitors/console_metal_normal.webp")
+const PIPE_ALBEDO_TEX := preload("res://assets/hydroponics/pipe_metal_albedo.webp")
+const PIPE_ROUGH_TEX := preload("res://assets/hydroponics/pipe_metal_roughness.webp")
+const PIPE_NORMAL_TEX := preload("res://assets/hydroponics/pipe_metal_normal.webp")
 const AO_TEX := preload("res://assets/hydroponics/hydroponics_ao.webp")
 
 const HOLO_TEXTURES := {
@@ -39,6 +41,7 @@ const TANK_PLANT_DEFS := [
 		"nor": preload("res://assets/hydroponics/plants/fern_nor.webp"),
 		"tint": Color(0.82, 1.16, 0.86),
 		"spots": [
+			Vector3(-0.92, 0.382, 0.16), Vector3(-0.78, 0.382, 0.22),
 			Vector3(-0.62, 0.382, 0.16), Vector3(-0.42, 0.382, 0.22), Vector3(-0.20, 0.384, 0.15),
 			Vector3(0.02, 0.382, 0.21), Vector3(0.24, 0.384, 0.16), Vector3(0.46, 0.382, 0.20),
 			Vector3(0.68, 0.384, 0.17), Vector3(0.86, 0.382, 0.22),
@@ -53,6 +56,7 @@ const TANK_PLANT_DEFS := [
 		"nor": preload("res://assets/hydroponics/plants/airy_shrub_nor.webp"),
 		"tint": Color(0.86, 1.20, 0.84),
 		"spots": [
+			Vector3(-0.96, 0.384, 0.14), Vector3(-0.82, 0.386, 0.12),
 			Vector3(-0.68, 0.384, 0.14), Vector3(-0.52, 0.386, 0.12), Vector3(-0.32, 0.384, 0.14),
 			Vector3(-0.10, 0.386, 0.13), Vector3(0.12, 0.386, 0.14), Vector3(0.36, 0.384, 0.13),
 			Vector3(0.56, 0.386, 0.15), Vector3(0.76, 0.386, 0.13), Vector3(0.90, 0.384, 0.15),
@@ -63,21 +67,21 @@ const TANK_PLANT_DEFS := [
 	},
 ]
 
-# Fish school inside the moved +X pecera (lx in [-0.73, +0.94], ly in [0.42, 0.94], lz in [0.09, 0.54]):
+# Fish school inside the prolonged +X pecera (lx in [-0.96, +0.94], ly in [0.42, 0.94], lz in [0.09, 0.54]):
 # [is_koi, scale, center, radii, freqs, phase, tint]
 const FISH_SPECS := [
-	[true, 1.34, Vector3(-0.34, 0.72, 0.32), Vector3(0.28, 0.08, 0.10), Vector3(0.39, 0.62, 0.54), 0.3, Vector3(1.06, 0.94, 0.88)],
+	[true, 1.34, Vector3(-0.48, 0.72, 0.32), Vector3(0.36, 0.08, 0.10), Vector3(0.39, 0.62, 0.54), 0.3, Vector3(1.06, 0.94, 0.88)],
 	[true, 1.24, Vector3(0.18, 0.68, 0.34), Vector3(0.32, 0.08, 0.10), Vector3(0.33, 0.54, 0.61), 2.1, Vector3(1.02, 1.00, 0.90)],
 	[true, 1.20, Vector3(0.52, 0.76, 0.30), Vector3(0.26, 0.07, 0.09), Vector3(-0.36, 0.49, 0.52), 4.0, Vector3(1.10, 0.86, 0.78)],
-	[true, 1.15, Vector3(-0.08, 0.62, 0.36), Vector3(0.36, 0.07, 0.09), Vector3(0.28, -0.58, 0.47), 1.3, Vector3(1.00, 0.98, 0.92)],
+	[true, 1.15, Vector3(-0.18, 0.62, 0.36), Vector3(0.46, 0.07, 0.09), Vector3(0.28, -0.58, 0.47), 1.3, Vector3(1.00, 0.98, 0.92)],
 	[true, 1.12, Vector3(0.42, 0.79, 0.33), Vector3(0.30, 0.07, 0.09), Vector3(-0.31, 0.52, -0.49), 5.2, Vector3(1.08, 0.90, 0.84)],
-	[false, 1.02, Vector3(-0.46, 0.78, 0.33), Vector3(0.16, 0.07, 0.09), Vector3(0.56, 0.82, 0.71), 0.7, Vector3(1.04, 0.98, 0.90)],
+	[false, 1.02, Vector3(-0.72, 0.78, 0.33), Vector3(0.20, 0.07, 0.09), Vector3(0.56, 0.82, 0.71), 0.7, Vector3(1.04, 0.98, 0.90)],
 	[false, 0.94, Vector3(-0.14, 0.66, 0.29), Vector3(0.24, 0.07, 0.09), Vector3(-0.52, 0.76, 0.67), 3.1, Vector3(1.08, 0.90, 0.82)],
 	[false, 0.98, Vector3(0.16, 0.77, 0.35), Vector3(0.28, 0.08, 0.10), Vector3(0.48, -0.71, 0.68), 5.0, Vector3(1.02, 1.02, 0.86)],
 	[false, 0.90, Vector3(0.48, 0.65, 0.31), Vector3(0.26, 0.07, 0.09), Vector3(-0.54, 0.84, 0.69), 1.8, Vector3(1.06, 0.93, 0.86)],
 	[false, 0.95, Vector3(0.68, 0.73, 0.34), Vector3(0.16, 0.07, 0.09), Vector3(0.51, 0.68, -0.62), 2.7, Vector3(1.00, 1.00, 0.90)],
 	[false, 0.91, Vector3(0.04, 0.58, 0.32), Vector3(0.34, 0.06, 0.09), Vector3(0.44, -0.64, 0.58), 3.9, Vector3(1.07, 0.95, 0.88)],
-	[false, 0.88, Vector3(-0.24, 0.83, 0.35), Vector3(0.28, 0.06, 0.08), Vector3(-0.47, 0.73, -0.61), 0.9, Vector3(1.03, 0.99, 0.86)],
+	[false, 0.88, Vector3(-0.52, 0.83, 0.35), Vector3(0.34, 0.06, 0.08), Vector3(-0.47, 0.73, -0.61), 0.9, Vector3(1.03, 0.99, 0.86)],
 ]
 
 const CARD_SPECIES := [
@@ -145,7 +149,7 @@ const CARD_SPECIES := [
 		dark_color = v
 		_apply_materials()
 
-@export_group("Hydroponic Troughs & Back Panel")
+@export_group("Hydroponic Troughs")
 @export var trough_color := Color("#9fa5c2"):
 	set(v):
 		trough_color = v
@@ -158,13 +162,19 @@ const CARD_SPECIES := [
 	set(v):
 		trough_dark_color = v
 		_apply_materials()
-@export var back_color := Color("#262038"):
+
+@export_group("Aluminum Conduit")
+@export var pipe_color := Color("#7e87a4"):
 	set(v):
-		back_color = v
+		pipe_color = v
 		_apply_materials()
-@export var back_recess_color := Color("#1b172b"):
+@export var pipe_collar_color := Color("#34394e"):
 	set(v):
-		back_recess_color = v
+		pipe_collar_color = v
+		_apply_materials()
+@export var pipe_dark_color := Color("#12131e"):
+	set(v):
+		pipe_dark_color = v
 		_apply_materials()
 
 @export_group("Brushed Titanium")
@@ -268,7 +278,7 @@ const CARD_SPECIES := [
 
 var _body_mat: ShaderMaterial
 var _trough_mat: ShaderMaterial
-var _back_mat: ShaderMaterial
+var _pipe_mat: ShaderMaterial
 var _metal_mat: ShaderMaterial
 var _tech_mat: ShaderMaterial
 var _aquascape_mat: StandardMaterial3D
@@ -279,7 +289,6 @@ var _tank_light_mat: StandardMaterial3D
 var _grow_mat: StandardMaterial3D
 var _cyan_mat: StandardMaterial3D
 var _bubble_mat: StandardMaterial3D
-var _beam_mat: ShaderMaterial
 var _holo_mats: Dictionary = {}
 var _card_mats: Dictionary = {}
 var _tank_plant_mats: Dictionary = {}
@@ -340,8 +349,8 @@ func _ensure_lights() -> void:
 			remove_child(c)
 			c.queue_free()
 
-	# Internal zero-specular aquarium fill lights across moved +X pecera.
-	var tank_xs := [-0.56, -0.08, 0.40, 0.84]
+	# Internal zero-specular aquarium fill lights across prolonged +X pecera.
+	var tank_xs := [-0.84, -0.42, 0.00, 0.42, 0.84]
 	for i in tank_xs.size():
 		_upsert_omni(
 			"TankLight_%d" % i,
@@ -355,14 +364,16 @@ func _ensure_lights() -> void:
 		)
 
 	# 3 evenly spaced zero-specular OmniLight3Ds along +X wall + return lights for L-arms.
-	var grow_ys := [1.66, 2.00, 2.35, 2.86]
-	var grow_zs := [0.20, 0.20, 0.20, 0.24]
-	var xs := [-0.46, 0.16, 0.78]
+	var grow_ys := [1.74, 2.08, 2.43, 2.86]
+	var grow_zs := [0.16, 0.16, 0.16, 0.24]
+	var xs := [-0.60, 0.08, 0.78]
+	var top_xs := [-0.65, 0.08, 0.78]
 	for i in grow_ys.size():
-		for k in xs.size():
+		var row_xs := top_xs if i == 3 else xs
+		for k in row_xs.size():
 			_upsert_omni(
 				"ShelfLight%d_%d" % [i, k],
-				Vector3(xs[k], grow_ys[i], grow_zs[i]),
+				Vector3(row_xs[k], grow_ys[i], grow_zs[i]),
 				Color("#ffdef4"),
 				shelf_light_energy,
 				1.05,
@@ -370,7 +381,7 @@ func _ensure_lights() -> void:
 				0.0,
 				1.35,
 			)
-	var ret_xs := [1.32, 1.20, 1.06]
+	var ret_xs := [1.29, 1.17, 1.03]
 	for i in ret_xs.size():
 		_upsert_omni(
 			"ShelfReturnLight_%d" % i,
@@ -383,8 +394,8 @@ func _ensure_lights() -> void:
 			1.35,
 		)
 
-	# Continuous floating cyan underglow spanning pecera and corner drawer block.
-	var under_xs := [-0.55, 0.10, 0.75, 1.36]
+	# Continuous floating cyan underglow spanning prolonged pecera and corner drawer block.
+	var under_xs := [-0.82, -0.15, 0.55, 1.36]
 	for i in under_xs.size():
 		_upsert_omni(
 			"UnderGlow_%d" % i,
@@ -410,7 +421,7 @@ func _ensure_lights() -> void:
 
 	# Soft zero-specular holographic console accent wash (centered over the 4 panels).
 	for i in 2:
-		var hx := -0.30 if i == 0 else 0.52
+		var hx := -0.52 if i == 0 else 0.52
 		_upsert_omni(
 			"HoloGlow_%d" % i,
 			Vector3(hx, 1.24, 0.56),
@@ -486,6 +497,33 @@ func _tech_material() -> ShaderMaterial:
 	return _tech_mat
 
 
+func _pipe_material() -> ShaderMaterial:
+	if _pipe_mat == null:
+		_pipe_mat = ShaderMaterial.new()
+		_pipe_mat.shader = METAL_SHADER
+		_pipe_mat.set_shader_parameter(&"albedo_tex", PIPE_ALBEDO_TEX)
+		_pipe_mat.set_shader_parameter(&"roughness_tex", PIPE_ROUGH_TEX)
+		_pipe_mat.set_shader_parameter(&"normal_tex", PIPE_NORMAL_TEX)
+		_pipe_mat.set_shader_parameter(&"ao_tex", AO_TEX)
+		_pipe_mat.set_shader_parameter(&"albedo_mean", Color(0.74, 0.77, 0.83))
+		_pipe_mat.set_shader_parameter(&"tile_m", 0.14)
+		_pipe_mat.set_shader_parameter(&"bevel_m", 0.0020)
+	_pipe_mat.set_shader_parameter(&"metal_color", pipe_color)
+	_pipe_mat.set_shader_parameter(&"anodized_color", pipe_collar_color)
+	_pipe_mat.set_shader_parameter(&"dark_color", pipe_dark_color)
+	_pipe_mat.set_shader_parameter(&"metallic", 0.90)
+	_pipe_mat.set_shader_parameter(&"roughness_min", 0.14)
+	_pipe_mat.set_shader_parameter(&"roughness_max", 0.30)
+	_pipe_mat.set_shader_parameter(&"anodized_metallic", 0.86)
+	_pipe_mat.set_shader_parameter(&"anodized_roughness", 0.28)
+	_pipe_mat.set_shader_parameter(&"anodized_specular", 0.72)
+	_pipe_mat.set_shader_parameter(&"anisotropy_amount", 0.76)
+	_pipe_mat.set_shader_parameter(&"normal_strength", 0.26)
+	_pipe_mat.set_shader_parameter(&"ink_width", 0.0024)
+	_pipe_mat.set_shader_parameter(&"ao_strength", 0.62)
+	return _pipe_mat
+
+
 func _card_material(tex: Texture2D, tint: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = CARD_SHADER
@@ -524,7 +562,7 @@ func _holo_material(node_name: String, tex: Texture2D) -> ShaderMaterial:
 	m.set_shader_parameter(&"scanline_strength", 0.08)
 	m.set_shader_parameter(&"fresnel_boost", 0.25)
 	m.set_shader_parameter(&"flicker", 0.018)
-	m.set_shader_parameter(&"aspect", 1.109)
+	m.set_shader_parameter(&"aspect", 1.331)
 	return m
 
 
@@ -533,9 +571,9 @@ func _apply_materials() -> void:
 		return
 	_body_mat = _furniture_mat(_body_mat, body_color, recess_color, dark_color, 0.0045, 0.65, 0.78, 0.16)
 	_trough_mat = _furniture_mat(_trough_mat, trough_color, trough_recess_color, trough_dark_color, 0.0038, 0.55, 0.64, 0.08)
-	_back_mat = _furniture_mat(_back_mat, back_color, back_recess_color, dark_color, 0.0035, 0.55, 0.88, 0.14)
 	var mmat := _metal_material()
 	var tmat := _tech_material()
+	var pmat := _pipe_material()
 
 	if _aquascape_mat == null:
 		_aquascape_mat = StandardMaterial3D.new()
@@ -567,13 +605,6 @@ func _apply_materials() -> void:
 	_grow_mat = _glow_material(_grow_mat, Color("#ffe6f7"), grow_bar_glow)
 	_cyan_mat = _glow_material(_cyan_mat, Color("#7ff8ff"), cyan_glow)
 
-	if _beam_mat == null:
-		_beam_mat = ShaderMaterial.new()
-		_beam_mat.shader = BEAM_SHADER
-	_beam_mat.set_shader_parameter(&"beam_color", holo_tint)
-	_beam_mat.set_shader_parameter(&"intensity", 0.18 if show_holograms else 0.0)
-	_beam_mat.set_shader_parameter(&"flicker", 0.02)
-
 	var model_root := get_node_or_null("Model")
 	if model_root == null:
 		return
@@ -598,8 +629,8 @@ func _apply_materials() -> void:
 				mi.material_override = _trough_mat
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
-			"BackPanel":
-				mi.material_override = _back_mat
+			"HydroPipe":
+				mi.material_override = pmat
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 				mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 			"BrushedMetal":
@@ -628,11 +659,6 @@ func _apply_materials() -> void:
 				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			"GlowCyan":
 				mi.material_override = _cyan_mat
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			"HoloBeams":
-				mi.visible = show_holograms
-				mi.material_override = _beam_mat
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
@@ -701,7 +727,7 @@ func _ensure_shelf_cards() -> void:
 	add_band.call(
 		2.685,
 		9,
-		Vector2(-0.62, 0.65),
+		Vector2(-0.85, 0.65),
 		[0.145, 0.205, 0.265],
 		func(frac: float, _l: int, _i: int) -> String:
 			return "ornamental_crimson" if (frac >= 0.34 and frac <= 0.66) else "ornamental_green",
@@ -710,10 +736,10 @@ func _ensure_shelf_cards() -> void:
 
 	# Shelf 2 (Edible — Lettuces): green butterhead left & right, deep purple Lollo Rosso center
 	add_band.call(
-		2.158,
-		8,
-		Vector2(-0.62, 0.62),
-		[0.125, 0.175, 0.220],
+		2.238,
+		9,
+		Vector2(-0.74, 0.62),
+		[0.065, 0.130, 0.195],
 		func(frac: float, _l: int, _i: int) -> String:
 			return "lettuce_purple" if (frac >= 0.32 and frac <= 0.68) else "lettuce_green",
 		false,
@@ -721,10 +747,10 @@ func _ensure_shelf_cards() -> void:
 
 	# Shelf 1 (Edible — Cherry Tomatoes left half & Chili Peppers right half)
 	add_band.call(
-		1.813,
-		8,
-		Vector2(-0.62, 0.62),
-		[0.125, 0.175, 0.220],
+		1.893,
+		9,
+		Vector2(-0.74, 0.62),
+		[0.065, 0.130, 0.195],
 		func(frac: float, _l: int, _i: int) -> String:
 			return "cherry_tomato" if frac < 0.50 else "chili",
 		false,
@@ -732,10 +758,10 @@ func _ensure_shelf_cards() -> void:
 
 	# Shelf 0 (Edible — Strawberries left half & Arugula right half)
 	add_band.call(
-		1.468,
-		8,
-		Vector2(-0.62, 0.62),
-		[0.125, 0.175, 0.220],
+		1.548,
+		9,
+		Vector2(-0.74, 0.62),
+		[0.065, 0.130, 0.195],
 		func(frac: float, _l: int, _i: int) -> String:
 			return "strawberry" if frac < 0.50 else "arugula",
 		false,

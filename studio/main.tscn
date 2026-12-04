@@ -121,7 +121,7 @@ light_size = 0.06
 glow = 5.0
 
 [node name="WallBarBack" type="Node3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.405, 3.64)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.485, 3.64)
 script = ExtResource("3_neon")
 group = &"walls"
 color = Color(1, 0.435, 0.69, 1)
