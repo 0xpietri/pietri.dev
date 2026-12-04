@@ -18,6 +18,7 @@ scales and exports here):
 | `hydrangea.glb` | Hydrangea light yellow (`0a565b11-2f7a-4925-939d-1a9048824fae`) | Alexander Novgorodtsev | bush on the kitchen's top shelf |
 | `hanging_ivy.glb` | Wall Artificial Hanging Plants (`54987938-400a-4229-bc85-77cc2acfbccf`) | Pandora Land | hanging from the top shelf |
 | `climbing_roses.glb` | Climbing Roses Wall Grow Top yellow (`3b52534c-47ac-4e41-aeb7-41897c94bc6f`) | Pandora Land | hanging from the top shelf |
+| `ivy_wall.glb` | Wall Artificial Hanging Plants (`54987938-400a-4229-bc85-77cc2acfbccf`), lower bush | Pandora Land | leaf wall along the top shelf |
 | `olive_tree.glb` | Indoor Plant Kit.002 (`c6fe876b-4d09-4c10-9f03-4f004d0e1e7d`) | Arsha Flora | olive tree by the fridge |
 
 Without these files the studio still runs; `Furniture/Greenery` just stays empty.

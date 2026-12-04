@@ -1,9 +1,12 @@
 @tool
 class_name Greenery
 extends Node3D
-## marcos's BlenderKit plants (2026-12-04): a row of three species interleaved on the kitchen's
-## top shelf (yellow hydrangea, hanging ivy, yellow climbing roses), and a potted olive tree on
-## the floor against the -X wall by the fridge, facing the pecera on the +X wall.
+## marcos's BlenderKit plants (2026-12-04). The whole top shelf, the kitchen's run and its L
+## over the pecera, is a thick green wall of ivy from the trough deck up to the canopy soffit,
+## with yellow hydrangeas, hanging ivy and yellow climbing roses interleaved in front of it; the
+## hanging ones grow out of the trough and spill a little over the shelf's front edge. A potted
+## olive tree stands on the floor against the -X wall, between the cabin door and the fridge,
+## facing the pecera on the +X wall.
 ##
 ## The models are built by scripts/studio/build_blenderkit_plants.py into assets/blenderkit/,
 ## which is git-ignored (BlenderKit's Royalty Free licence: not to be handed out as files from
@@ -14,34 +17,54 @@ const SHADER := preload("res://look/blenderkit_foliage.gdshader")
 const PAINT_TEX := preload("res://assets/desk/desk_paint.webp")
 const ASSET_DIR := "res://assets/blenderkit/"
 const SHELF_SPECIES: Array[String] = ["hydrangea", "hanging_ivy", "climbing_roses"]
+const WALL_KEY := "ivy_wall"
+const ALL_KEYS: Array[String] = ["hydrangea", "hanging_ivy", "climbing_roses", "ivy_wall", "olive_tree"]
 
-## Upper kitchen shelf (kitchen at z = 4.383): trough deck top y = 2.69, trough z in
-## [3.561, 3.775], shelf front face z = 3.508, canopy soffit y = 3.015. The back wall leans in
-## over the trough, so the bushes stand on its front half and lean out over the lip.
-const DECK_Y := 2.69
-const TROUGH_Z := 3.51
-const SHELF_FRONT_Z := 3.50
+const DECK_Y := 2.69  # top of both troughs
+const SOFFIT_Y := 3.015  # underside of the canopy
+const BACK_TILT := deg_to_rad(20.0)  # the back wall leans in over the kitchen's trough
+
+## The two runs of the top shelf, in room metres. `front` is the shelf's front face at u, `into`
+## points from the room into the shelf, `wall_d` is how deep the backing is at deck height
+## (from the front face), `lean` tilts the backing toward the room as it rises, `trough_d` is
+## where the hydrangeas stand, `hang_d` where the hanging plants grow out of the trough and
+## `hang_scale` how big they are (how far they spill).
+static func runs() -> Array:
+	return [
+		# Kitchen: front face z = 3.508, trough z in [3.561, 3.775], backing z ~ 3.758 at deck.
+		{"name": "Kitchen", "u0": -2.84, "u1": 2.84, "axis": Vector3(1, 0, 0),
+			"front": func(u: float) -> Vector3: return Vector3(u, DECK_Y, 3.508),
+			"into": Vector3(0, 0, 1), "wall_d": 0.245, "lean": BACK_TILT,
+			"trough_d": 0.02, "hang_d": 0.04, "hang_scale": 0.85},
+		# Pecera L (Hydroponics, +X wall): front face x = 2.56, trough x in [2.69, 2.905],
+		# wall x = 3.0; z from 1.616 to the kitchen's front face.
+		{"name": "PeceraL", "u0": 1.68, "u1": 3.36, "axis": Vector3(0, 0, 1),
+			"front": func(u: float) -> Vector3: return Vector3(2.56, DECK_Y, u),
+			"into": Vector3(1, 0, 0), "wall_d": 0.425, "lean": 0.0,
+			"trough_d": 0.21, "hang_d": 0.02, "hang_scale": 1.15},
+	]
 
 @export_group("Shelf")
 @export var show_shelf_plants := true:
 	set(v):
 		show_shelf_plants = v
 		_rebuild()
-@export_range(3, 15) var shelf_count := 9:
+## Distance between the leaf-wall pieces and between the plants in front of them (metres).
+@export_range(0.15, 0.6, 0.01) var wall_step := 0.3:
 	set(v):
-		shelf_count = v
+		wall_step = v
 		_rebuild()
-@export var shelf_x_range := Vector2(-2.55, 2.68):
+@export_range(0.15, 0.8, 0.01) var plant_step := 0.31:
 	set(v):
-		shelf_x_range = v
+		plant_step = v
 		_rebuild()
-@export_range(0.5, 1.3, 0.01) var hydrangea_scale := 0.9:
+@export_range(0.5, 1.3, 0.01) var hydrangea_scale := 0.85:
 	set(v):
 		hydrangea_scale = v
 		_rebuild()
-## How far the hanging plants' crowns rise above the deck before they drape over the lip.
-## Their tips must stay above the pink wall bar right under the shelf (y = 2.485).
-@export_range(0.0, 0.2, 0.005) var hanging_crown := 0.10:
+## How far the hanging plants' crowns rise above the deck before they spill over the lip.
+## Their tips must stay above the pink wall bar right under the kitchen's shelf (y = 2.485).
+@export_range(0.0, 0.2, 0.005) var hanging_crown := 0.05:
 	set(v):
 		hanging_crown = v
 		_rebuild()
@@ -51,9 +74,9 @@ const SHELF_FRONT_Z := 3.50
 	set(v):
 		show_tree = v
 		_rebuild()
-## On the floor against the -X wall, in front of the fridge's side and level with the pecera
-## (Hydroponics at z = 2.696 on the +X wall).
-@export var tree_position := Vector3(-2.45, 0.0, 2.70):
+## On the floor against the -X wall, between the cabin door (z <= 1.03) and the fridge
+## (doors at z = 3.745, leaving ~1.2 m to stand in front of it), across from the pecera.
+@export var tree_position := Vector3(-2.45, 0.0, 1.95):
 	set(v):
 		tree_position = v
 		_rebuild()
@@ -100,36 +123,67 @@ static func asset_path(key: String) -> String:
 
 
 static func assets_present() -> bool:
-	for key in SHELF_SPECIES + ["olive_tree"]:
+	for key in ALL_KEYS:
 		if not ResourceLoader.exists(asset_path(key)):
 			return false
 	return true
 
 
-## Where each shelf plant goes: [species, position, yaw, scale].
+## Every shelf piece: [key, transform, run name]. Leaf-wall pieces stand against the backing
+## (leaning with it), then hydrangea / hanging ivy / climbing roses repeat in front of them.
 func shelf_layout() -> Array:
 	var out := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026_12_04
-	for i in shelf_count:
-		var key := SHELF_SPECIES[i % SHELF_SPECIES.size()]
-		var t := float(i) / float(maxi(shelf_count - 1, 1))
-		var x := lerpf(shelf_x_range.x, shelf_x_range.y, t) + rng.randf_range(-0.03, 0.03)
-		var pos: Vector3
-		# Models face +Z; the shelf faces the room (-Z), so everything turns half a turn.
-		var yaw := PI + rng.randf_range(-0.18, 0.18)
-		var s := rng.randf_range(0.92, 1.06)
-		if key == "hydrangea":
-			# The bush is longer (Z) than deep: lay its long side along the shelf.
-			pos = Vector3(x, DECK_Y, TROUGH_Z)
-			yaw = PI * 0.5 + rng.randf_range(-0.15, 0.15)
-			s *= hydrangea_scale
-		else:
-			# Origin is the top-back of the drape: hang it from the shelf's front edge,
-			# a touch smaller so the tips stay above the pink bar.
-			pos = Vector3(x, DECK_Y + hanging_crown, SHELF_FRONT_Z)
-			s *= 0.9
-		out.append([key, pos, yaw, s])
+	for run in runs():
+		var axis: Vector3 = run["axis"]
+		var into: Vector3 = run["into"]
+		var front: Callable = run["front"]
+		# Models face +Z; turn them so they face the room (-into).
+		var face_yaw := atan2(-into.x, -into.z)
+		var lean_axis := axis
+		var u0: float = run["u0"]
+		var u1: float = run["u1"]
+		var length := u1 - u0
+
+		# Two staggered layers of leaf wall: one against the backing, one a bit forward and
+		# offset by half a step, so no backing shows between the pieces.
+		var n_wall := maxi(2, int(ceil(length / wall_step)) + 1)
+		for k in n_wall * 2 - 1:
+			var layer := k % 2
+			var i := k / 2
+			var t := (float(i) + 0.5 * float(layer)) / float(n_wall - 1)
+			# Pieces are ~0.45 m wide: keep their ends inside the run.
+			var u := lerpf(u0 + 0.2, u1 - 0.2, t) + rng.randf_range(-0.02, 0.02)
+			var pos: Vector3 = front.call(u) + into * (float(run["wall_d"]) - 0.015 - 0.07 * float(layer))
+			# Leaning about its back edge drops the piece's front: lift it back onto the deck.
+			pos.y += 0.2 * sin(float(run["lean"]))
+			# Lean the leaves' top toward the room, with the backing.
+			var b := Basis(lean_axis, -float(run["lean"]) * signf(into.z if absf(into.z) > 0.5 else 1.0))
+			b = b * Basis(Vector3.UP, face_yaw + rng.randf_range(-0.12, 0.12))
+			var sc := rng.randf_range(0.95, 1.05)
+			b = b * Basis.from_scale(Vector3(sc, sc * rng.randf_range(0.88, 0.93), 0.7))
+			out.append([WALL_KEY, Transform3D(b, pos), run["name"]])
+
+		var n_front := maxi(3, int(round(length / plant_step)) + 1)
+		for i in n_front:
+			var key := SHELF_SPECIES[i % SHELF_SPECIES.size()]
+			var u := lerpf(u0 + 0.24, u1 - 0.24, float(i) / float(n_front - 1)) + rng.randf_range(-0.03, 0.03)
+			var s := rng.randf_range(0.92, 1.05)
+			var pos: Vector3
+			var yaw := face_yaw + rng.randf_range(-0.18, 0.18)
+			if key == "hydrangea":
+				# The bush is longer (its Z) than deep: lay its long side along the run.
+				pos = front.call(u) + into * float(run["trough_d"])
+				yaw = face_yaw + PI * 0.5 + rng.randf_range(-0.15, 0.15)
+				s *= hydrangea_scale
+			else:
+				# Origin is the top-back of the drape: it grows out of the trough just behind
+				# the lip and spills over the front edge.
+				pos = front.call(u) + into * float(run["hang_d"]) + Vector3.UP * hanging_crown
+				# Kitchen: tips stop above the pink bar; the L has room to spill further.
+				s *= float(run["hang_scale"])
+			out.append([key, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), pos), run["name"]])
 	return out
 
 
@@ -152,7 +206,8 @@ func _rebuild() -> void:
 			counts[key] = int(counts.get(key, 0)) + 1
 			var inst := _instance(key)
 			inst.name = "%s_%d" % [key, counts[key]]
-			inst.transform = Transform3D(Basis(Vector3.UP, float(e[2])).scaled(Vector3.ONE * float(e[3])), e[1])
+			inst.transform = e[1]
+			inst.set_meta(&"run", e[2])
 			shelf.add_child(inst)
 
 	if show_tree:
@@ -172,7 +227,9 @@ func _instance(key: String) -> Node3D:
 			var src := mi.mesh.surface_get_material(s)
 			var mat: Material = _material_for(src, key, hanging) if lofi_look else _original_material(src, key)
 			mi.set_surface_override_material(s, mat)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		# The leaf wall sits in the shade of the canopy: its shadows add nothing but cost a lot.
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key == WALL_KEY \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	return root
 
@@ -181,7 +238,7 @@ var _mats: Dictionary = {}
 
 
 ## The model's own material, as BlenderKit made it: leaf cards cut out (alpha scissor, no
-## sorting), both sides drawn. The hydrangea's leaves get back the x2 brightness their source
+## sorting), both sides drawn; the olive's soil darkened to look like earth. The hydrangea's leaves get back the x2 brightness their source
 ## scene gave them, which glTF cannot carry.
 func _original_material(src: Material, key: String) -> Material:
 	var std := src as BaseMaterial3D
@@ -197,6 +254,10 @@ func _original_material(src: Material, key: String) -> Material:
 		m.alpha_scissor_threshold = 0.45
 	if key == "hydrangea" and src.resource_name.to_lower().contains("leaf"):
 		m.albedo_color = Color(1.6, 1.6, 1.6)
+	if src.resource_name.to_lower().contains("soil"):
+		# marcos: "algo que parezca tierra en la base": dark, damp potting soil.
+		m.albedo_color = Color(0.36, 0.25, 0.18)
+		m.roughness = 1.0
 	_mats[cache_key] = m
 	return m
 

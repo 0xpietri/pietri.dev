@@ -75,4 +75,31 @@ Tests: 533 passed, 0 failed. Pictures re-captured.
 marcos: "no quiero shader lofi", "le voy a cambiar el estilo a la nave". The screen-wide
 `Look/Lofi` pass now starts at `amount = 0.0` (clean picture) in `studio/main.tscn`; the
 panel's "Look lofi" slider can still raise it. New check: the pass starts off.
-Tests: 534 passed, 0 failed. Picture: `docs/reports/studio/kitchen-wide-clean.webp`.
+Tests: 534 passed, 0 failed. Picture: see follow-up 3.
+
+## Follow-up 3: a thick green wall over the whole top shelf, and the tree by the door
+
+marcos, after looking up at the shelf: "quiero que se vea un muro verde de plantas tupidas hasta
+arriba y que caigan para abajo un poco", the L over the pecera filled too, "no que floten";
+earth in the pot, and the tree "mas cerca de la puerta asi alguien se puede parar comodo en
+frente de la heladera".
+
+- New model `ivy_wall` (a 1.4 m slice of the ivy panel's upright lower bush, 25–55 k faces,
+  0.45 × 0.37 m): two staggered layers of it stand against the backing of both runs, leaning
+  20° with the kitchen's back wall, from the deck (2.69) up into the canopy (~3.05). They cast
+  no shadows (they sit in the canopy's shade).
+- `Greenery.runs()` describes the two runs of the top shelf: the kitchen (x −2.84..2.84, front
+  face z = 3.508) and the pecera's L (Hydroponics, z 1.68..3.36, front face x = 2.56). In front
+  of the wall, hydrangea / hanging ivy / climbing roses take turns every ~0.31 m. The hanging
+  ones now grow out of the trough, behind the front face, and spill over it: down to ~2.48 m
+  in the kitchen (above the pink bar), to ~2.45 m on the L (bigger, nothing right below).
+- Hydrangea thinned a bit more (69 k faces).
+- Olive tree moved to (−2.45, 0, 1.95): 1.3 m free in front of the fridge, clear of the door,
+  still across from the pecera. Its soil is darkened to look like damp earth.
+- New capture shots `plants-below`, `plants-below-l` (looking up from the bar, like marcos).
+
+Tests: 814 passed, 0 failed (new checks per run: species take turns, the leaf wall runs the whole
+shelf from deck to soffit in two layers, hanging plants grow out of the trough and spill only a
+little, nothing goes through the leaning back wall; tree between door and fridge with ≥ 1 m to
+stand, dark earth in the pot). Pictures: `docs/reports/studio/plants-below.webp`,
+`plants-below-l.webp`, `kitchen-wide-plants.webp`, `hydro-wide-plants.webp`, `olive-tree.webp`.

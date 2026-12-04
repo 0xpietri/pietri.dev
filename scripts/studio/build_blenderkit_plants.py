@@ -17,6 +17,7 @@ Axes: everything is built in Blender's Z-up metres and exported with export_yup=
 plants' front (Blender -Y, the side that faced away from the wall in BlenderKit) becomes Godot +Z.
 Origins:
     hanging plants (ivy, roses): top-back-centre, so they hang from a shelf's front edge;
+    ivy_wall: bottom-back-centre, so it stands against the shelf's backing;
     hydrangea, olive tree: bottom-centre, so they stand on whatever they're placed on.
 """
 
@@ -54,7 +55,7 @@ PLANTS = {
         mesh=None,
         crop=None,
         height=0.24,
-        keep_islands=0.18,
+        keep_islands=0.12,
         thin_materials=("flower",),
         collapse=0.2,
         colors={"flower light yellow 2": "#efe6a6", "flower light yellow": "#e6dc8e",
@@ -74,6 +75,19 @@ PLANTS = {
         collapse=0.45,
         tex=1024,
         origin="top_back",
+    ),
+    # Dense leaf wall: a 1.4 m wide slice of the panel's lower, upright bush (1st mesh), scaled
+    # to fill the top shelf from the trough deck up to the canopy soffit.
+    "ivy_wall": dict(
+        id="54987938-400a-4229-bc85-77cc2acfbccf",
+        source="gltf",
+        mesh=0,
+        crop=(-0.7, 0.7, -9.0, 9.0, 0.05, 1.2),
+        height=0.36,
+        keep_islands=0.7,
+        collapse=0.3,
+        tex=1024,
+        origin="bottom_back",
     ),
     # A 0.9 m wide slice of the yellow climbing roses, top 0.75 m of the drape.
     "climbing_roses": dict(
@@ -389,6 +403,8 @@ def normalize(obj: bpy.types.Object, height: float, origin: str) -> None:
     s = height / float(hi[2] - lo[2])
     if origin == "bottom":
         pivot = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, co[:, 2].min()])
+    elif origin == "bottom_back":  # centre x, back (wall side, +Y), bottom
+        pivot = np.array([(lo[0] + hi[0]) / 2, co[:, 1].max(), co[:, 2].min()])
     else:  # top_back: centre x, back (wall side, +Y) and top
         pivot = np.array([(lo[0] + hi[0]) / 2, co[:, 1].max(), co[:, 2].max()])
     co = (co - pivot) * s

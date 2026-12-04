@@ -32,6 +32,8 @@ const SHOTS := {
 	"plants-shelf": [Vector3(0.0, 1.65, 0.6), Vector3(13.0, 180.0, 0.0), 72.0],
 	"plants-shelf-detail": [Vector3(-1.0, 2.25, 2.35), Vector3(10.0, 180.0, 0.0), 52.0],
 	"olive-tree": [Vector3(1.4, 1.45, 2.3), Vector3(-3.0, 93.0, 0.0), 66.0],
+	"plants-below": [Vector3(0.6, 1.45, 2.55), Vector3(42.0, 160.0, 0.0), 70.0],
+	"plants-below-l": [Vector3(1.6, 1.45, 2.4), Vector3(40.0, -70.0, 0.0), 70.0],
 }
 
 
