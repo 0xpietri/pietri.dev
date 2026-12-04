@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_hydroponics_stands_opposite_desayunador(room, studio)
 	_mate_set_sits_on_desayunador(room, studio)
 	_greenery_on_shelf_and_by_fridge(room, studio)
+	_lofi_screen_pass_starts_off(studio)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -1599,3 +1600,12 @@ func _greenery_on_shelf_and_by_fridge(room: Room, studio: Node) -> void:
 			"olive tree leaves the fridge door room to open (tree back z=%.2f)" % tbox.end.z)
 	var door_ok := tbox.position.z > 1.03 + 0.3
 	_check(door_ok, "olive tree keeps clear of the cabin door (tree from z=%.2f)" % tbox.position.z)
+
+
+## marcos (2026-12-04): "no quiero shader lofi", "le voy a cambiar el estilo a la nave": the
+## screen-wide lo-fi pass starts at 0 (clean picture); the panel's slider can still raise it.
+func _lofi_screen_pass_starts_off(studio: Node) -> void:
+	var lofi := studio.get_node_or_null("Look/Lofi") as ColorRect
+	var mat := lofi.material as ShaderMaterial if lofi != null else null
+	_check(mat != null and is_zero_approx(float(mat.get_shader_parameter(&"amount"))),
+		"the lo-fi screen pass starts off (amount = 0)")

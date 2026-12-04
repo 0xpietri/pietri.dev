@@ -69,3 +69,10 @@ source scene). The olive's pot keeps its stone grey (`#8e8a87`, the terrazzo was
 The painted shader stays available behind the toggle. The studio-wide screen pass
 (`Look/Lofi`, the "Lo-fi" slider) still applies to the whole picture, plants included.
 Tests: 533 passed, 0 failed. Pictures re-captured.
+
+## Follow-up 2: no lo-fi screen pass by default
+
+marcos: "no quiero shader lofi", "le voy a cambiar el estilo a la nave". The screen-wide
+`Look/Lofi` pass now starts at `amount = 0.0` (clean picture) in `studio/main.tscn`; the
+panel's "Look lofi" slider can still raise it. New check: the pass starts off.
+Tests: 534 passed, 0 failed. Picture: `docs/reports/studio/kitchen-wide-clean.webp`.

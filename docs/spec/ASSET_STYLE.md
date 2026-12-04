@@ -46,7 +46,7 @@ hand-painted lo-fi illustration language without inspecting individual shaders o
 - **Wall bars** (`WallBarFront`, `WallBarBack`): pink `Color(1, 0.435, 0.69)` (`#ff6fb0`, `glow = 5.0`, `power = 0.8` front / `0.7` back, `reach = 3.0`).
 - **Space fill** (`SpaceFront`, `SpaceBack`): equal shadowless `OmniLight3D`s just inside each window, `Color(0.478, 0.416, 0.816)`, `light_energy = 0.1`, `omni_range = 4.0`. No sun (`DirectionalLight3D`).
 - **Environment**: `ambient_light_color = Color(0.353, 0.263, 0.502)`, `ambient_light_energy = 1.1`, `ssao_enabled = true` (`radius = 0.6`, `intensity = 1.5`), `sdfgi_enabled = true`, `adjustment_saturation = 1.45`.
-- **Lo-fi screen pass** (`lofi.gdshader`, `amount = 1.0`): lifts shadows toward `vec3(0.165, 0.122, 0.290)` (`lift = 0.22`), lilac tint `vec3(0.72, 0.62, 0.95)` (`tint_mix = 0.12`), `vignette = 0.38`, `grain = 0.05`.
+- **Lo-fi screen pass** (`lofi.gdshader`, `amount = 0.0` by default since 2026-12-04, marcos is restyling the ship; at `1.0`): lifts shadows toward `vec3(0.165, 0.122, 0.290)` (`lift = 0.22`), lilac tint `vec3(0.72, 0.62, 0.95)` (`tint_mix = 0.12`), `vignette = 0.38`, `grain = 0.05`.
 
 ---
 

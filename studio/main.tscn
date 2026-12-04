@@ -50,7 +50,7 @@ adjustment_saturation = 1.45
 
 [sub_resource type="ShaderMaterial" id="LofiMat"]
 shader = ExtResource("7_lofi")
-shader_parameter/amount = 1.0
+shader_parameter/amount = 0.0
 
 [node name="Studio" type="Node3D"]
 
