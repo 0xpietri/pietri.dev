@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_bar_stools_face_across_desayunador(room, studio)
 	_hydroponics_stands_opposite_desayunador(room, studio)
 	_mate_set_sits_on_desayunador(room, studio)
+	_greenery_on_shelf_and_by_fridge(room, studio)
 	print("%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -1484,3 +1485,112 @@ func _mate_set_sits_on_desayunador(room: Room, studio: Node) -> void:
 			min_clear = minf(min_clear, gz - wp.z)
 	_check(min_clear >= 0.08,
 		"MateSet clears slanted 20-deg back window cleanly (min_clear=%.3f m)" % min_clear)
+
+
+func _all_surfaces_world_aabb(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var xf := mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+			for p in verts:
+				if first:
+					box = AABB(xf * p, Vector3.ZERO)
+					first = false
+				else:
+					box = box.expand(xf * p)
+	return box
+
+
+## marcos (2026-12-04): BlenderKit plants "intercalados" on the kitchen's top shelf, and the
+## tree "pegado a la pared que esta cerca de la heladera en frente de la pecera". The models are
+## local only (git-ignored, BlenderKit Royalty Free licence), so without them only the empty
+## node is checked.
+func _greenery_on_shelf_and_by_fridge(room: Room, studio: Node) -> void:
+	var g := studio.get_node_or_null("Furniture/Greenery") as Greenery
+	_check(g != null, "Greenery exists under Furniture/Greenery")
+	if g == null:
+		return
+	_check(g.global_transform.is_equal_approx(Transform3D.IDENTITY),
+		"Greenery sits at the room origin (its positions are room metres)")
+	if not Greenery.assets_present():
+		_check(g.get_child_count() == 0, "Greenery stays empty without the local BlenderKit models")
+		print("note: BlenderKit models not built here; plant placement checks skipped")
+		return
+
+	# Shelf: three species interleaved, no two neighbours alike, 3 of each.
+	var layout := g.shelf_layout()
+	_check(layout.size() == 9, "nine shelf plants (%d)" % layout.size())
+	var per := {}
+	var alternating := true
+	for i in layout.size():
+		per[layout[i][0]] = int(per.get(layout[i][0], 0)) + 1
+		if i > 0 and layout[i][0] == layout[i - 1][0]:
+			alternating = false
+	_check(alternating and per.get("hydrangea", 0) == 3 and per.get("hanging_ivy", 0) == 3
+		and per.get("climbing_roses", 0) == 3, "shelf interleaves 3 hydrangeas, 3 ivies and 3 roses")
+
+	var shelf := g.get_node_or_null("ShelfPlants") as Node3D
+	_check(shelf != null and shelf.get_child_count() == 9, "ShelfPlants holds the nine plants")
+	if shelf == null:
+		return
+	var bb := room.bay(&"back")
+	var back_wall_z: float = room.size.z * 0.5 + bb.out
+	for plant in shelf.get_children():
+		var box := _all_surfaces_world_aabb(plant as Node3D)
+		var hanging := String(plant.name).begins_with("hanging") or String(plant.name).begins_with("climbing")
+		_check(box.position.x >= -2.98 and box.end.x <= 3.0,
+			"%s stays within the shelf's length (x=[%.2f, %.2f])" % [plant.name, box.position.x, box.end.x])
+		_check(box.end.y <= 3.01, "%s stays under the canopy soffit (top=%.3f)" % [plant.name, box.end.y])
+		if hanging:
+			_check(box.position.y >= 2.50,
+				"%s drapes over the lip but stops above the pink wall bar (bottom=%.3f)" % [plant.name, box.position.y])
+			_check(box.end.y >= 2.69 and box.end.z <= 3.62,
+				"%s hangs from the shelf's front edge (top=%.3f, back z=%.3f)" % [plant.name, box.end.y, box.end.z])
+		else:
+			_check(absf(box.position.y - 2.69) <= 0.02,
+				"%s stands on the trough deck (bottom=%.3f)" % [plant.name, box.position.y])
+			# Its leaves must not go through the leaning back wall behind the shelf.
+			var min_clear := INF
+			for node in plant.find_children("*", "MeshInstance3D", true, false):
+				var mi := node as MeshInstance3D
+				var xf := mi.global_transform
+				for si in mi.mesh.get_surface_count():
+					for p in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+						var wp: Vector3 = xf * p
+						var gz: float = back_wall_z - maxf(wp.y - bb.sill, 0.0) * tan(bb.tilt)
+						min_clear = minf(min_clear, gz - wp.z)
+			_check(min_clear >= 0.0,
+				"%s keeps in front of the leaning back wall (min clearance=%.3f m)" % [plant.name, min_clear])
+		for node in plant.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			var m := mi.get_surface_override_material(0) as ShaderMaterial
+			_check(m != null and m.shader.resource_path.ends_with("blenderkit_foliage.gdshader"),
+				"%s wears the lo-fi foliage shader" % plant.name)
+
+	# Tree: on the floor, against the -X wall, level with and facing the pecera, clear of the fridge.
+	var tree := g.get_node_or_null("OliveTree") as Node3D
+	_check(tree != null, "OliveTree exists")
+	if tree == null:
+		return
+	var tbox := _all_surfaces_world_aabb(tree)
+	_check(absf(tbox.position.y) <= 0.02, "olive tree stands on the floor (bottom=%.3f)" % tbox.position.y)
+	_check(tbox.position.x >= -3.0 and tree.global_position.x <= -2.3,
+		"olive tree stands against the -X wall (pot x=%.2f, leaves from x=%.2f)" % [tree.global_position.x, tbox.position.x])
+	var hydro := studio.get_node_or_null("Furniture/Hydroponics") as Node3D
+	if hydro != null:
+		_check(absf(tree.global_position.z - hydro.global_position.z) <= 0.2,
+			"olive tree is level with the pecera across the room (z=%.2f vs %.2f)" % [
+				tree.global_position.z, hydro.global_position.z])
+	_check(tree.global_basis.z.normalized().dot(Vector3.RIGHT) > 0.95,
+		"olive tree's front faces the pecera (+X)")
+	_check(tbox.end.y <= 2.50, "olive tree stays under the kitchen's top bay (top=%.2f)" % tbox.end.y)
+	var kitchen := studio.get_node_or_null("Furniture/Kitchen") as Node3D
+	if kitchen != null:
+		# The fridge's front (doors) is at z = 4.383 - 0.638 = 3.745; leave room to open it.
+		_check(tbox.end.z <= 3.745 - 0.35,
+			"olive tree leaves the fridge door room to open (tree back z=%.2f)" % tbox.end.z)
+	var door_ok := tbox.position.z > 1.03 + 0.3
+	_check(door_ok, "olive tree keeps clear of the cabin door (tree from z=%.2f)" % tbox.position.z)

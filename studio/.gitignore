@@ -2,3 +2,7 @@
 .godot/
 # Movie Maker recordings and preview shots stay on marcos's disk.
 renders/
+# BlenderKit models (Royalty Free licence, not redistributable as files): built locally by
+# scripts/studio/build_blenderkit_plants.py, see assets/blenderkit/README.md.
+assets/blenderkit/*
+!assets/blenderkit/README.md

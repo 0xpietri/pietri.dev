@@ -29,6 +29,9 @@ const SHOTS := {
 	"mate-close": [Vector3(1.06, 1.24, 3.44), Vector3(-6.0, -170.0, 0.0), 42.0],
 	"mate-detail": [Vector3(0.88, 1.38, 3.55), Vector3(-21.5, -150.5, 0.0), 40.0],
 	"mate-led": [Vector3(0.76, 1.25, 3.92), Vector3(-5.8, -105.6, 0.0), 42.0],
+	"plants-shelf": [Vector3(0.0, 1.65, 0.6), Vector3(13.0, 180.0, 0.0), 72.0],
+	"plants-shelf-detail": [Vector3(-1.0, 2.25, 2.35), Vector3(10.0, 180.0, 0.0), 52.0],
+	"olive-tree": [Vector3(1.4, 1.45, 2.3), Vector3(-3.0, 93.0, 0.0), 66.0],
 }
 
 
